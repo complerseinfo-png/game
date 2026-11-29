@@ -77,7 +77,7 @@ let swoosh=null;
 function swooshOn(v){if(!audio())return;if(!swoosh){const n=ac.sampleRate*2,b=ac.createBuffer(1,n,ac.sampleRate),c=b.getChannelData(0);let l=0;for(let i=0;i<n;i++){l=l*0.95+(Math.random()*2-1)*0.05;c[i]=l*5}const s=ac.createBufferSource();s.buffer=b;s.loop=true;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=900;f.Q.value=0.5;swoosh=ac.createGain();swoosh.gain.value=0;s.connect(f).connect(swoosh).connect(master);s.start()}swoosh.gain.setTargetAtTime(muted?0:v,ac.currentTime,0.15)}
 function chime(){[523,659,784,1047].forEach((f,i)=>tone(f,.35,'triangle',.07,0,i*.1))}
 // ---------- three ----------
-const canvas=$('c');const MOBILE=/Android|Silk|Mobile|Tablet|iPad/i.test(navigator.userAgent);const renderer=new THREE.WebGLRenderer({canvas,antialias:!MOBILE,powerPreference:'high-performance'});let quality=Math.min(MOBILE?0.9:1.25,devicePixelRatio||1);renderer.setPixelRatio(quality);
+const canvas=$('c');const MOBILE=/Android|Silk|Mobile|Tablet|iPad/i.test(navigator.userAgent);const renderer=new THREE.WebGLRenderer({canvas,antialias:!MOBILE,powerPreference:'high-performance'});let quality=Math.min(MOBILE?1.0:1.25,devicePixelRatio||1);renderer.setPixelRatio(quality);
 const scene=new THREE.Scene();const SKY=0x9fd8ff;scene.background=new THREE.Color(SKY);scene.fog=new THREE.Fog(SKY,60,170);
 const camera=new THREE.PerspectiveCamera(60,1,0.05,180);
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?75:60;camera.updateProjectionMatrix()}addEventListener('resize',resize);
@@ -306,7 +306,7 @@ function frame(now){const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now
   for(const s of SLIDES){const d=Math.hypot(s.sign.position.x-B.x,s.sign.position.z-B.z);s.sign.visible=(state==='walk'||!started)&&d<70&&d>6}
   if(Math.floor(t*2)!==Math.floor((t-dt)*2))drawMap();
   renderer.render(scene,camera);
-  frames++;fpsT+=dt;if(fpsT>3){const fps=frames/fpsT;if(fps<40&&quality>0.55){quality=Math.max(0.55,quality-0.15);renderer.setPixelRatio(quality);resize()}frames=0;fpsT=0}
+  frames++;fpsT+=dt;if(fpsT>3){const fps=frames/fpsT;if(fps<30&&quality>0.75){quality=Math.max(0.75,quality-0.1);renderer.setPixelRatio(quality);resize()}frames=0;fpsT=0}
   requestAnimationFrame(frame)}
 function goFull(){const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(!f||document.fullscreenElement||document.webkitFullscreenElement)return;try{const r=f.call(el,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{})}catch(e){}}
 $('full').onclick=()=>{if(document.fullscreenElement||document.webkitFullscreenElement)(document.exitFullscreen||document.webkitExitFullscreen).call(document);else goFull()};

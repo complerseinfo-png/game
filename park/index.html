@@ -91,7 +91,7 @@ function chime(){[N.C5,N.E5,N.G5,N.C5*2].forEach((f,i)=>tone(f,.4,'sine',.07,0,i
 // ================= three basics =================
 const canvas=$('c');
 const MOBILE=/Android|Silk|Mobile|Tablet|iPad/i.test(navigator.userAgent);const renderer=new THREE.WebGLRenderer({canvas,antialias:!MOBILE,powerPreference:'high-performance'});
-let quality=Math.min(MOBILE?0.8:1.25,window.devicePixelRatio||1);renderer.setPixelRatio(quality);
+let quality=Math.min(MOBILE?1.0:1.25,window.devicePixelRatio||1);renderer.setPixelRatio(quality);
 const scene=new THREE.Scene();
 const SKY=0x9fd8ff;scene.background=new THREE.Color(SKY);scene.fog=new THREE.Fog(SKY,45,120);
 const camera=new THREE.PerspectiveCamera(60,1,0.05,100);
@@ -352,7 +352,7 @@ const GT=document.createElement('canvas');GT.width=2048;GT.height=1526;
   // playground rubber floor
   g.fillStyle='#ffd0a8';g.beginPath();g.ellipse(430,770,70,110,0.2,0,7);g.fill();
 }
-const groundTex=new THREE.CanvasTexture(GT);groundTex.anisotropy=MOBILE?1:4;
+const groundTex=new THREE.CanvasTexture(GT);groundTex.anisotropy=4;
 {const m=mesh(new THREE.PlaneGeometry(GW,GD),new THREE.MeshLambertMaterial({map:groundTex}),0,0,0);m.rotation.x=-Math.PI/2;m.userData.noFade=1;
  const o=mesh(new THREE.PlaneGeometry(900,900),lam(0x7cbf58),0,-0.05,0);o.userData.noFade=1;o.rotation.x=-Math.PI/2}
 const GD2=GT.getContext('2d').getImageData(0,0,GT.width,GT.height).data;
@@ -1092,7 +1092,7 @@ function frame(now){const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now
   if(Math.floor(t*4)!==Math.floor((t-dt)*4))drawMap();
   renderer.render(scene,camera);
   // adaptive quality for slower tablets
-  frames++;fpsT+=dt;if(fpsT>3){const fps=frames/fpsT;if(fps<40&&quality>0.55){quality=Math.max(0.55,quality-0.15);renderer.setPixelRatio(quality);resize()}frames=0;fpsT=0}
+  frames++;fpsT+=dt;if(fpsT>3){const fps=frames/fpsT;if(fps<30&&quality>0.75){quality=Math.max(0.75,quality-0.1);renderer.setPixelRatio(quality);resize()}frames=0;fpsT=0}
   requestAnimationFrame(frame)}
 function goFull(){const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(!f||document.fullscreenElement||document.webkitFullscreenElement)return;try{const r=f.call(el,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{})}catch(e){}}
 $('full').onclick=()=>{if(document.fullscreenElement||document.webkitFullscreenElement)(document.exitFullscreen||document.webkitExitFullscreen).call(document);else goFull()};
