@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="スパーランド">
@@ -117,7 +120,7 @@ function board(text,x,y,z,w=6,bg,rotY=0,p){const m=mesh(new THREE.PlaneGeometry(
 const SIGNS=[];function floatSign(text,x,y,z,bg='#ff5a8a',w=7){w*=0.8;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:signTex(text,bg),fog:false}));s.scale.set(w,w/4,1);s.position.set(x,y,z);scene.add(s);SIGNS.push(s);return s}
 
 // ================= map coordinates (from the park map picture 1880 x 1400) =================
-const K=0.20;
+const K=0.27;
 const W=(x,y)=>[(x-940)*K,(y-700)*K];
 const GW=1880*K,GD=1400*K;
 function beam(a,b,r,mat,p){const d=new THREE.Vector3().subVectors(b,a);const L=d.length();const m=cyl(r,r,L,mat,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,p,8);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return m}
@@ -986,7 +989,7 @@ function updateWalk(dt,t){
   if(m>0.1){go.target=null;marker.visible=false;const fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),rx=-fz,rz=fx;dx=fx*(-my)+rx*mx;dz=fz*(-my)+rz*mx}
   else if(go.target){dx=go.target.x-B.x;dz=go.target.z-B.z;const d=Math.hypot(dx,dz);if(d<0.5){go.target=null;marker.visible=false;m=0}else m=Math.min(1.15,d/1.5+0.25)}
   marker.scale.setScalar(1+Math.sin(t*6)*0.12);
-  if(m>0.1){const dl=Math.hypot(dx,dz)||1;const sp=9*m;B.x+=dx/dl*sp*dt;B.z+=dz/dl*sp*dt;
+  if(m>0.1){const dl=Math.hypot(dx,dz)||1;const sp=11*m;B.x+=dx/dl*sp*dt;B.z+=dz/dl*sp*dt;
     const want=Math.atan2(dx,dz);let d=want-B.head;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;B.head+=d*Math.min(1,dt*10);B.v=m;
     if(Math.floor(t*4)!==Math.floor((t-dt)*4))tone(rand(160,200),.05,'sine',.03)}
   else B.v=0;
