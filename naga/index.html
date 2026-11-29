@@ -1025,6 +1025,12 @@ function restoreFade(keep,keepI){for(const[ob,orig]of faded)if(!keep.has(ob)){ob
 
 // ================= merge everything that never moves (far fewer draw calls) =================
 function staticMerge(){
+  // find out where each animation works, so far-away rides can rest until you come close
+  {const ms=[];scene.traverse(o=>{if(o.isMesh)ms.push(o)});
+   for(const fn of ANIM){scene.updateMatrixWorld(true);const bf=ms.map(o=>[o.matrixWorld.elements[12],o.matrixWorld.elements[13],o.matrixWorld.elements[14]]);
+     for(let k=0;k<3;k++){try{fn(0.5,k*0.77+0.31)}catch(e){}}scene.updateMatrixWorld(true);
+     let n=0,a=1e9,b=-1e9,c=1e9,d=-1e9;ms.forEach((o,i)=>{const e=o.matrixWorld.elements;if(Math.abs(e[12]-bf[i][0])+Math.abs(e[13]-bf[i][1])+Math.abs(e[14]-bf[i][2])>1e-4){n++;a=Math.min(a,e[12]);b=Math.max(b,e[12]);c=Math.min(c,e[14]);d=Math.max(d,e[14])}});
+     if(n&&n<ms.length*0.5){fn._ax=(a+b)/2;fn._az=(c+d)/2;fn._r=Math.hypot(b-a,d-c)/2}}}
   scene.updateMatrixWorld(true);const snap=new Map(),loc=new Map();scene.traverse(o=>{if(o.isMesh){snap.set(o,o.matrixWorld.clone());loc.set(o,[o.matrix.clone(),o.visible])}});
   const dyn=new Set(),moves=new Set();
   for(let k=0;k<16;k++){const tt=k*0.47+0.13;for(const f of ANIM){try{f(0.47,tt)}catch(e){}}try{updateGuests(0.47,tt)}catch(e){}scene.updateMatrixWorld(true);for(const[o,m]of snap)if(!dyn.has(o)&&!o.matrixWorld.equals(m))dyn.add(o);for(const[o,[lm,vis]]of loc){o.updateMatrix();if(!o.matrix.equals(lm)||o.visible!==vis)moves.add(o)}}
@@ -1063,7 +1069,8 @@ function staticMerge(){
 // ================= loop =================
 let last=performance.now(),started=false,frames=0,fpsT=0;
 function frame(now){const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;const t=now/1000;
-  for(const f of ANIM)f(dt,t);
+  // while walking, rides far from the boy rest; while riding everything moves
+  for(const f of ANIM){if(mode==='walk'&&f._ax!==undefined&&Math.hypot(f._ax-B.x,f._az-B.z)>f._r+50)continue;f(dt,t)}
   outTrain.position.set(0,0,0);{const u=(t*0.04)%2,k=u<1?u:2-u;const[ax,az]=W(1848,339),[bx,bz]=W(1045,339);outTrain.position.set(ax+(bx-ax)*k+3,0,az+(bz-az)*k);outTrain.rotation.y=Math.atan2(bx-ax,bz-az)}
   updateGuests(dt,t);
   if(started){if(mode==='walk')updateWalk(dt,t);else if(ride)updateRide(dt,t)}
