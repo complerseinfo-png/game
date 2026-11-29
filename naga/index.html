@@ -100,15 +100,15 @@ addEventListener('resize',resize);
 const hemi=new THREE.HemisphereLight(0xffffff,0x6a8a4a,0.72);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff4e0,0.5);sun.position.set(-40,80,30);scene.add(sun);
 const lam=c=>new THREE.MeshLambertMaterial({color:c});
-const phong=(c,s=60)=>new THREE.MeshPhongMaterial({color:c,shininess:s});
+const phong=(c,s=60)=>MOBILE?new THREE.MeshLambertMaterial({color:c}):new THREE.MeshPhongMaterial({color:c,shininess:s});
 const flat=c=>new THREE.MeshPhongMaterial({color:c,flatShading:true,shininess:5});
 const basic=c=>new THREE.MeshBasicMaterial({color:c});
 let PARENT=scene;
 function mesh(geo,mat,x=0,y=0,z=0,parent){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);(parent||PARENT).add(m);return m}
 function ctex(w,h,draw,rx=1,ry=1){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return t}
-const SPH=new THREE.SphereGeometry(1,16,12);
+const SPH=new THREE.SphereGeometry(1,10,7);
 function ball(r,mat,x,y,z,p,sx=1,sy=1,sz=1){const m=mesh(SPH,mat,x,y,z,p);m.scale.set(r*sx,r*sy,r*sz);return m}
-function cyl(rt,rb,h,mat,x,y,z,p,seg=12){return mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat,x,y,z,p)}
+function cyl(rt,rb,h,mat,x,y,z,p,seg=8){return mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat,x,y,z,p)}
 function boxm(w,h,d,mat,x,y,z,p){return mesh(new THREE.BoxGeometry(w,h,d),mat,x,y,z,p)}
 function cone(r,h,mat,x,y,z,p,seg=12){return mesh(new THREE.ConeGeometry(r,h,seg),mat,x,y,z,p)}
 function grp(x=0,y=0,z=0,p){const g=new THREE.Group();g.position.set(x,y,z);(p||PARENT).add(g);return g}
@@ -347,7 +347,7 @@ const GT=document.createElement('canvas');GT.width=2048;GT.height=1526;
   g.fillStyle='#e8dcc0';g.beginPath();g.arc(635,508,62,0,7);g.fill();
   g.fillStyle='#d8c8a0';g.beginPath();g.ellipse(241,491,170,240,0.2,0,7);g.fill();
 }
-const groundTex=new THREE.CanvasTexture(GT);groundTex.anisotropy=4;
+const groundTex=new THREE.CanvasTexture(GT);groundTex.anisotropy=MOBILE?1:4;
 {const m=mesh(new THREE.PlaneGeometry(GW,GD),new THREE.MeshLambertMaterial({map:groundTex}),0,0,0);m.rotation.x=-Math.PI/2;m.userData.noFade=1;
  const o=mesh(new THREE.PlaneGeometry(900,900),lam(0x7cbf58),0,-0.05,0);o.userData.noFade=1;o.rotation.x=-Math.PI/2}
 const GD2=GT.getContext('2d').getImageData(0,0,GT.width,GT.height).data;
@@ -411,7 +411,7 @@ const FW={};
   cyl(1.4,1.4,6,white,0,FW.H,0,g,16).rotation.x=Math.PI/2;
   const wheel=grp(0,FW.H,0,g);FW.wheel=wheel;
   const rainbow=[0xff4a4a,0xff9a2a,0xffd23b,0x6fdc6f,0x4fb3ff,0x7a5aff,0xff8ad8];
-  for(const s of[-1.4,1.4]){mesh(new THREE.TorusGeometry(FW.R,0.35,8,72),white,0,0,s,wheel);mesh(new THREE.TorusGeometry(FW.R*0.55,0.25,8,48),white,0,0,s,wheel)}
+  for(const s of[-1.4,1.4]){mesh(new THREE.TorusGeometry(FW.R,0.35,5,48),white,0,0,s,wheel);mesh(new THREE.TorusGeometry(FW.R*0.55,0.25,5,32),white,0,0,s,wheel)}
   for(let i=0;i<FW.n;i++){const a=i/FW.n*Math.PI*2;const sp=boxm(0.22,FW.R,0.22,lam(rainbow[i%7]),Math.cos(a)*FW.R/2,Math.sin(a)*FW.R/2,0,wheel);sp.rotation.z=a-Math.PI/2}
   // lights on the rim
   FW.bulbs=[0,1,2].map(k=>{const bg=new THREE.Group();wheel.add(bg);const bm=basic([0xffe060,0xff8ad8,0x8fd8ff][k]);for(let i=k;i<60;i+=3){const a=i/60*Math.PI*2;ball(0.28,bm,Math.cos(a)*(FW.R+0.4),Math.sin(a)*(FW.R+0.4),1.6,bg)}return bg});
@@ -439,7 +439,7 @@ const FW={};
 const _cx=new THREE.Vector3(),_cy=new THREE.Vector3(),_cm=new THREE.Matrix4();
 function coaster(pts,opt){
   const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p[0],p[1],p[2])),true,'catmullrom',0.4);
-  const L=curve.getLength();const N=Math.floor(L/1.2);
+  const L=curve.getLength();const N=Math.floor(L/2);
   const railM=phong(opt.rail,80);
   // two rails + ties
   const fr=curve.computeFrenetFrames(N,true);
@@ -451,10 +451,10 @@ function coaster(pts,opt){
   mesh(new THREE.TubeGeometry(curve,N,0.25,5,true),railM,0,-0.25,0);
   // supports
   const supG=new THREE.CylinderGeometry(opt.wood?0.18:0.3,opt.wood?0.18:0.35,1,6);const sup=[];
-  const step=opt.wood?1.6:5;for(let s=0;s<L;s+=step){const p=curve.getPointAt(s/L);if(p.y<1.2)continue;if(opt.wood){for(const o of[-1.2,1.2]){const t=curve.getTangentAt(s/L);const side=new THREE.Vector3(-t.z,0,t.x).normalize();sup.push([p.x+side.x*o,p.y,p.z+side.z*o])}}else sup.push([p.x,p.y,p.z])}
+  const step=opt.wood?2.6:6;for(let s=0;s<L;s+=step){const p=curve.getPointAt(s/L);if(p.y<1.2)continue;if(opt.wood){for(const o of[-1.2,1.2]){const t=curve.getTangentAt(s/L);const side=new THREE.Vector3(-t.z,0,t.x).normalize();sup.push([p.x+side.x*o,p.y,p.z+side.z*o])}}else sup.push([p.x,p.y,p.z])}
   const inst=new THREE.InstancedMesh(supG,lam(opt.sup),sup.length);const m4=new THREE.Matrix4();
   sup.forEach(([x,y,z],i)=>{m4.makeScale(1,y,1);m4.setPosition(x,y/2-0.3,z);inst.setMatrixAt(i,m4)});scene.add(inst);
-  if(opt.wood){const crossG=new THREE.BoxGeometry(0.12,0.12,1);const cr=[];for(let s=0;s<L;s+=1.6){const p=curve.getPointAt(s/L);for(let h=2;h<p.y-0.5;h+=2.2)cr.push([p,curve.getTangentAt(s/L),h])}
+  if(opt.wood){const crossG=new THREE.BoxGeometry(0.12,0.12,1);const cr=[];for(let s=0;s<L;s+=2.6){const p=curve.getPointAt(s/L);for(let h=2.5;h<p.y-0.5;h+=3.4)cr.push([p,curve.getTangentAt(s/L),h])}
     const ci=new THREE.InstancedMesh(crossG,lam(opt.sup),cr.length);const q=new THREE.Quaternion(),e=new THREE.Euler();cr.forEach(([p,t,h],i)=>{e.set(0,Math.atan2(t.x,t.z)+Math.PI/2,0);q.setFromEuler(e);m4.compose(new THREE.Vector3(p.x,h,p.z),q,new THREE.Vector3(1,1,2.6));ci.setMatrixAt(i,m4)});scene.add(ci)}
   // train
   const cars=[];for(let i=0;i<opt.cars;i++){const c=grp();boxm(1.5,0.8,2.2,lam(opt.car),0,0.3,0,c);boxm(1.3,0.5,0.3,lam(0x333333),0,0.75,0.6,c);boxm(1.3,0.5,0.3,lam(0x333333),0,0.75,-0.4,c);
@@ -811,7 +811,7 @@ const B={x:0,z:0,head:0,v:0};
 
 const GUESTS=[];
 {const kinds=['rabbit','bear','panda','pig','penguin','monkey','fox','koala','tanuki','sheep','duck','dog','capy','kangaroo','mouse','hamster'];
-  for(let i=0;i<9;i++){const k=kinds[(i*2)%kinds.length];const p=animal(AN[k].d);scene.add(p.g);const path=pick(PATHS);const pw=path.p.map(([ix,iy])=>W(ix,iy));
+  for(let i=0;i<6;i++){const k=kinds[(i*2)%kinds.length];const p=animal(AN[k].d);scene.add(p.g);const path=pick(PATHS);const pw=path.p.map(([ix,iy])=>W(ix,iy));
     const G={p,pw,seg:Math.floor(rand(0,pw.length-1)),u:rand(0,1),dir:Math.random()<.5?1:-1,off:rand(-1.2,1.2),sp:rand(1.2,2),bob:rand(0,6)};GUESTS.push(G)}}
 function updateGuests(dt,t){for(const G of GUESTS){const a=G.pw[G.seg],b=G.pw[G.seg+1];const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1;G.u+=G.dir*G.sp*dt/L;
   if(G.u>1){if(G.seg<G.pw.length-2){G.seg++;G.u=0}else{G.u=1;G.dir=-1}}if(G.u<0){if(G.seg>0){G.seg--;G.u=1}else{G.u=0;G.dir=1}}
@@ -903,7 +903,7 @@ function updateRide(dt,t){
   if(ride.kind==='gen'){const c=ride.cfg;ride.t+=dt;if(c.update)c.update(dt,ride);if(c.sfx)rideSfx(c,ride,dt);
     let done=false;if(c.done)done=c.done(ride);else if(c.dur)done=ride.t>=c.dur;
     if(c.lap){const s=c.lap.s;let d=s-ride.lastS;if(d<0)d+=c.lap.L;ride.dist+=d;ride.lastS=s;done=ride.dist>=c.lap.L-1}
-    if(c.raft){if(c.raft.u0<ride.lastU-0.5)done=true;ride.lastU=c.raft.u0}
+    if(c.raft){let du=c.raft.u0-ride.lastU;if(du<0)du+=1;ride.rdist=(ride.rdist||0)+du;ride.lastU=c.raft.u0;done=ride.rdist>=0.98}
     if(done){endRide(false);return}return}
   if(ride.kind==='ferris'){
     const a=((ride.g/FW.n*Math.PI*2+FW.ang)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);
@@ -1049,7 +1049,7 @@ function staticMerge(){
       if(g.index){const I=g.index.array;for(let i=0;i<I.length;i++)idx[io+i]=I[i]+vo;io+=I.length}else{for(let i=0;i<P.count;i++)idx[io+i]=vo+i;io+=P.count}
       vo+=P.count;o.parent.remove(o);removed++}
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));geo.setIndex(new THREE.BufferAttribute(idx,1));geo.computeBoundingSphere();
-    scene.add(new THREE.Mesh(geo,m));merged++}
+    {const mm=new THREE.Mesh(geo,m);mm.matrixAutoUpdate=false;mm.updateMatrix();scene.add(mm)}merged++}
   // moving groups: merge the parts that never move inside their group
   const parents=new Set();scene.traverse(o=>{if(o.isMesh&&o.parent&&o.parent!==scene&&!moves.has(o)&&!keep.has(o))parents.add(o.parent)});
   let gm=0,gr=0;
@@ -1063,7 +1063,7 @@ function staticMerge(){
         if(g.index){const I=g.index.array;for(let i=0;i<I.length;i++)idx[io+i]=I[i]+vo;io+=I.length}else{for(let i=0;i<P.count;i++)idx[io+i]=vo+i;io+=P.count}
         vo+=P.count;par.remove(o);gr++}
       const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));geo.setIndex(new THREE.BufferAttribute(idx,1));geo.computeBoundingSphere();
-      const mm=new THREE.Mesh(geo,m);par.add(mm);gm++}}
+      const mm=new THREE.Mesh(geo,m);mm.matrixAutoUpdate=false;mm.updateMatrix();par.add(mm);gm++}}
   return[merged,removed,dyn.size,gm,gr]}
 
 // ================= loop =================
