@@ -9,6 +9,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="スパーランド">
@@ -560,10 +563,66 @@ function coaster(pts,opt){
     cfg.update=(dt,r)=>{up0(dt,r);const a=inner.rotation.x;const hy=-0.45,hz=1.15;const ey=-1.5+hy*Math.cos(a)-hz*Math.sin(a),ez=hy*Math.sin(a)+hz*Math.cos(a);cfg.eye.set(0,ey,ez);const f=1+a/(Math.PI/2);cfg.fwd.set(0,-0.38*f,1)};
     cfg.onEnd=()=>{C.riding=false};startRide(cfg)}});
   floatSign('アクロバット',-3,14,150,'#2a5ae8',10)}
-// small spinning "storm" coaster
-{const pts=[[442, 957, 2], [482, 931, 2], [530, 948, 5], [546, 999, 7], [498, 1033, 4], [434, 1041, 3], [394, 1007, 5], [410, 973, 2]].map(([ix,iy,h])=>{const[x,z]=W(ix,iy);return[x,h,z]});
-  const C=coaster(pts,{rail:0x6a4ad8,sup:0xffd23b,car:0xff8a2a,cars:2,v:6,speed:0.75});
-  RIDES.push({name:'あらし コースター',x:pts[0][0]+2,z:pts[0][2]+3,r:4.5,open:true,board:()=>{const cfg=coasterRide(C,'あらし コースター');const up=cfg.update;cfg.update=(dt,r)=>{up(dt,r);C.cars[0].rotateY(r.t*2.5%(Math.PI*2)-(r.prevSpin||0));r.prevSpin=r.t*2.5%(Math.PI*2)};startRide(cfg)}});floatSign('あらし コースター',pts[0][0],9,pts[0][2],'#6a4ad8',9)}
+
+// ===== あらし: 4D free-spin coaster =====
+{const CP=[[-84, 2, -150, 0], [-76, 2, -150, 0], [-68, 2, -150, 0], [-62, 2.6, -150, 0], [-58.5, 5, -150, 0], [-56.5, 10, -150, 0], [-56, 18, -150, 0], [-56, 27, -150, 0], [-56, 31, -150, 0], [-55, 34.2, -150, 0], [-51, 35.5, -150, 0], [-47, 34.2, -150, 0], [-46, 30, -150, 0], [-46, 20, -150, 0], [-46, 11, -150, 0], [-44, 5.5, -150, 0], [-40, 3.6, -150, 0], [-34, 4, -150, 0], [-26, 9, -150, 0], [-17, 14, -150, 0], [-8, 15, -150.5, -0.6], [-3, 15.3, -153, -0.9], [-2, 15.3, -156, -0.9], [-5, 15, -159, -0.6], [-12, 14.5, -160, -0.2], [-22, 11, -160, 0], [-30, 8.5, -160, 0], [-36, 8, -160.5, 0.6], [-40, 8, -163, 0.9], [-40, 8, -167, 0.9], [-36, 7.8, -169.5, 0.6], [-29, 7.5, -170, 0.2], [-20, 7, -170, 0], [-13, 9, -170, 0], [-6, 6.5, -170, 0], [2, 5.8, -170.5, -0.6], [6, 5.8, -173, -0.9], [6, 5.8, -177, -0.9], [2, 5.6, -179.5, -0.6], [-5, 5.3, -180, -0.2], [-20, 4.8, -180, 0], [-32, 8, -180, 0], [-44, 4.5, -180, 0], [-60, 3.8, -180, 0], [-80, 3.6, -179.5, 0], [-94, 3.4, -176, -0.5], [-100, 3.2, -168, -0.7], [-99, 3, -159, -0.6], [-94, 2.6, -152.5, -0.3], [-90, 2.2, -150.3, 0]];
+  const V=CP.map(p=>new THREE.Vector3(p[0],p[1],p[2]));const curve=new THREE.CatmullRomCurve3(V,true,'centripetal');const L=curve.getLength();const n=CP.length;
+  const wrap=a=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a};
+  const rollAt=u=>{const t=curve.getUtoTmapping(u)*n;const i=Math.floor(t)%n,j=(i+1)%n,f=t-Math.floor(t);const a=CP[i][3];return a+wrap(CP[j][3]-a)*f};
+  const NS=Math.ceil(L/0.5),P=[],T=[],U=[];
+  {const W0=new THREE.Vector3(0,1,0);let prev=W0.clone();for(let i=0;i<=NS;i++){const u=(i/NS)%1;const t=curve.getTangentAt(u);const q=W0.clone().addScaledVector(t,-t.y);if(q.length()<0.35)q.copy(prev).addScaledVector(t,-t.dot(prev));q.normalize();if(q.dot(prev)<0)q.negate();prev=q.clone();
+     P.push(curve.getPointAt(u));T.push(t);U.push(q.applyAxisAngle(t,rollAt(u)).normalize())}}
+  const frame=s=>{const w=((s%L)+L)%L;const k=w/L*NS;const i=Math.floor(k),f=k-i;const j=Math.min(i+1,NS);return[curve.getPointAt(w/L),T[i].clone().lerp(T[j],f).normalize(),U[i].clone().lerp(U[j],f).normalize()]};
+  // rails + box spine
+  const railM=phong(0x3ac84a,90),spM=phong(0x2a8a3a,60);const RS=Math.ceil(L/1.2);const ra=[],rb=[],sp=[];
+  for(let i=0;i<RS;i++){const[p,t,up]=frame(i/RS*L);const sd=new THREE.Vector3().crossVectors(t,up).normalize();ra.push(p.clone().addScaledVector(sd,0.45));rb.push(p.clone().addScaledVector(sd,-0.45));sp.push(p.clone().addScaledVector(up,-0.45))}
+  mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ra,true),RS,0.12,5,true),railM);mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rb,true),RS,0.12,5,true),railM);
+  mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp,true),RS,0.34,4,true),spM);
+  {const tg=new THREE.BoxGeometry(1.05,0.12,0.16),vg=new THREE.BoxGeometry(0.14,0.45,0.14);const NT=Math.floor(L/1.8);const ti=new THREE.InstancedMesh(tg,spM,NT),vi=new THREE.InstancedMesh(vg,spM,NT);const m4=new THREE.Matrix4(),bx=new THREE.Vector3();
+   for(let i=0;i<NT;i++){const[p,t,up]=frame(i*1.8);bx.crossVectors(up,t).normalize();m4.makeBasis(bx,up,t);m4.setPosition(p);ti.setMatrixAt(i,m4);m4.setPosition(p.clone().addScaledVector(up,-0.22));vi.setMatrixAt(i,m4)}scene.add(ti);scene.add(vi)}
+  // supports straight down from the spine (the seats are out on the sides)
+  {const col=[];for(let s=4;s<L;s+=7){const[p,t,up]=frame(s);if(Math.abs(t.y)>0.6)continue;const q=p.clone().addScaledVector(up,-0.45);if(q.y<1.4)continue;
+     let clash=false;for(let i=0;i<NS;i+=2){const r=P[i];if(Math.hypot(r.x-q.x,r.z-q.z)<2.4&&r.y<q.y-1.5){clash=true;break}}if(!clash)col.push([q.x,q.y,q.z])}
+   const ci=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22,0.3,1,6),lam(0xe8e8e0),col.length);const m4=new THREE.Matrix4();col.forEach(([x,y,z],i)=>{m4.makeScale(1,y,1);m4.setPosition(x,y/2,z);ci.setMatrixAt(i,m4)});scene.add(ci)}
+  // lift tower and drop tower (open steel frames)
+  {const gm=lam(0xe8e8e0);for(const tx of[-56,-46]){const off=tx<-50?-1.3:1.3;for(const[a,b]of[[-1.2,-1.4],[1.2,-1.4],[-1.2,1.4],[1.2,1.4]])boxm(0.35,36,0.35,gm,tx+off+a*0.6,18,-150+b);
+     for(let y=4;y<36;y+=5){boxm(0.18,0.18,2.9,gm,tx+off-0.7,y,-150);boxm(0.18,0.18,2.9,gm,tx+off+0.7,y,-150);boxm(1.5,0.18,0.18,gm,tx+off,y,-151.4);boxm(1.5,0.18,0.18,gm,tx+off,y,-148.6)}}
+   boxm(12,0.4,3,gm,-51,33.2,-150);}
+  // car: one car, two rows; each row is an axle with 2 seats on each side that spins freely
+  const car=grp();boxm(1.2,0.5,3.6,lam(0x2a2a32),0,0.1,0,car);boxm(1.0,0.6,0.6,lam(0x3ac84a),0,0.3,1.9,car);
+  const skin=[0xffd9b8,0xf0c8a0,0xe8b890],hair=[0x3a2a1a,0x7a4a2a,0x2a1a0a,0xffd23b],shirt=[0xff5a5a,0xffd23b,0x6ab8ff,0x8ad06a,0xff8ad8,0xffffff];
+  const rows=[];for(const rz of[0.85,-0.85]){const axle=grp(0,0.25,rz,car);cyl(0.12,0.12,4.6,lam(0x9a9aa8),0,0,0,axle,6).rotation.z=Math.PI/2;
+    for(const sx of[-1.05,-1.75,1.05,1.75]){const fr=lam(0xffd23b);boxm(0.62,1.3,0.14,fr,sx,0.25,-0.38,axle);boxm(0.62,0.14,0.6,fr,sx,-0.38,-0.1,axle);boxm(0.08,0.9,0.5,lam(0x7a3ad8),sx+0.32*Math.sign(sx),0,-0.1,axle);
+      if(rz>0&&sx===-1.05)continue;const sh=lam(pick(shirt));boxm(0.4,0.6,0.3,sh,sx,0.05,-0.18,axle);ball(0.19,lam(pick(skin)),sx,0.52,-0.15,axle);ball(0.2,lam(pick(hair)),sx,0.6,-0.18,axle,1,0.8,1);
+      for(const lx of[-0.1,0.1]){boxm(0.12,0.12,0.45,lam(0x3a4a8a),sx+lx,-0.3,0.12,axle);boxm(0.11,0.4,0.11,lam(0x3a4a8a),sx+lx,-0.5,0.35,axle)}}
+    rows.push({g:axle,th:0,w:0,rz})}
+  const ST=17;let liftA=0,liftB=0;for(let s=ST;s<L*0.3;s+=0.5){const t=frame(s)[1];if(t.y>0.3&&!liftA)liftA=s;if(liftA&&t.y>0.3&&s<liftA+40)liftB=s}
+  const C={curve,L,cars:[car],s:0,v:2.5,opt:{lift:[liftA/L,liftB/L]}};let hmax=0;for(const p of CP)hmax=Math.max(hmax,p[1]);
+  const near=(x,y,z)=>{let b=0,bd=1e9;const v=new THREE.Vector3(x,y,z);for(let i=0;i<NS;i++){const d=P[i].distanceToSquared(v);if(d<bd){bd=d;b=i}}return b/NS*L};
+  const KICK=[[near(-51,35.5,-150),'ぐるん！'],[near(-40,3.6,-150),'まわる〜！'],[near(-2,15.3,-156),'ぐるぐる〜！'],[near(-40,8,-165),'ひっくりかえる〜！'],[near(-13,9,-170),'ぐるん！'],[near(6,5.8,-175),'め が まわる〜！'],[near(-32,8,-180),'ぐるん！']];
+  const lastP=new THREE.Vector3(),lastV=new THREE.Vector3(),acc=new THREE.Vector3(),ge=new THREE.Vector3(),qi=new THREE.Quaternion(),_x=new THREE.Vector3(),_m=new THREE.Matrix4();let inited=false;
+  ANIM.push(dt=>{dt=Math.min(dt,0.05);const p=frame(C.s)[0];let v;
+    if(C.s<ST)v=2.5;else if(C.s>liftA&&C.s<liftB)v=3.5;else v=Math.max(4,Math.sqrt(Math.max(0,2*9.8*(hmax+1.5-p.y)))*0.72);
+    if(C.s>L-26)v=Math.min(v,2.2+(L-C.s)*0.5);C.v=v;const prev=C.s;C.s=(C.s+v*dt)%L;
+    const[q,t,up]=frame(C.s);car.position.copy(q);_x.crossVectors(up,t).normalize();_m.makeBasis(_x,new THREE.Vector3().crossVectors(t,_x),t);car.quaternion.setFromRotationMatrix(_m);
+    // seat physics: gravity minus the car's acceleration, felt in the car's frame
+    const vel=q.clone().sub(lastP).divideScalar(Math.max(dt,1e-3));if(!inited||C.s<prev){lastV.copy(vel);inited=true}acc.copy(vel).sub(lastV).divideScalar(Math.max(dt,1e-3)).clampLength(0,25);lastV.lerp(vel,0.5);lastP.copy(q);
+    ge.set(0,-9.8,0).sub(acc);qi.copy(car.quaternion).invert();ge.applyQuaternion(qi);
+    const lock=C.s<ST||C.s>L-14;let kicked=null;for(const[ks,msg]of KICK)if(prev<ks&&C.s>=ks)kicked=msg;
+    for(const r of rows){if(lock){r.w=0;r.th+=wrap(0-r.th)*Math.min(1,dt*3)}else{const ry=-0.12,rz=r.rz>0?0.14:-0.14;const c=Math.cos(r.th),s=Math.sin(r.th);const py=ry*c-rz*s,pz=ry*s+rz*c;
+        r.w+=(3.4*(py*ge.z-pz*ge.y)-0.9*r.w)*dt;if(kicked)r.w+=(r.rz>0?1:-1)*(4.5+Math.random()*2.5);r.th+=r.w*dt}
+      r.g.rotation.x=r.th}
+    if(kicked&&C.riding){toast(kicked,1.3);tone(700,.3,'triangle',.05,400)}});
+  OBST.push({e:1,x:-45,z:-166,a:60,b:19,rot:0});
+  // station
+  {const st=grp(-76,0,-150);for(const[a,b]of[[-9,-4.2],[9,-4.2],[-9,4.2],[9,4.2]])cyl(0.3,0.3,7,lam(0xffffff),a,3.5,b,st,8);boxm(20,0.5,10,lam(0x2a8a3a),0,7.2,0,st);boxm(20.6,0.3,10.6,lam(0xffd23b),0,6.85,0,st);
+   for(const b of[-3.6,3.6])boxm(18,0.6,2,lam(0xd8dce4),0,0.3,b,st)}
+  // entrance gate with a big sign
+  {const g=grp(-76,0,-141.5);for(const a of[-3,3])cyl(0.35,0.35,5,lam(0x2a8a3a),a,2.5,0,g,8);boxm(7.4,1.6,0.4,lam(0x2a2a32),0,5.2,0,g);board('あらし',0,5.2,0.25,6,'#2a8a3a',0,g);board('あらし',0,5.2,-0.25,6,'#2a8a3a',Math.PI,g)}
+  RIDES.push({name:'あらし',x:-76,z:-139,r:5.5,open:true,board:()=>{const cfg=coasterRide(C,'あらし');const row=rows[0];
+    cfg.seat=()=>row.g;cfg.eye=new THREE.Vector3(-1.05,0.62,-0.05);cfg.fwd=new THREE.Vector3(0,0,1);cfg.me=new THREE.Vector3(-1.05,-0.62,-0.12);cfg.meS=0.48;cfg.out=11;
+    const st0=cfg.onStart;cfg.onStart=r=>{st0(r);C.riding=true;toast('せきが くるくる まわるよ！ どこで まわるかな？',2.4)};cfg.onEnd=()=>{C.riding=false};startRide(cfg)}});
+  floatSign('あらし',-51,40,-150,'#2a8a3a',9)}
 
 // looping star: a classic loop coaster
 {const raw=[[948, 762, 3], [996, 745, 6], [1028, 694, 16], [1004, 626, 18], [940, 601, 4], [900, 618, "L"], [876, 677, 6], [900, 728, 9], [940, 745, 4]];const pts=[];for(let i=0;i<raw.length;i++){const[ix,iy,h]=raw[i];const[x,z]=W(ix,iy);
@@ -830,7 +889,7 @@ function cycleRide(){const b=SC.bikes[0];return{name:'そらの サイクル',se
   done(r){return r.dist>=SC.L-0.5}}}
 
 // ================= boarding pads with a picture of each ride =================
-const ICON_OF={'アクロバット':'loop','スター フライヤー':'swing','スペース ショット':'drop','ワイルド マウス':'coaster','ルーピング スター':'loop','コーク スクリュー':'loop','シャトル ループ':'loop','おおかんらんしゃ':'ferris','しろクジラ コースター':'coaster','まっかな ドラゴン':'loop','アクロバット':'loop','あらし コースター':'coaster','ほしの ブランコ':'swing','ウェーブ スウィンガー':'umbrella','ジャンボ かいぞくせん':'ship','くるくる ヘリコプター':'plane','フリー フォール':'drop','ワイルド マウス':'coaster','こども きゅうりゅう':'raft','ざぶーん シュート':'splash','おおきな フリスビー':'pendulum','そらの サイクル':'cycle','かんらんしゃ':'ferris','もくもくコースター':'coaster','まっかっか ファルコン':'loop','ワイルド マウス':'coaster','ほしの ブランコ':'swing','ウェーブ スウィンガー':'umbrella','ジャンボ かいぞくせん':'ship','くるくる タコ':'octopus','メリーゴーラウンド':'carousel','コーヒーカップ':'cup','くるくる ヘリコプター':'plane','フリー フォール':'drop','ミニきしゃ':'train','ちびっこ かんらんしゃ':'ferris','こども きゅうりゅう':'raft','おばけやしき':'ghost','ゴーカート':'kart','バンパーカー':'bumper','ざぶーん シュート':'splash','おおきな フリスビー':'pendulum','そらの サイクル':'cycle'};
+const ICON_OF={'アクロバット':'loop','スター フライヤー':'swing','スペース ショット':'drop','ワイルド マウス':'coaster','ルーピング スター':'loop','コーク スクリュー':'loop','シャトル ループ':'loop','おおかんらんしゃ':'ferris','しろクジラ コースター':'coaster','まっかな ドラゴン':'loop','アクロバット':'loop','あらし':'coaster','ほしの ブランコ':'swing','ウェーブ スウィンガー':'umbrella','ジャンボ かいぞくせん':'ship','くるくる ヘリコプター':'plane','フリー フォール':'drop','ワイルド マウス':'coaster','こども きゅうりゅう':'raft','ざぶーん シュート':'splash','おおきな フリスビー':'pendulum','そらの サイクル':'cycle','かんらんしゃ':'ferris','もくもくコースター':'coaster','まっかっか ファルコン':'loop','ワイルド マウス':'coaster','ほしの ブランコ':'swing','ウェーブ スウィンガー':'umbrella','ジャンボ かいぞくせん':'ship','くるくる タコ':'octopus','メリーゴーラウンド':'carousel','コーヒーカップ':'cup','くるくる ヘリコプター':'plane','フリー フォール':'drop','ミニきしゃ':'train','ちびっこ かんらんしゃ':'ferris','こども きゅうりゅう':'raft','おばけやしき':'ghost','ゴーカート':'kart','バンパーカー':'bumper','ざぶーん シュート':'splash','おおきな フリスビー':'pendulum','そらの サイクル':'cycle'};
 function drawIcon(g,type,S){const c=S/2;g.lineCap='round';g.lineJoin='round';const ink='#2a2430';g.strokeStyle=ink;g.lineWidth=S*0.03;
   const circle=(x,y,r,f)=>{g.beginPath();g.arc(x,y,r,0,7);if(f){g.fillStyle=f;g.fill()}g.stroke()};const line=(pts)=>{g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()};const fillPoly=(pts,f)=>{g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=f;g.fill();g.stroke()};
   const k=S/256;const cols=['#ff4a4a','#ff9a2a','#ffd23b','#6fdc6f','#4fb3ff','#b36ad1'];
