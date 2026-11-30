@@ -24,6 +24,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="スパーランド">
@@ -81,7 +84,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;font-family:va
   <div id="rot"><button class="rb" id="rotL" aria-label="ひだりに まわす">⟲</button><button class="rb" id="rotR" aria-label="みぎに まわす">⟳</button></div>
 </div>
 <div class="ov" id="bigmap" hidden><div class="bmwrap"><div class="bmhead"><b>どこへ いく？ のりものの えを おしてね</b><button class="rb" id="bmclose">とじる</button></div><canvas id="bmc"></canvas></div></div>
-<div class="ov" id="title"><div class="card"><h1>ながなが スパーランド</h1><p>ゆうえんちを あるいて のりものに のろう！</p><p>スワイプした ほうへ はしるよ！ タッチで とまる</p><p>ぜんぶで 28この のりものに のれるよ！</p><button class="big" id="startBtn">あそぶ！</button></div></div>
+<div class="ov" id="title"><div class="card"><h1>ながなが スパーランド</h1><p>ゆうえんちを あるいて のりものに のろう！</p><p>スワイプした ほうへ はしるよ！ タッチで とまる</p><p>ぜんぶで 29この のりものに のれるよ！</p><button class="big" id="startBtn">あそぶ！</button></div></div>
 <div id="loading">よみこみちゅう…</div>
 <script>
 (()=>{
@@ -349,6 +352,8 @@ const GT=document.createElement('canvas');GT.width=2048;GT.height=1526;
   poly([[1045,0],[1880,0],[1880,364],[1045,364]],'#cfe0c8');
   // park area
   g.fillStyle='#8fd06a';g.beginPath();PARK.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();
+  {const WI=(x,z)=>[x/K+940,z/K+700];const rc=(x1,z1,x2,z2,c)=>{const[a,b]=WI(x1,z1),[c2,d]=WI(x2,z2);g.fillStyle=c;g.fillRect(a,b,c2-a,d-b)};
+   rc(10,-186,39.5,-144,'#b8d88a');for(let r=0;r<4;r++)rc(18.5,-162.5-r*1.2,32,-161.6-r*1.2,'#8a6a4a');rc(18.8,-172,31,-164.6,'#9a7a52');rc(14,-152,30,-148,'#e8dcc0');rc(18.5,-145,23.5,-139,'#e8dcc0')}
   // big sea-water pool (summer only)
   poly(POOL,'#f6ead0');{const WI=(x,z)=>[x/K+940,z/K+700];const wp=(P,c)=>{g.fillStyle=c;g.beginPath();P.forEach(([x,z],i)=>{const[a,b]=WI(x,z);i?g.lineTo(a,b):g.moveTo(a,b)});g.closePath();g.fill()};
     const el=(cx,cz,rx,rz)=>{const P=[];for(let i=0;i<48;i++){const a=i/48*Math.PI*2;P.push([cx+Math.cos(a)*rx,cz+Math.sin(a)*rz])}return P};
@@ -412,7 +417,7 @@ for(const[ix,iy]of[[620,420],[620,520],[350,620],[560,660]]){const[x,z]=W(ix*1.6
   blockW(x,z-10,1.6);blockW(x,z+10,1.6)}
 // spa dome, hotels and the summer pool (outside the fence)
 {const[x,z]=W(1125,609);const d=mesh(new THREE.SphereGeometry(14,24,12,0,Math.PI*2,0,Math.PI/2),phong(0xc8d0d8,60),x,0,z);floatSign('スパー ドーム',x,17,z,'#6a7a8a',8);blockW(x,z,14)}
-for(const[ix,iy,w,d,h,c]of[[700,70,40,14,26,0xf4f0e8],[790,110,28,12,18,0xe8f0e8],[960,60,46,16,30,0xf0ece4],[880,130,24,10,14,0xe8e8f0]]){const[x,z]=W(ix*1.607,iy*1.693);boxm(w,h,d,lam(c),x,h/2,z);boxm(w+1,1.2,d+1,lam(0x3a8a6a),x,h+0.6,z);for(let k=0;k<Math.floor(h/3);k++)boxm(w+0.05,0.4,d+0.05,lam(0x8ab0c8),x,2+k*3,z)}
+for(const[ix,iy,w,d,h,c]of[[732,70,34,14,26,0xf4f0e8],[790,110,28,12,18,0xe8f0e8],[960,60,46,16,30,0xf0ece4],[880,130,24,10,14,0xe8e8f0]]){const[x,z]=W(ix*1.607,iy*1.693);boxm(w,h,d,lam(c),x,h/2,z);boxm(w+1,1.2,d+1,lam(0x3a8a6a),x,h+0.6,z);for(let k=0;k<Math.floor(h/3);k++)boxm(w+0.05,0.4,d+0.05,lam(0x8ab0c8),x,2+k*3,z)}
 // fence along the park edge
 {const pts=PARKW;const fm=lam(0xffffff);const gap=(x,z)=>x>18&&x<60&&z>6.5&&z<25.5;const rail=(p,q)=>{const l=Math.hypot(q[0]-p[0],q[1]-p[1]);if(l<0.5)return;const r=boxm(l,0.15,0.1,fm,(p[0]+q[0])/2,1.2,(p[1]+q[1])/2);r.rotation.y=-Math.atan2(q[1]-p[1],q[0]-p[0])};for(let i=0;i<pts.length;i++){const[a,b]=pts[i],[c,d]=pts[(i+1)%pts.length];const L=Math.hypot(c-a,d-b),n=Math.floor(L/3);let st=null,last=null;for(let k=0;k<=n;k++){const t=k/n,x=a+(c-a)*t,z=b+(d-b)*t;if(gap(x,z)){if(st)rail(st,last);st=null;continue}if(k<n)cyl(0.1,0.1,1.4,fm,x,0.7,z,null,5);if(!st)st=[x,z];last=[x,z]}if(st)rail(st,last)}}
 // the green train outside the park
@@ -666,6 +671,84 @@ function drawWhale(g,cx,cy,k){g.save();g.translate(cx,cy);g.scale(k,k);g.lineJoi
      update(dt,r){st.a+=dt*5.5/sc;st.spin+=dt*0.7;place(r.t);r.n=(r.n||0)-dt;if(r.n<=0){r.n=0.9;noise(.5,.02,800,0.6)}},
      done(r){return st.a-st.a0>=Math.PI*2-0.05},onEnd(){}};
    RIDES.push({name:'ながれる プール',x:LZ[0],z:LZ[1]+LZ[3]+LZ[4]+2.5,r:4.5,open:true,board:()=>startRide(cfg)})}
+}
+
+
+// ===== ピーターラビット コースター (rabbit garden family coaster) =====
+{const CP=[[16, 1.6, -150, 0], [21, 1.6, -150, 0], [26, 1.6, -150, 0], [30.5, 1.8, -150.6, -0.2], [33.6, 2.1, -153, -0.4], [34.6, 2.5, -157, -0.2], [34.8, 3.6, -161, 0], [34.8, 5, -166, 0], [34.8, 6.2, -171, 0], [34.3, 6.6, -175, -0.3], [32.2, 6.6, -178.6, -0.6], [28.6, 6.2, -180.4, -0.3], [24.6, 3.8, -180.8, 0], [21, 1.7, -180.8, 0], [17.6, 1.7, -180.4, 0], [14.6, 2.2, -178.6, -0.5], [13.2, 2.8, -175, -0.6], [13.4, 3.4, -171, -0.2], [13.6, 4.2, -167.5, 0], [13.8, 2.4, -164, 0], [14, 3.8, -160.5, 0], [14.2, 2.2, -157.4, 0], [14.6, 1.9, -154.6, -0.3], [15.2, 1.7, -152, -0.2]];
+  const V=CP.map(p=>new THREE.Vector3(p[0],p[1],p[2]));const curve=new THREE.CatmullRomCurve3(V,true,'centripetal');const L=curve.getLength();const n=CP.length;
+  const wrap=a=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a};
+  const rollAt=u=>{const t=curve.getUtoTmapping(u)*n;const i=Math.floor(t)%n,j=(i+1)%n,f=t-Math.floor(t);const a=CP[i][3];return a+wrap(CP[j][3]-a)*f};
+  const NS=Math.ceil(L/0.25),P=[],T=[],U=[];
+  {const W0=new THREE.Vector3(0,1,0);for(let i=0;i<=NS;i++){const u=(i/NS)%1;const t=curve.getTangentAt(u);const q=W0.clone().addScaledVector(t,-t.y).normalize();P.push(curve.getPointAt(u));T.push(t);U.push(q.applyAxisAngle(t,rollAt(u)).normalize())}}
+  const frame=s=>{const w=((s%L)+L)%L;const k=w/L*NS;const i=Math.floor(k),f=k-i;const j=Math.min(i+1,NS);return[curve.getPointAt(w/L),T[i].clone().lerp(T[j],f).normalize(),U[i].clone().lerp(U[j],f).normalize()]};
+  // rails (leaf green) + brown "wooden" ties + log supports
+  const railM=phong(0x5ac83a,80),tieM=lam(0x9a6a3a);const RS=Math.ceil(L/0.5);const ra=[],rb=[],sp=[];
+  for(let i=0;i<RS;i++){const[p,t,up]=frame(i/RS*L);const sd=new THREE.Vector3().crossVectors(t,up).normalize();ra.push(p.clone().addScaledVector(sd,0.42));rb.push(p.clone().addScaledVector(sd,-0.42));sp.push(p.clone().addScaledVector(up,-0.3))}
+  mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ra,true),RS,0.08,6,true),railM);mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rb,true),RS,0.08,6,true),railM);
+  mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp,true),RS,0.16,6,true),lam(0xffffff));
+  {const NT=Math.floor(L/0.9);const ti=new THREE.InstancedMesh(new THREE.BoxGeometry(1.0,0.1,0.18),tieM,NT);const m4=new THREE.Matrix4(),bx=new THREE.Vector3();
+   for(let i=0;i<NT;i++){const[p,t,up]=frame(i*0.9);bx.crossVectors(up,t).normalize();m4.makeBasis(bx,up,t);m4.setPosition(p.clone().addScaledVector(up,-0.12));ti.setMatrixAt(i,m4)}scene.add(ti)}
+  {const col=[];for(let s=1.5;s<L;s+=2.6){const[p]=frame(s);if(p.y<1.2)continue;if(p.x>14&&p.x<28&&Math.abs(p.z+150)<2)continue;if(p.x>18&&p.x<27&&p.z<-178)continue;col.push([p.x,p.y-0.35,p.z])}
+   const ci=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16,0.2,1,6),lam(0x8a5a32),col.length);const m4=new THREE.Matrix4();col.forEach(([x,y,z],i)=>{m4.makeScale(1,y,1);m4.setPosition(x,y/2,z);ci.setMatrixAt(i,m4)});scene.add(ci)}
+  // train: 5 carrot-coloured cars, the front one is a white bunny's head
+  const cars=[];const skin=[0xffd9b8,0xf0c8a0,0xe8b890],hair=[0x3a2a1a,0x7a4a2a,0x2a1a0a,0xffd23b];
+  for(let i=0;i<5;i++){const c=grp();boxm(1.25,0.55,1.5,lam(0xff8a2a),0,0.28,0,c);boxm(1.27,0.12,1.52,lam(0x3fae4a),0,0.58,0,c);boxm(1.1,0.4,0.18,lam(0x6a3a1a),0,0.72,-0.55,c);
+    for(let k=0;k<3;k++)boxm(1.26,0.04,0.06,lam(0xd86a1a),0,0.12+k*0.14,0.76,c);
+    if(!(i===0)){for(const x of[-0.28,0.28]){ball(0.2,lam(pick(skin)),x,1.02,-0.05,c);ball(0.21,lam(pick(hair)),x,1.12,-0.08,c,1,0.7,1)}}else{ball(0.2,lam(0xf0c8a0),0.28,1.02,-0.05,c);ball(0.21,lam(0x7a4a2a),0.28,1.12,-0.08,c,1,0.7,1)}
+    if(i===0){const h=grp(0,0.42,1.05,c);h.scale.setScalar(0.7);ball(0.55,lam(0xffffff),0,0,0,h,1,0.85,0.9);ball(0.22,lam(0xffffff),0,-0.12,0.42,h,1.2,0.8,0.9);ball(0.07,lam(0xff8aa8),0,-0.05,0.62,h);
+      for(const s of[-1,1]){ball(0.08,lam(0x1a1a2a),s*0.22,0.12,0.44,h);ball(0.03,lam(0xffffff),s*0.24,0.15,0.5,h);ball(0.09,lam(0xffb8c8),s*0.3,-0.1,0.4,h,1,0.6,0.5);
+        const ear=grp(s*0.3,0.35,-0.05,h);ear.rotation.z=-s*0.95;ear.rotation.x=-0.25;ball(1,lam(0xffffff),0,0.5,0,ear,0.14,0.55,0.07);ball(1,lam(0xffb8c8),0,0.5,0.04,ear,0.08,0.42,0.04)}}
+    if(i===4){ball(0.28,lam(0xffffff),0,0.55,-0.85,c)}
+    cars.push(c)}
+  const ST=11,GAP=1.65;let liftA=0,liftB=0;for(let s=ST;s<L*0.6;s+=0.5){const t=frame(s)[1];if(t.y>0.12&&!liftA)liftA=s;if(liftA&&t.y>0.12&&s<liftA+30)liftB=s}
+  const C={curve,L,cars,s:0,v:2,opt:{lift:[liftA/L,liftB/L]}};let hmax=0;for(const p of CP)hmax=Math.max(hmax,p[1]);
+  const near=(x,y,z)=>{let b=0,bd=1e9;const v=new THREE.Vector3(x,y,z);for(let i=0;i<NS;i++){const d=P[i].distanceToSquared(v);if(d<bd){bd=d;b=i}}return b/NS*L};
+  const EV=[[near(34.8,5,-166),'にんじん ばたけが みえるよ〜'],[near(24.6,3.8,-180.8),'うさぎの あなに はいるよ！'],[near(18,1.7,-180.5),'まっくら〜！'],[near(13.6,4.2,-167.5),'ぴょ〜ん！'],[near(14,3.8,-160.5),'ぴょん ぴょん！']];
+  const _cx=new THREE.Vector3(),_cm=new THREE.Matrix4();
+  ANIM.push(dt=>{const p=frame(C.s)[0];let v;
+    if(C.s<ST)v=2;else if(C.s>liftA&&C.s<liftB)v=2.4;else v=Math.max(2.4,Math.sqrt(Math.max(0,2*9.8*(hmax+0.6-p.y)))*0.75);
+    if(C.s>L-10)v=Math.min(v,1.6+(L-C.s)*0.3);C.v=v;const prev=C.s;C.s=(C.s+v*dt)%L;
+    if(C.riding)for(const[es,msg]of EV)if(prev<es&&C.s>=es){toast(msg,1.5);if(msg.includes('ぴょ'))[880,1175].forEach((f,i)=>tone(f,.15,'sine',.05,200,i*.12));else tone(660,.3,'triangle',.04)}
+    cars.forEach((c,i)=>{const s=((C.s-i*GAP)%L+L)%L;const[q,t,up]=frame(s);c.position.copy(q);_cx.crossVectors(up,t).normalize();_cm.makeBasis(_cx,new THREE.Vector3().crossVectors(t,_cx),t);c.quaternion.setFromRotationMatrix(_cm)})});
+  // ---- the garden ----
+  // picket fence around the garden
+  {const fm=lam(0xffffff);const fence=(x1,z1,x2,z2)=>{const L2=Math.hypot(x2-x1,z2-z1),nn=Math.floor(L2/0.7);for(let i=0;i<=nn;i++){const t=i/nn;const x=x1+(x2-x1)*t,z=z1+(z2-z1)*t;boxm(0.12,1,0.06,fm,x,0.5,z).rotation.y=-Math.atan2(z2-z1,x2-x1);}for(const h of[0.35,0.8]){const r=boxm(L2,0.08,0.05,fm,(x1+x2)/2,h,(z1+z2)/2);r.rotation.y=-Math.atan2(z2-z1,x2-x1)}};
+   fence(10,-185,39,-185);fence(39,-185,39,-146);fence(10,-185,10,-146)}
+  // vegetable rows: carrots and cabbages
+  {const lf=new THREE.InstancedMesh(new THREE.ConeGeometry(0.18,0.55,5),lam(0x3fae4a),160),ca=new THREE.InstancedMesh(new THREE.ConeGeometry(0.1,0.18,5),lam(0xff7a1a),160);const m4=new THREE.Matrix4();let k=0;
+   for(let r=0;r<4;r++)for(let i=0;i<40&&k<160;i++){const x=19+i*0.32,z=-162-r*1.2;m4.makeTranslation(x,0.3,z);lf.setMatrixAt(k,m4);m4.makeRotationX(Math.PI);m4.setPosition(x,0.06,z);ca.setMatrixAt(k,m4);k++}
+   scene.add(lf);scene.add(ca);
+   const cb=new THREE.InstancedMesh(new THREE.SphereGeometry(0.35,8,6),lam(0x8ad06a),40);for(let i=0;i<40;i++){m4.makeScale(1,0.8,1);m4.setPosition(19.4+(i%10)*1.2,0.25,-168-Math.floor(i/10)*1.3);cb.setMatrixAt(i,m4)}scene.add(cb);
+   for(let i=0;i<10;i++){const x=19+i*1.3;cyl(0.04,0.04,1.6,lam(0x4a8a3a),x,0.8,-157,null,4);cyl(0.32,0.32,0.08,lam(0xffd23b),x,1.65,-156.85,null,12).rotation.x=Math.PI/2;cyl(0.14,0.14,0.1,lam(0x6a3a1a),x,1.65,-156.8,null,8).rotation.x=Math.PI/2}}
+  // giant carrot statue
+  {const g=grp(30.5,0,-160);cone(0.9,4.4,lam(0xff7a1a),0,2.2,0,g,10).rotation.x=Math.PI;for(let i=0;i<5;i++){const l=cone(0.25,1.6,lam(0x3fae4a),Math.cos(i*1.25)*0.3,4.9,Math.sin(i*1.25)*0.3,g,6);l.rotation.z=Math.cos(i*1.25)*0.4;l.rotation.x=Math.sin(i*1.25)*0.4}for(let k=0;k<4;k++)boxm(1.3-k*0.2,0.05,0.05,lam(0xd8601a),0,3.6-k*0.8,0.62-k*0.08,g)}
+  // stone cottage with a red roof and a round green door
+  {const g=grp(24,0,-172.5);boxm(6,3,4.4,lam(0xd8d0c0),0,1.5,0,g);for(let i=0;i<12;i++)boxm(0.9,0.45,0.05,lam(0xc0b8a8),-2.4+(i%6)*0.95,0.5+Math.floor(i/6)*1.2,2.22,g);
+   const rf=cone(4.6,2.6,lam(0xc84a3a),0,4.3,0,g,4);rf.rotation.y=Math.PI/4;rf.scale.set(1,1,0.8);cyl(0.7,0.7,0.12,lam(0x3a8a3a),0,1,2.24,g,16).rotation.x=Math.PI/2;ball(0.08,lam(0xffd23b),0.4,1,2.32,g);
+   for(const s of[-1,1]){boxm(0.9,0.8,0.08,lam(0x9ad8ff),s*1.9,1.9,2.24,g);boxm(1.05,0.95,0.06,lam(0xffffff),s*1.9,1.9,2.22,g)}boxm(0.7,1.4,0.7,lam(0xa89888),1.8,5,-0.6,g);blockW(24,-172.5,3.6)}
+  // burrow tunnel: a grassy hill the train goes through
+  {const g=grp(21.5,0,-180.8);const hill=mesh(new THREE.SphereGeometry(4.2,16,8,0,Math.PI*2,0,Math.PI/2),lam(0x6ab84a),0,0,0,g);hill.scale.set(1.6,0.95,1);
+   for(const s of[-1,1]){const hole=mesh(new THREE.CircleGeometry(1.6,16),lam(0x2a1a0a),s*6.3,1.7,0,g);hole.rotation.y=s*Math.PI/2;const rim=mesh(new THREE.TorusGeometry(1.6,0.25,6,16,Math.PI),lam(0x8a5a32),s*6.25,1.6,0,g);rim.rotation.y=s*Math.PI/2}
+   for(let i=0;i<6;i++){const a=i/6*Math.PI*2;cone(0.12,0.6,lam(0x3fae4a),Math.cos(a)*2.4,3.9,Math.sin(a)*1.6,g,5)}}
+  // scarecrow, watering can, wheelbarrow, sunflower patch
+  {const g=grp(30.5,0,-170);cyl(0.08,0.08,2.6,lam(0x8a5a32),0,1.3,0,g,5);boxm(1.8,0.1,0.1,lam(0x8a5a32),0,2,0,g);boxm(0.7,0.9,0.35,lam(0x3a6ae8),0,1.8,0,g);ball(0.32,lam(0xf4d8a0),0,2.55,0,g);cone(0.5,0.4,lam(0xd8b860),0,2.9,0,g,10);
+   const w=grp(19,0,-153);cyl(0.32,0.36,0.6,lam(0x8ab8c8),0,0.3,0,w,10);const sp=cyl(0.05,0.07,0.8,lam(0x8ab8c8),0.45,0.5,0,w,6);sp.rotation.z=-0.9;
+   const b=grp(36,0,-150.5);boxm(1.2,0.5,0.8,lam(0x3a8a3a),0,0.6,0,b);cyl(0.25,0.25,0.1,lam(0x2a2a2a),0.6,0.25,0,b,10).rotation.x=Math.PI/2;for(let i=0;i<4;i++)ball(0.18,lam(0xff7a1a),-0.3+i*0.2,0.9,0,b)}
+  // bunnies hopping around the garden + two waving at the station
+  {const bun=[];for(const[x,z,r]of[[20,-165,2.2],[28,-176,1.6],[32,-154,1.4]]){const P=animal(Object.assign({},AN.rabbit.d,{s:0.9}));scene.add(P.g);bun.push({P,x,z,r,a:Math.random()*6})}
+   const greet=[];for(const x of[18,24]){const P=animal(Object.assign({},AN.rabbit.d,{s:1.1}));scene.add(P.g);P.g.position.set(x,0,-146.6);greet.push(P)}
+   ANIM.push((dt,t)=>{t=t||0;for(const b of bun){b.a+=dt*0.6;const x=b.x+Math.cos(b.a)*b.r,z=b.z+Math.sin(b.a)*b.r;b.P.g.position.set(x,Math.abs(Math.sin(t*6+b.r))*0.35,z);b.P.g.rotation.y=Math.atan2(-Math.sin(b.a),Math.cos(b.a))}
+     greet.forEach((P,i)=>{P.arms.forEach((m,j)=>m.rotation.z=(j?-1:1)*(j===i?2.4+Math.sin(t*6)*0.5:0.3));P.g.position.y=Math.abs(Math.sin(t*3+i))*0.15})})}
+  // station: a cottage-style shelter with a sign
+  {const st=grp(21,0,-150);for(const[a,b]of[[-6,-2],[6,-2],[-6,2],[6,2]])cyl(0.18,0.2,3.6,lam(0x8a5a32),a,1.8,b,st,8);const rf=cone(8.2,2,lam(0xd8b860),0,4.4,0,st,4);rf.rotation.y=Math.PI/4;rf.scale.set(1,1,0.42);
+   boxm(12,0.9,1.6,lam(0xc8b89a),0,0.45,2.6,st);for(let i=0;i<6;i++)ball(0.35,lam(pick([0xff8ab8,0xffd23b,0xff5a5a,0xffffff])),-5+i*2,1.05,3.5,st);
+   board('ピーターラビット コースター',0,5.6,2.3,10,'#3fae4a',0,st);board('ピーターラビット コースター',0,5.6,-2.3,10,'#3fae4a',Math.PI,st);for(let x=-5;x<=5;x+=2.5)blockW(21+x,-147.4,1.1)}
+  // garden gate on the park side
+  {const g=grp(21,0,-141.5);for(const s of[-1,1]){cyl(0.2,0.2,3,lam(0xffffff),s*2.2,1.5,0,g,8);for(let k=0;k<6;k++)ball(0.25,lam(pick([0xff8ab8,0xffd23b,0xff5a5a])),s*2.2+Math.cos(k)*0.2,2.2+k*0.2,Math.sin(k)*0.2,g)}
+   const ar=mesh(new THREE.TorusGeometry(2.2,0.18,6,16,Math.PI),lam(0x3fae4a),0,3,0,g);for(let k=0;k<9;k++){const a=k/8*Math.PI;ball(0.22,lam(pick([0xff8ab8,0xffd23b,0xffffff])),Math.cos(a)*2.2,3+Math.sin(a)*2.2,0,g)}}
+  RIDES.push({name:'ピーターラビット コースター',x:21,z:-142.5,r:5,open:true,board:()=>{const cfg=coasterRide(C,'ピーターラビット コースター');cfg.eye=new THREE.Vector3(-0.28,1.35,0.1);cfg.me=new THREE.Vector3(-0.28,0.25,-0.05);cfg.meS=0.45;cfg.out=7;
+    const st0=cfg.onStart;cfg.onStart=r=>{st0(r);C.riding=true;toast('うさぎの はたけへ しゅっぱつ！',2);[784,988,1175].forEach((f,i)=>tone(f,.2,'triangle',.05,0,i*.12))};cfg.onEnd=()=>{C.riding=false};startRide(cfg)}});
 }
 
 // big steel coaster with loops (north)
@@ -1071,7 +1154,7 @@ function cycleRide(){const b=SC.bikes[0];return{name:'そらの サイクル',se
   done(r){return r.dist>=SC.L-0.5}}}
 
 // ================= boarding pads with a picture of each ride =================
-const ICON_OF={'ながれる プール':'raft','ぐるぐる スライダー':'splash','トンネル スライダー':'splash','アクロバット':'loop','スター フライヤー':'swing','スペース ショット':'drop','ワイルド マウス':'coaster','ルーピング スター':'loop','コーク スクリュー':'loop','シャトル ループ':'loop','おおかんらんしゃ':'ferris','しろクジラ はくげい':'whale','まっかな ドラゴン':'loop','アクロバット':'loop','あらし':'coaster','ほしの ブランコ':'swing','ウェーブ スウィンガー':'umbrella','ジャンボ かいぞくせん':'ship','くるくる ヘリコプター':'plane','フリー フォール':'drop','ワイルド マウス':'coaster','こども きゅうりゅう':'raft','ざぶーん シュート':'splash','おおきな フリスビー':'pendulum','そらの サイクル':'cycle','かんらんしゃ':'ferris','もくもくコースター':'coaster','まっかっか ファルコン':'loop','ワイルド マウス':'coaster','ほしの ブランコ':'swing','ウェーブ スウィンガー':'umbrella','ジャンボ かいぞくせん':'ship','くるくる タコ':'octopus','メリーゴーラウンド':'carousel','コーヒーカップ':'cup','くるくる ヘリコプター':'plane','フリー フォール':'drop','ミニきしゃ':'train','ちびっこ かんらんしゃ':'ferris','こども きゅうりゅう':'raft','おばけやしき':'ghost','ゴーカート':'kart','バンパーカー':'bumper','ざぶーん シュート':'splash','おおきな フリスビー':'pendulum','そらの サイクル':'cycle'};
+const ICON_OF={'ピーターラビット コースター':'coaster','ながれる プール':'raft','ぐるぐる スライダー':'splash','トンネル スライダー':'splash','アクロバット':'loop','スター フライヤー':'swing','スペース ショット':'drop','ワイルド マウス':'coaster','ルーピング スター':'loop','コーク スクリュー':'loop','シャトル ループ':'loop','おおかんらんしゃ':'ferris','しろクジラ はくげい':'whale','まっかな ドラゴン':'loop','アクロバット':'loop','あらし':'coaster','ほしの ブランコ':'swing','ウェーブ スウィンガー':'umbrella','ジャンボ かいぞくせん':'ship','くるくる ヘリコプター':'plane','フリー フォール':'drop','ワイルド マウス':'coaster','こども きゅうりゅう':'raft','ざぶーん シュート':'splash','おおきな フリスビー':'pendulum','そらの サイクル':'cycle','かんらんしゃ':'ferris','もくもくコースター':'coaster','まっかっか ファルコン':'loop','ワイルド マウス':'coaster','ほしの ブランコ':'swing','ウェーブ スウィンガー':'umbrella','ジャンボ かいぞくせん':'ship','くるくる タコ':'octopus','メリーゴーラウンド':'carousel','コーヒーカップ':'cup','くるくる ヘリコプター':'plane','フリー フォール':'drop','ミニきしゃ':'train','ちびっこ かんらんしゃ':'ferris','こども きゅうりゅう':'raft','おばけやしき':'ghost','ゴーカート':'kart','バンパーカー':'bumper','ざぶーん シュート':'splash','おおきな フリスビー':'pendulum','そらの サイクル':'cycle'};
 function drawIcon(g,type,S){const c=S/2;g.lineCap='round';g.lineJoin='round';const ink='#2a2430';g.strokeStyle=ink;g.lineWidth=S*0.03;
   const circle=(x,y,r,f)=>{g.beginPath();g.arc(x,y,r,0,7);if(f){g.fillStyle=f;g.fill()}g.stroke()};const line=(pts)=>{g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()};const fillPoly=(pts,f)=>{g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=f;g.fill();g.stroke()};
   const k=S/256;const cols=['#ff4a4a','#ff9a2a','#ffd23b','#6fdc6f','#4fb3ff','#b36ad1'];
@@ -1427,7 +1510,7 @@ $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'おと OFF':'�
     const ban=new THREE.Sprite(new THREE.SpriteMaterial({map:signTex('ようこそ スパーランド！','#ff5a8a'),fog:false}));ban.scale.set(12,3,1);ban.position.set(cx,5.2,cz);scene.add(ban);
     const balloons=[];for(let i=0;i<22;i++){const g=grp(cx+rand(-6,6),rand(1.5,3),cz+rand(-6,6));ball(0.55,phong(pick(CC),80),0,0.6,0,g,1,1.2,1);cyl(0.015,0.015,1.4,lam(0xffffff),0,-0.5,0,g,3);balloons.push({g,v:rand(1.5,3),w:rand(0,6)})}
     fanfare();setTimeout(()=>{if(started)confetti(cx,9,cz,140,7)},400);toast('ようこそ！ ながなが スパーランドへ！',3);
-    const says=['ようこそ〜！','いっぱい あそんでね！','のりもの 28こ あるよ！','パレードも あるよ！'];let si=0,st=0;
+    const says=['ようこそ〜！','いっぱい あそんでね！','のりもの 29こ あるよ！','パレードも あるよ！'];let si=0,st=0;
     const f=(dt)=>{st+=dt;if(st>si*2.2+0.8&&si<says.length){toast(says[si],1.8);si++}
       cast.forEach((c,i)=>{const P=c.P;const hop=Math.abs(Math.sin(st*5+c.ph))*0.5;
         if(st<8){P.g.position.y=hop;P.arms.forEach((a,j)=>{a.rotation.z=(j?-1:1)*(2.2+Math.sin(st*8+c.ph)*0.5)});P.legs.forEach((l,j)=>l.rotation.x=(j?1:-1)*Math.sin(st*10)*0.3)}
