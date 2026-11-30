@@ -27,6 +27,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="スパーランド">
@@ -950,9 +953,63 @@ const SL={};
   blockW(x,z,5.5);RIDES.push({name:'コーヒーカップ',x,z,r:7,open:true,board:()=>startRide({name:'コーヒーカップ',seat:()=>cups[0],eye:new THREE.Vector3(-0.4,1.4,0),fwd:new THREE.Vector3(1,0,0),me:new THREE.Vector3(-0.4,0.2,0),meS:0.6,dur:26,out:9,sfx:'waltz'})});ANIM.push((dt,t)=>{plate.rotation.y=t*0.7;cups.forEach((c,i)=>c.rotation.y=t*(2+i*0.4))})}
 {const[x,z]=W(755,483);const g=grp(x,0,z);cyl(0.5,0.6,5,lam(0x6ab8ff),0,2.5,0,g);const top=grp(0,4.5,0,g);const pl=[],planes=[];for(let i=0;i<6;i++){const a=i/6*Math.PI*2;const arm=boxm(4,0.15,0.15,lam(0x888888),Math.cos(a)*2,0,Math.sin(a)*2,top);arm.rotation.y=-a;const p=grp(Math.cos(a)*4,-1,Math.sin(a)*4,top);p.rotation.y=-a;planes.push(p);ball(0.6,lam(pick([0xff5a5a,0xffd23b,0x6fdc6f])),0,0,0,p,0.6,0.6,1.8);boxm(2.4,0.1,0.6,lam(0xffffff),0,0.1,0,p)}
   blockW(x,z,5);RIDES.push({name:'くるくる ヘリコプター',x,z,r:7,open:true,board:()=>startRide({name:'くるくる ヘリコプター',seat:()=>planes[0],eye:new THREE.Vector3(0,0.9,0),fwd:new THREE.Vector3(0,0,1),me:new THREE.Vector3(0,-0.2,0),meS:0.55,dur:26,out:10,sfx:'plane'})});ANIM.push((dt,t)=>{top.rotation.y=-t*1.1;top.position.y=4+Math.sin(t*0.8)*1.2})}
-{const[x,z]=W(490,745);const g=grp(x,0,z);const H=32;cyl(1,1.2,H,lam(0xffffff),0,H/2,0,g,10);for(let i=0;i<7;i++)cyl(1.05,1.05,1,lam(0xe02a3a),0,2+i*4.4,0,g,10);ball(1.4,basic(0xfff2a0),0,H+0.8,0,g);const seat=grp(0,2,0,g);cyl(2,2,0.8,lam(0x6ab8ff),0,0,0,seat,14);
-  blockW(x,z,2.6);const DT={c:0};RIDES.push({name:'フリー フォール',x,z,r:5,open:true,board:()=>{DT.c=0;startRide({name:'フリー フォール',seat:()=>seat,eye:new THREE.Vector3(0,1.1,2.4),fwd:new THREE.Vector3(0,-0.15,1),me:new THREE.Vector3(0,0.4,2.1),meS:0.6,dur:17,out:14,sfx:'drop',drop:DT})}});floatSign('フリー フォール',x,6,z,'#e02a3a',8);
-  ANIM.push((dt,t)=>{DT.c=(DT.c+dt*0.12)%1;const c=DT.c;seat.position.y=c<0.55?2+c/0.55*27:c<0.6?29:c<0.66?29-(c-0.6)/0.06*27:2})}
+
+// ===== フリー フォール (tower drop that curves into a run-out) =====
+{const[x,z]=W(490,745);const g=grp(x,0,z);const H=42,TOP=40,VB=14,RC=12.5,RUN=14,X0=2.4;
+  // lattice tower 4x4m
+  const pm=lam(0xf4f4f4),bm=lam(0xc8ccd4);for(const[a,b]of[[-2,-2],[2,-2],[-2,2],[2,2]])boxm(0.4,H,0.4,pm,a,H/2,b,g);
+  for(let y=3;y<H;y+=3.2){boxm(4.2,0.18,0.18,bm,0,y,-2,g);boxm(4.2,0.18,0.18,bm,0,y,2,g);boxm(0.18,0.18,4.2,bm,-2,y,0,g);boxm(0.18,0.18,4.2,bm,2,y,0,g);
+    for(const zz of[-2,2]){const d=boxm(0.12,4.6,0.12,bm,0,y+1.6,zz,g);d.rotation.z=(Math.floor(y/3.2)%2?1:-1)*0.9}}
+  for(let y=4;y<H;y+=6)for(const[a,b]of[[-2.1,-2.1],[2.1,2.1],[-2.1,2.1],[2.1,-2.1]])ball(0.16,basic(0xfff2a0),a,y,b,g);
+  // machine house and sign on top
+  boxm(6,3.2,6.4,lam(0xffffff),0.4,H+1.6,0,g);boxm(6.4,0.4,6.8,lam(0xe02a3a),0.4,H+3.4,0,g);const rf=cone(4.9,1.6,lam(0xe02a3a),0.4,H+4.4,0,g,4);rf.rotation.y=Math.PI/4;
+  board('フリーフォール',3.45,H+1.6,0,6,'#e02a3a',Math.PI/2,g);board('フリーフォール',-2.65,H+1.6,0,6,'#e02a3a',-Math.PI/2,g);
+  // two drop lanes: rails down the east face, curving out into a flat run-out with brake fins
+  const LANES=[-1.85,1.85];const rm=phong(0xe02a3a,80);
+  const posAt=(s)=>{const Dv=TOP-VB;if(s<=Dv)return[X0,TOP-s,0];s-=Dv;const ca=Math.PI/2*RC;if(s<=ca){const a=s/RC;return[X0+RC-RC*Math.cos(a),VB-RC*Math.sin(a),a]}s-=ca;return[X0+RC+s,VB-RC,Math.PI/2]};
+  const SEND=(TOP-VB)+Math.PI/2*RC+RUN;
+  for(const lz of LANES){const pts=[];for(let s=0;s<=SEND;s+=0.8){const[a,b]=posAt(s);pts.push([a,b])}
+    for(const off of[-1.48,1.48]){for(let i=1;i<pts.length;i++){const[a1,b1]=pts[i-1],[a2,b2]=pts[i];const L2=Math.hypot(a2-a1,b2-b1);const r=boxm(0.14,L2+0.05,0.14,rm,(a1+a2)/2-0.15,(b1+b2)/2,lz+off,g);r.rotation.z=-Math.atan2(a2-a1,b2-b1)}}
+    for(let i=0;i<pts.length;i+=2){const[a,b]=pts[i];const ang=Math.atan2((pts[Math.min(i+1,pts.length-1)][0]-a),(pts[Math.min(i+1,pts.length-1)][1]-b));if(b<VB)boxm(0.12,0.12,3.1,bm,a-0.25*Math.cos(posAt(i*0.8)[2])-0.0,b-0.25*Math.sin(posAt(i*0.8)[2]),lz,g);}
+    // lift guide on the tower face
+    boxm(0.16,TOP,0.16,lam(0x8a8e96),X0-1.05,TOP/2,lz,g);
+    for(let k=0;k<10;k++)boxm(0.06,0.5,0.8,lam(0xd8823a),X0+RC+RUN-1-k*0.9,VB-RC-0.45,lz,g);
+    for(let s=TOP-VB+6;s<SEND-1;s+=3.5){const[a,b]=posAt(s);if(b>1)boxm(0.3,b,0.3,pm,a,b/2,lz,g)}}
+  // cars: 4 seats facing away from the tower
+  const skin=[0xffd9b8,0xf0c8a0,0xe8b890],hair=[0x3a2a1a,0x7a4a2a,0x2a1a0a,0xffd23b],shirt=[0xff5a5a,0xffd23b,0x6ab8ff,0x8ad06a,0xff8ad8,0xffffff];
+  const mkCar=(lz,withMe)=>{const c=grp(X0,TOP,lz,g);boxm(0.35,1.6,2.9,lam(0x2a2a32),-0.1,0.2,0,c);for(const s of[-1.42,1.42])boxm(0.4,0.5,0.14,lam(0x555560),-0.1,0.2,s,c);
+    for(let k=0;k<4;k++){const sz=-1.05+k*0.7;boxm(0.12,1.3,0.6,lam(0xe02a3a),0.08,0.3,sz,c);boxm(0.55,0.12,0.6,lam(0xe02a3a),0.35,-0.35,sz,c);
+      const hb=grp(0.42,0.55,sz,c);boxm(0.1,0.7,0.12,lam(0xffd23b),0,0,0.2,hb);boxm(0.1,0.7,0.12,lam(0xffd23b),0,0,-0.2,hb);
+      if(withMe&&k===1)continue;boxm(0.3,0.55,0.4,lam(pick(shirt)),0.32,0.05,sz,c);ball(0.19,lam(pick(skin)),0.33,0.55,sz,c);ball(0.2,lam(pick(hair)),0.28,0.63,sz,c,1,0.75,1);
+      for(const s of[-0.1,0.1]){boxm(0.45,0.12,0.12,lam(0x3a4a8a),0.6,-0.3,sz+s,c);boxm(0.12,0.45,0.12,lam(0x3a4a8a),0.82,-0.55,sz+s,c)}}
+    return c};
+  const cars=[mkCar(LANES[0],true),mkCar(LANES[1],false)];
+  // state machine per lane: 'up' (lift) -> 'shift' -> 'hold' -> 'fall' -> 'brake' -> 'back' (returns to the base) -> 'load'
+  const lanes=cars.map((c,i)=>({c,ph:'load',t:i*9,y:1.5,s:0,v:0,hold:3,riding:false}));
+  const place=(L)=>{const c=L.c;if(L.ph==='load'||L.ph==='up'){c.position.set(X0-1+L.sh,L.y,c.position.z);c.rotation.z=0}else{const[a,b,ang]=posAt(L.s);c.position.set(a,b,c.position.z);c.rotation.z=ang}};
+  lanes.forEach(L=>{L.sh=0;place(L)});
+  const step=(L,dt)=>{L.t+=dt;
+    if(L.ph==='load'){L.y=1.5;L.sh=0;if(!L.riding&&L.t>8){L.ph='up';L.t=0}}
+    else if(L.ph==='up'){L.y=Math.min(TOP,L.y+3.4*dt);if(L.riding&&!L.saidUp){L.saidUp=1;toast('ぐんぐん のぼるよ…',1.8)}if(L.riding&&L.y>TOP*0.5&&!L.saidHalf){L.saidHalf=1;toast('もう 20m！ ひとが ちいさ〜い',1.8)}
+      if(L.riding&&((L.hum=(L.hum||0)-dt)<=0)){L.hum=0.5;tone(110,.3,'square',.02)}if(L.y>=TOP){L.ph='shift';L.t=0;if(L.riding){toast('てっぺん！ 40m！',1.6)}}}
+    else if(L.ph==='shift'){L.sh=Math.min(1,L.t/1.2);if(L.t>1.2){L.ph='hold';L.t=0;L.s=0;L.hold=rand(1.5,4.5);if(L.riding){noise(.25,.12,300,2);toast('ガコン… ドキドキ…',L.hold)}}}
+    else if(L.ph==='hold'){if(L.t>L.hold){L.ph='fall';L.t=0;L.v=0;if(L.riding){toast('ひゅ〜〜〜ん！！',1.8);noise(.4,.1,900,0.8)}}}
+    else if(L.ph==='fall'){L.v+=9.8*dt*(L.s<TOP-VB?1:Math.max(0,Math.cos(Math.min(Math.PI/2,(L.s-(TOP-VB))/RC))));L.s+=L.v*dt;
+      if(L.riding){windOn(Math.min(0.16,L.v*0.007));if(L.s>TOP-VB+RC*0.9&&!L.saidBack){L.saidBack=1;toast('あおむけに なった〜！',1.6)}}
+      if(L.s>(TOP-VB)+Math.PI/2*RC){L.ph='brake';L.t=0;if(L.riding)noise(1.2,.1,1800,0.7)}}
+    else if(L.ph==='brake'){L.v=Math.max(0,L.v-24*dt);L.s=Math.min(SEND-0.5,L.s+L.v*dt);if(L.v<=0.05&&L.t>1){if(L.riding&&!L.saidStop){L.saidStop=1;toast('とまった〜！ たのしかったね',1.8)}if(L.t>3.2){L.ph='back';L.t=0}}}
+    else if(L.ph==='back'){L.s=Math.max(0,L.s-6*dt);if(L.s<=TOP-VB){L.ph='load';L.t=0;L.y=VB;L.sh=1;
+        // from the bottom of the vertical part the car drops onto the lift
+        L.ph='down'}}
+    else if(L.ph==='down'){L.y=Math.max(1.5,L.y-4*dt);L.sh=Math.max(0,L.sh-dt);if(L.y<=1.5){L.ph='load';L.t=0;L.saidUp=L.saidHalf=L.saidBack=L.saidStop=0}}
+    if(L.ph==='down'){L.c.position.set(X0-1+L.sh,L.y,L.c.position.z);L.c.rotation.z=0}else if(L.ph==='shift'||L.ph==='hold'){L.c.position.set(X0-1+L.sh,TOP,L.c.position.z);L.c.rotation.z=0}else place(L)};
+  ANIM.push((dt)=>{for(const L of lanes)step(L,Math.min(dt,0.05))});
+  const me=lanes[0];
+  blockW(x,z,3.4);for(let s=4;s<=RC+RUN+2;s+=2.6)blockW(x+X0+s,z,1.6);
+  RIDES.push({name:'フリー フォール',x:x-5,z:z+3,r:5,open:true,board:()=>{me.ph='load';me.t=0;me.y=1.5;me.sh=0;me.riding=true;me.saidUp=me.saidHalf=me.saidBack=me.saidStop=0;
+    startRide({name:'フリー フォール',seat:()=>me.c,eye:new THREE.Vector3(0.45,0.62,-0.35),fwd:new THREE.Vector3(1,-0.12,0),me:new THREE.Vector3(0.3,-0.45,-0.35),meS:0.5,out:16,
+      onStart(r){me.ph='up';me.t=0;toast('あんぜんバー カチッ！ しゅっぱつ',1.6)},update(dt,r){},done(r){return me.ph==='back'},onEnd(){me.riding=false}})}});
+  floatSign('フリー フォール',x,H+8,z,'#e02a3a',9)}
 // space shot: blasts straight up, then bounces down
 {const[x,z]=W(836,652);const g=grp(x,0,z);const H=38;cyl(0.9,1.1,H,lam(0xd8dde2),0,H/2,0,g,10);for(let i=0;i<8;i++)cyl(1,1,0.8,lam(0x3a7ae8),0,3+i*4.6,0,g,10);cone(1.4,3,lam(0xe02a3a),0,H+1.5,0,g,10);const seat=grp(0,2,0,g);cyl(2,2,0.8,lam(0xffd23b),0,0,0,seat,14);
   blockW(x,z,2.6);const SS={c:0};RIDES.push({name:'スペース ショット',x,z,r:5,open:true,board:()=>{SS.c=0;startRide({name:'スペース ショット',seat:()=>seat,eye:new THREE.Vector3(0,1.1,2.4),fwd:new THREE.Vector3(0,0,1),me:new THREE.Vector3(0,0.4,2.1),meS:0.6,dur:14,out:14,sfx:'drop',drop:{get c(){return SS.c<0.2?0.58:SS.c<0.4?0.62:0.05}}})}});floatSign('スペース ショット',x,6,z,'#3a7ae8',8);
