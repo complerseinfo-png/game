@@ -21,6 +21,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="スパーランド">
@@ -1437,7 +1440,7 @@ $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'おと OFF':'�
   const RT=PATHS[0].p.map(([x,y])=>W(x,y));const CL=[0];for(let i=1;i<RT.length;i++)CL.push(CL[i-1]+Math.hypot(RT[i][0]-RT[i-1][0],RT[i][1]-RT[i-1][1]));const RL=CL[CL.length-1];
   const at=s=>{s=Math.max(0,Math.min(RL-0.01,s));let i=1;while(CL[i]<s)i++;const f=(s-CL[i-1])/(CL[i]-CL[i-1]);const[a,b]=RT[i-1],[c,d]=RT[i];return[a+(c-a)*f,b+(d-b)*f,Math.atan2(c-a,d-b)]};
   let PU=null,par={on:false,s:0,next:45,beat:0};const GAP=9;
-  const build=()=>{PU=[];const unit=(fn)=>{const g=grp();g.visible=false;const u={g,acts:[]};fn(g,u);PU.push(u)};
+  const build=()=>{PU=[];const HS=[[2.1,3],[2.4,2.6],[2.6,4.4],[2.6,1.6],[2.6,4],[2.6,1.6],[2.4,4.9],[2.8,1.8],[2.6,1.6]];const unit=(fn)=>{const g=grp();g.visible=false;const u={g,acts:[]};fn(g,u);[u.hw,u.hl]=HS[PU.length]||[2.5,2.5];PU.push(u)};
     const plat=(g,c,w=4.4,l=7)=>{boxm(w,0.9,l,lam(c),0,0.75,0,g);boxm(w+0.2,0.25,l+0.2,lam(0xffd23b),0,1.25,0,g);for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const wh=cyl(0.45,0.45,0.3,lam(0x2a2a32),a*(w/2-0.2),0.45,b*(l/2-1),g,10);wh.rotation.z=Math.PI/2}};
     const ride=(g,u,k,x,y,z,s=1.2,dance='wave')=>{const P=mk(k,s);g.add(P.g);P.g.position.set(x,y,z);u.acts.push({P,y,dance,ph:Math.random()*6})};
     // 0: lead car with the parade sign
@@ -1466,7 +1469,11 @@ $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'おと OFF':'�
     if(!par.on){par.next-=dt;if(par.next<=0)startParade();return}
     par.s+=2.3*dt;const head=par.s;let alive=false;let nearD=1e9;
     PU.forEach((u,i)=>{const s=head-i*GAP;if(s<0||s>RL+6){u.g.visible=false;return}alive=true;u.g.visible=true;const[x,z,h]=at(Math.min(s,RL-0.01));u.g.position.set(x,0,z);u.g.rotation.y=h;
-      const d=Math.hypot(B.x-x,B.z-z);nearD=Math.min(nearD,d);if(d>70)return;
+      const d=Math.hypot(B.x-x,B.z-z);nearD=Math.min(nearD,d);
+      if(mode==='walk'&&d<8){const c=Math.cos(h),sn=Math.sin(h);const dx=B.x-x,dz=B.z-z;let lx=dx*c-dz*sn,lz=dx*sn+dz*c;const hw=u.hw+0.6,hl=u.hl+0.6;
+        if(Math.abs(lx)<hw&&Math.abs(lz)<hl){if(hw-Math.abs(lx)<hl-Math.abs(lz))lx=Math.sign(lx||1)*hw;else lz=Math.sign(lz||1)*hl;B.x=x+lx*c+lz*sn;B.z=z-lx*sn+lz*c;boy.g.position.x=B.x;boy.g.position.z=B.z;
+          if(!par.bumpT||t-par.bumpT>4){par.bumpT=t;toast('パレードが とおるよ〜！ よけてね',1.6);tone(520,.12,'sine',.05)}}}
+      if(d>70)return;
       for(const a of u.acts){const P=a.P,k=t*6+a.ph;
         if(a.dance==='march'){P.g.position.y=a.y+Math.abs(Math.sin(k))*0.15;P.legs.forEach((l,j)=>l.rotation.x=(j?1:-1)*Math.sin(k)*0.6);P.arms.forEach((m,j)=>m.rotation.x=(j?-1:1)*Math.sin(k)*0.7)}
         else if(a.dance==='dance'){P.g.position.y=a.y+Math.abs(Math.sin(k*0.8))*0.6;P.g.rotation.y=Math.sin(k*0.4)*1.2;P.arms.forEach((m,j)=>m.rotation.z=(j?-1:1)*(1.6+Math.sin(k)*0.8))}
