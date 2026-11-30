@@ -18,6 +18,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="スパーランド">
@@ -63,7 +66,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;font-family:va
 <body>
 <canvas id="c"></canvas>
 <div id="hud">
-  <button class="pill" id="mute">おと ON</button><button class="pill" id="full">ぜんがめん</button>
+  <button class="pill" id="mute">おと ON</button><button class="pill" id="full">ぜんがめん</button><button class="pill" id="parade">パレード</button>
   <canvas id="map" width="460" height="342"></canvas>
   <div id="area">メインゲート</div>
   <div id="toast"></div>
@@ -1353,7 +1356,7 @@ function staticMerge(){
   scene.updateMatrixWorld(true);const snap=new Map(),loc=new Map();scene.traverse(o=>{if(o.isMesh){snap.set(o,o.matrixWorld.clone());loc.set(o,[o.matrix.clone(),o.visible])}});
   const dyn=new Set(),moves=new Set();
   for(let k=0;k<16;k++){const tt=k*0.47+0.13;for(const f of ANIM){try{f(0.47,tt)}catch(e){}}try{updateGuests(0.47,tt)}catch(e){}scene.updateMatrixWorld(true);for(const[o,m]of snap)if(!dyn.has(o)&&!o.matrixWorld.equals(m))dyn.add(o);for(const[o,[lm,vis]]of loc){o.updateMatrix();if(!o.matrix.equals(lm)||o.visible!==vis)moves.add(o)}}
-  const keep=new Set();for(const r of[boy.g,HH.I,marker,GK.me,HH.cart])if(r)r.traverse(o=>keep.add(o));
+  const keep=new Set();for(const r of[boy.g,HH.I,marker,GK.me,HH.cart,outTrain])if(r)r.traverse(o=>keep.add(o));
   const groups=new Map();const CELL=45;
   scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||dyn.has(o)||keep.has(o)||o.userData.noFade)return;const m=o.material;
     if(Array.isArray(m)||m.map||m.transparent||!(m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshBasicMaterial))return;
@@ -1405,7 +1408,76 @@ function frame(now){const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now
 function goFull(){const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(!f||document.fullscreenElement||document.webkitFullscreenElement)return;try{const r=f.call(el,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{})}catch(e){}}
 $('full').onclick=()=>{if(document.fullscreenElement||document.webkitFullscreenElement)(document.exitFullscreen||document.webkitExitFullscreen).call(document);else goFull()};
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'おと OFF':'おと ON';windOn(0)};
-$('startBtn').onclick=()=>{audio();goFull();$('title').hidden=true;started=true;chime();toast('ようこそ ながながスパーランドへ！',2.5)};
+
+// ===== ようこそ ショー & パレード =====
+{const mk=(k,s)=>{const P=animal(Object.assign({},AN[k].d,{s}));return P};
+  const confG=new THREE.PlaneGeometry(0.28,0.16),confM=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});const CC=[0xff4a4a,0xffd23b,0x3fa9f5,0x8ad06a,0xff8ad8,0xffffff,0xff9a2a];
+  const confetti=(x,y,z,n,spread)=>{const im=new THREE.InstancedMesh(confG,confM,n);const col=new THREE.Color();const ps=[];for(let i=0;i<n;i++){im.setColorAt(i,col.setHex(CC[i%CC.length]));ps.push({x:x+rand(-spread,spread),y:y+rand(0,4),z:z+rand(-spread,spread),vy:rand(-1.6,-0.8),r:rand(0,6),w:rand(2,6)})}scene.add(im);
+    const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),p=new THREE.Vector3(),one=new THREE.Vector3(1,1,1);let life=7;
+    const f=(dt)=>{life-=dt;for(let i=0;i<n;i++){const c=ps[i];c.y+=c.vy*dt;c.x+=Math.sin(c.r+life*c.w*0.3)*0.6*dt;c.r+=c.w*dt;if(c.y<0.05)c.y=0.05;e.set(c.r,c.r*0.7,0);q.setFromEuler(e);m4.compose(p.set(c.x,c.y,c.z),q,one);im.setMatrixAt(i,m4)}im.instanceMatrix.needsUpdate=true;
+      if(life<=0){scene.remove(im);im.dispose();ANIM.splice(ANIM.indexOf(f),1)}};ANIM.push(f)};
+  const fanfare=()=>{[[523,0],[659,.18],[784,.36],[1046,.54],[784,.9],[1046,1.08]].forEach(([f,d])=>{tone(f,.28,'square',.035,0,d);tone(f/2,.3,'triangle',.04,0,d)})};
+  // ---------- ようこそ ----------
+  window.welcomeShow=()=>{const hx=-Math.sin(B.head),hz=-Math.cos(B.head);const fx=B.x-hx*-1,fz=B.z;const cx=B.x+Math.sin(B.head)*7,cz=B.z+Math.cos(B.head)*7;
+    const kinds=['rabbit','bear','panda','penguin','lion','elephant','giraffe'];const cast=[];
+    kinds.forEach((k,i)=>{const P=mk(k,k==='giraffe'||k==='elephant'?1.5:1.7);scene.add(P.g);const a=B.head+(i-3)*0.42;const x=B.x+Math.sin(a)*5.5,z=B.z+Math.cos(a)*5.5;P.g.position.set(x,0,z);P.g.rotation.y=Math.atan2(B.x-x,B.z-z);cast.push({P,x,z,a,ph:i*0.7})});
+    const ban=new THREE.Sprite(new THREE.SpriteMaterial({map:signTex('ようこそ スパーランド！','#ff5a8a'),fog:false}));ban.scale.set(12,3,1);ban.position.set(cx,5.2,cz);scene.add(ban);
+    const balloons=[];for(let i=0;i<22;i++){const g=grp(cx+rand(-6,6),rand(1.5,3),cz+rand(-6,6));ball(0.55,phong(pick(CC),80),0,0.6,0,g,1,1.2,1);cyl(0.015,0.015,1.4,lam(0xffffff),0,-0.5,0,g,3);balloons.push({g,v:rand(1.5,3),w:rand(0,6)})}
+    fanfare();setTimeout(()=>{if(started)confetti(cx,9,cz,140,7)},400);toast('ようこそ！ ながなが スパーランドへ！',3);
+    const says=['ようこそ〜！','いっぱい あそんでね！','のりもの 28こ あるよ！','パレードも あるよ！'];let si=0,st=0;
+    const f=(dt)=>{st+=dt;if(st>si*2.2+0.8&&si<says.length){toast(says[si],1.8);si++}
+      cast.forEach((c,i)=>{const P=c.P;const hop=Math.abs(Math.sin(st*5+c.ph))*0.5;
+        if(st<8){P.g.position.y=hop;P.arms.forEach((a,j)=>{a.rotation.z=(j?-1:1)*(2.2+Math.sin(st*8+c.ph)*0.5)});P.legs.forEach((l,j)=>l.rotation.x=(j?1:-1)*Math.sin(st*10)*0.3)}
+        else{const out=c.a+(i<3?-1:1)*1.2;P.g.rotation.y=out;P.g.position.x+=Math.sin(out)*3*dt;P.g.position.z+=Math.cos(out)*3*dt;P.g.position.y=hop*0.4;P.legs.forEach((l,j)=>l.rotation.x=(j?1:-1)*Math.sin(st*12)*0.6)}});
+      for(const b of balloons){b.g.position.y+=b.v*dt;b.g.position.x+=Math.sin(st+b.w)*0.4*dt}
+      ban.material.opacity=Math.min(1,Math.max(0,10-st));ban.position.y=5.2+Math.sin(st*2)*0.3;
+      if(st>12){cast.forEach(c=>scene.remove(c.P.g));balloons.forEach(b=>scene.remove(b.g));scene.remove(ban);ANIM.splice(ANIM.indexOf(f),1)}};
+    ANIM.push(f)};
+  // ---------- パレード ----------
+  const RT=PATHS[0].p.map(([x,y])=>W(x,y));const CL=[0];for(let i=1;i<RT.length;i++)CL.push(CL[i-1]+Math.hypot(RT[i][0]-RT[i-1][0],RT[i][1]-RT[i-1][1]));const RL=CL[CL.length-1];
+  const at=s=>{s=Math.max(0,Math.min(RL-0.01,s));let i=1;while(CL[i]<s)i++;const f=(s-CL[i-1])/(CL[i]-CL[i-1]);const[a,b]=RT[i-1],[c,d]=RT[i];return[a+(c-a)*f,b+(d-b)*f,Math.atan2(c-a,d-b)]};
+  let PU=null,par={on:false,s:0,next:45,beat:0};const GAP=9;
+  const build=()=>{PU=[];const unit=(fn)=>{const g=grp();g.visible=false;const u={g,acts:[]};fn(g,u);PU.push(u)};
+    const plat=(g,c,w=4.4,l=7)=>{boxm(w,0.9,l,lam(c),0,0.75,0,g);boxm(w+0.2,0.25,l+0.2,lam(0xffd23b),0,1.25,0,g);for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const wh=cyl(0.45,0.45,0.3,lam(0x2a2a32),a*(w/2-0.2),0.45,b*(l/2-1),g,10);wh.rotation.z=Math.PI/2}};
+    const ride=(g,u,k,x,y,z,s=1.2,dance='wave')=>{const P=mk(k,s);g.add(P.g);P.g.position.set(x,y,z);u.acts.push({P,y,dance,ph:Math.random()*6})};
+    // 0: lead car with the parade sign
+    unit((g,u)=>{plat(g,0xff5a8a,3.6,5);boxm(0.1,1.9,7.1,lam(0xffffff),0,3.6,0,g);board('パレード',0.08,3.6,0,7,'#ff5a8a',Math.PI/2,g);board('パレード',-0.08,3.6,0,7,'#ff5a8a',-Math.PI/2,g);for(const a of[-1.6,1.6]){cyl(0.06,0.06,3.2,lam(0xffffff),a,2.9,-2,g,4);const fl=boxm(0.05,0.8,1.2,lam(pick(CC)),a,4.1,-1.4,g)}ride(g,u,'dog',0,1.4,1.4,1.1,'wave')});
+    // 1: marching band
+    unit((g,u)=>{for(const[a,b]of[[-1.3,1.5],[1.3,1.5],[-1.3,-1.5],[1.3,-1.5]]){ride(g,u,'bear',a,0,b,1.25,'march');const dr=cyl(0.45,0.45,0.5,lam(0xff4a4a),a,1.0,b+0.55,g,12);dr.rotation.x=Math.PI/2}});
+    // 2: whale float
+    unit((g,u)=>{plat(g,0x3a8ae8,4.6,8);const wh=phong(0xffffff,50);ball(1,wh,0,2.9,0.4,g,1.8,1.4,3);const t=cyl(0.4,1.1,2.4,wh,0,3.2,-3.2,g,10);t.rotation.x=-Math.PI/2-0.4;for(const s of[-1,1]){const fl=ball(1,wh,s*1,4,-4.4,g,1.2,0.18,0.6);fl.rotation.z=s*0.35;ball(0.22,lam(0x1a2a4a),s*1.5,3.2,2.2,g);ball(0.2,lam(0xff9ab8),s*1.3,2.7,2.6,g,1,0.6,1)}
+      const sp=cyl(0.15,0.35,1.4,new THREE.MeshLambertMaterial({color:0x9ad8ff,transparent:true,opacity:0.8}),0,4.9,1.2,g,8);ride(g,u,'penguin',-1.7,1.4,-1.5,1.1,'wave');ride(g,u,'penguin',1.7,1.4,-1.5,1.1,'wave');board('しろクジラ',0,1.6,4.15,4,'#3a8ae8',0,g)});
+    // 3: dancers
+    unit((g,u)=>{ride(g,u,'monkey',-1.6,0,0,1.4,'dance');ride(g,u,'rabbit',0,0,1,1.4,'dance');ride(g,u,'panda',1.6,0,0,1.4,'dance')});
+    // 4: cake float with a unicorn
+    unit((g,u)=>{plat(g,0xff9ad8,4.6,7);cyl(2,2,1.2,lam(0xffffff),0,1.9,0,g,20);cyl(1.4,1.4,1,lam(0xffc8e0),0,3,0,g,20);cyl(0.9,0.9,0.8,lam(0xffffff),0,3.9,0,g,20);for(let i=0;i<8;i++){const a=i/8*Math.PI*2;ball(0.22,lam(0xff4a4a),Math.cos(a)*1.85,2.55,Math.sin(a)*1.85,g)}
+      ride(g,u,'unicorn',0,4.3,0,1.1,'wave');for(const[a,b]of[[-2,-3],[2,-3],[-2,3],[2,3]]){cyl(0.04,0.04,2.6,lam(0xffffff),a,2.5,b,g,3);ball(0.5,phong(pick(CC),80),a,4.1,b,g,1,1.2,1)}});
+    // 5: dancers
+    unit((g,u)=>{ride(g,u,'frog',-1.6,0,0,1.4,'dance');ride(g,u,'fox',0,0,1,1.4,'dance');ride(g,u,'koala',1.6,0,0,1.4,'dance')});
+    // 6: red dragon float (wiggles)
+    unit((g,u)=>{plat(g,0xe02a3a,4.2,9);const segs=[];for(let i=0;i<6;i++){const b=ball(0.75-i*0.06,lam(i%2?0xffd23b:0xe02a3a),0,2.4,3-i*1.25,g);segs.push(b)}const hd=grp(0,3,4.1,g);ball(0.95,lam(0xe02a3a),0,0,0,hd,1,0.85,1.2);for(const s of[-1,1]){ball(0.2,lam(0xffffff),s*0.45,0.35,0.7,hd);ball(0.11,lam(0x111111),s*0.47,0.37,0.86,hd);const h=cone(0.15,0.7,lam(0xffd23b),s*0.4,0.9,-0.2,hd,6);h.rotation.z=-s*0.3}
+      u.wig=(t)=>{segs.forEach((b,i)=>{b.position.x=Math.sin(t*3-i*0.8)*0.6;b.position.y=2.4+Math.abs(Math.sin(t*3-i*0.8))*0.4});hd.position.y=3+Math.sin(t*3)*0.3;hd.rotation.y=Math.sin(t*1.5)*0.4}});
+    // 7: big friends
+    unit((g,u)=>{ride(g,u,'elephant',-1.8,0,0,1.6,'march');ride(g,u,'giraffe',1.8,0,0,1.5,'march')});
+    unit((g,u)=>{ride(g,u,'hippo',-1.6,0,0,1.4,'march');ride(g,u,'lion',1.6,0,0,1.4,'wave')})};
+  const startParade=()=>{if(par.on)return;if(!PU)build();par.on=true;par.s=0;toast('パレードが はじまるよ！ メインゲートから くるよ！',2.6);fanfare()};
+  window.startParade=startParade;
+  ANIM.push((dt,t)=>{if(!started)return;t=t||0;
+    if(!par.on){par.next-=dt;if(par.next<=0)startParade();return}
+    par.s+=2.3*dt;const head=par.s;let alive=false;let nearD=1e9;
+    PU.forEach((u,i)=>{const s=head-i*GAP;if(s<0||s>RL+6){u.g.visible=false;return}alive=true;u.g.visible=true;const[x,z,h]=at(Math.min(s,RL-0.01));u.g.position.set(x,0,z);u.g.rotation.y=h;
+      const d=Math.hypot(B.x-x,B.z-z);nearD=Math.min(nearD,d);if(d>70)return;
+      for(const a of u.acts){const P=a.P,k=t*6+a.ph;
+        if(a.dance==='march'){P.g.position.y=a.y+Math.abs(Math.sin(k))*0.15;P.legs.forEach((l,j)=>l.rotation.x=(j?1:-1)*Math.sin(k)*0.6);P.arms.forEach((m,j)=>m.rotation.x=(j?-1:1)*Math.sin(k)*0.7)}
+        else if(a.dance==='dance'){P.g.position.y=a.y+Math.abs(Math.sin(k*0.8))*0.6;P.g.rotation.y=Math.sin(k*0.4)*1.2;P.arms.forEach((m,j)=>m.rotation.z=(j?-1:1)*(1.6+Math.sin(k)*0.8))}
+        else{P.g.position.y=a.y+Math.abs(Math.sin(k*0.5))*0.15;P.arms.forEach((m,j)=>m.rotation.z=(j?-1:1)*(j?2.4+Math.sin(k)*0.5:0.3))}}
+      if(u.wig)u.wig(t)});
+    if(nearD<45&&mode==='walk'){par.beat-=dt;if(par.beat<=0){par.beat=0.5;const v=0.06*(1-nearD/45);noise(.08,v,180,1.5);if(Math.random()<0.3)tone(pick([784,880,1046]),.15,'triangle',v*0.5)}}
+    if(!alive&&head>0){par.on=false;par.next=180;PU.forEach(u=>u.g.visible=false)}});
+  $('parade').onclick=()=>{if(mode!=='walk')return;startParade();const s=Math.min(RL-5,par.s+34);const[x,z,h]=at(s);B.x=x+Math.cos(h)*7;B.z=z-Math.sin(h)*7;go.target=null;marker.visible=false;{const[px,pz]=at(Math.max(0,par.s+4));B.head=Math.atan2(px-B.x,pz-B.z)}camYaw=B.head+Math.PI;tone(880,.1,'sine',.05)};
+}
+
+$('startBtn').onclick=()=>{audio();goFull();$('title').hidden=true;started=true;chime();window.welcomeShow?welcomeShow():toast('ようこそ ながながスパーランドへ！',2.5)};
 resize();camYaw=B.head+Math.PI;camera.position.set(B.x+Math.sin(camYaw)*9,5,B.z+Math.cos(camYaw)*9);
 boy.g.position.set(B.x,0,B.z);boy.g.rotation.y=B.head;
 window.__merge=staticMerge();$('loading').hidden=true;requestAnimationFrame(frame);
