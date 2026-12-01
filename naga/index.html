@@ -30,6 +30,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="スパーランド">
@@ -754,18 +757,69 @@ function drawWhale(g,cx,cy,k){g.save();g.translate(cx,cy);g.scale(k,k);g.lineJoi
     const st0=cfg.onStart;cfg.onStart=r=>{st0(r);C.riding=true;toast('うさぎの はたけへ しゅっぱつ！',2);[784,988,1175].forEach((f,i)=>tone(f,.2,'triangle',.05,0,i*.12))};cfg.onEnd=()=>{C.riding=false};startRide(cfg)}});
 }
 
-// big steel coaster with loops (north)
-{const raw=[[289, 1033, 4], [402, 1016, 10], [579, 957, 26], [755, 889, 40], [868, 855, 44], [964, 867, 38], [1109, 948, 5], [1286, 957, 22], [1430, 990, 8], [1527, 1084, 24], [1583, 1219, 8], [1527, 1337, 20], [1398, 1304, 5], [1221, 1185, 16], [1028, 1185, 5], [836, 1205, 12], [643, 1194, 5], [482, 1168, 10], [370, 1109, 4]];
-  const pts=[];for(let i=0;i<raw.length;i++){const[ix,iy,h]=raw[i];const[x,z]=W(ix,iy);
-    if(h==='L'){// vertical loop
-      const[px,pz]=W(raw[i-1][0],raw[i-1][1]),[nx,nz]=W(raw[i+1][0],raw[i+1][1]);let dx=nx-px,dz=nz-pz;const dl=Math.hypot(dx,dz);dx/=dl;dz/=dl;const sx=-dz,sz=dx;const R=8;
-      for(let k=0;k<10;k++){const a=-Math.PI/2+k/10*Math.PI*2;const off=(k/10-0.5)*3;pts.push([x+dx*Math.cos(a)*R+sx*off,4+R+Math.sin(a)*R,z+dz*Math.cos(a)*R+sz*off])}}
-    else pts.push([x,h,z])}
-  const C=coaster(pts,{rail:0xe02a3a,sup:0xf4f4f4,car:0xffd23b,car2:0xe02a3a,cars:7,lift:[0.03,0.2],station:0.02,speed:1.05});
-  const[sx,sz]=W(297,1041);const st=grp(sx,0,sz);for(const[a,b]of[[4,2.8],[-4,2.8],[4,-2.8],[-4,-2.8]])cyl(0.25,0.25,6,lam(0xffffff),a,3,b,st,8);boxm(9.4,0.6,6.4,lam(0xd84a3a),0,6.2,0,st);
-  RIDES.push({name:'まっかな ドラゴン',x:sx,z:sz,r:7,open:true,board:()=>startRide(coasterRide(C,'まっかな ドラゴン'))});floatSign('まっかな ドラゴン',sx,12,sz,'#e02a3a',11)}
 
-
+// ===== スチールドラゴン2000 =====
+{const CP=[[40, 3, 100, 0], [45.2, 3.0, 100.0, 0], [50.4, 3.0, 100.0, 0], [55.6, 3.0, 100.0, 0], [60.8, 3.0, 100.0, 0], [66.0, 3.0, 100.0, 0], [69.0, 3.25, 100.0, 0], [72.0, 3.5, 100.0, 0], [76.78, 4.27, 100.0, 0], [81.56, 6.47, 100.0, 0], [86.33, 9.91, 100.0, 0], [91.11, 14.42, 100.0, 0], [95.89, 19.82, 100.0, 0], [100.67, 25.93, 100.0, 0], [105.44, 32.57, 100.0, 0], [110.22, 39.57, 100.0, 0], [115.0, 46.75, 100.0, 0], [119.78, 53.93, 100.0, 0], [124.56, 60.93, 100.0, 0], [129.33, 67.57, 100.0, 0], [134.11, 73.68, 100.0, 0], [138.89, 79.08, 100.0, 0], [143.67, 83.59, 100.0, 0], [148.44, 87.03, 100.0, 0], [153.22, 89.23, 100.0, 0], [158.0, 90.0, 100.0, 0], [161.0, 90.25, 100.0, 0], [164.0, 90.5, 100.0, 0], [169.0, 86.83, 100.0, 0], [174.0, 77.14, 100.0, 0], [179.0, 63.45, 100.0, 0], [184.0, 47.75, 100.0, 0], [189.0, 32.05, 100.0, 0], [194.0, 18.36, 100.0, 0], [199.0, 8.67, 100.0, 0], [204.0, 5.0, 100.0, 0], [208.0, 5.5, 100.0, 0], [212.0, 6.0, 100.0, 0], [217.18, 6.59, 100.68, -0.489], [222.0, 8.22, 102.68, -0.726], [226.14, 10.69, 105.86, -0.893], [229.32, 13.78, 110.0, -1.009], [231.32, 17.28, 114.82, -1.077], [232.0, 21.0, 120.0, -1.1], [231.32, 24.72, 125.18, -1.077], [229.32, 28.22, 130.0, -1.009], [226.14, 31.31, 134.14, -0.893], [222.0, 33.78, 137.32, -0.726], [217.18, 35.41, 139.32, -0.489], [212.0, 36.0, 140.0, -0.0], [207.33, 28.74, 140.0, 0], [202.67, 15.26, 140.0, 0], [198.0, 8.0, 140.0, 0], [193.2, 11.74, 140.0, 0], [188.4, 20.67, 140.0, 0], [183.6, 31.33, 140.0, 0], [178.8, 40.26, 140.0, 0], [174.0, 44.0, 140.0, 0], [169.6, 40.26, 140.0, 0], [165.2, 31.33, 140.0, 0], [160.8, 20.67, 140.0, 0], [156.4, 11.74, 140.0, 0], [152.0, 8.0, 140.0, 0], [147.6, 10.5, 140.0, 0], [143.2, 16.45, 140.0, 0], [138.8, 23.55, 140.0, 0], [134.4, 29.5, 140.0, 0], [130.0, 32.0, 140.0, 0], [125.0, 28.09, 140.0, 0], [120.0, 19.5, 140.0, 0], [115.0, 10.91, 140.0, 0], [110.0, 7.0, 140.0, 0], [105.5, 9.34, 140.0, 0], [101.0, 14.5, 140.0, 0], [96.5, 19.66, 140.0, 0], [92.0, 22.0, 140.0, 0], [88.0, 20.75, 140.0, 0], [84.0, 18.0, 140.0, 0], [80.0, 15.25, 140.0, 0], [76.0, 14.0, 140.0, 0], [72.89, 13.97, 139.59, -0.284], [70.0, 13.88, 138.39, -0.429], [67.51, 13.73, 136.49, -0.544], [65.61, 13.54, 134.0, -0.641], [64.41, 13.3, 131.11, -0.726], [64.0, 13.01, 128.0, -0.8], [64.41, 12.69, 124.89, -0.864], [65.61, 12.33, 122.0, -0.921], [67.51, 11.95, 119.51, -0.969], [70.0, 11.54, 117.61, -1.009], [72.89, 11.1, 116.41, -1.042], [76.0, 10.66, 116.0, -1.067], [79.11, 10.19, 116.41, -1.086], [82.0, 9.72, 117.61, -1.096], [84.49, 9.25, 119.51, -1.1], [86.39, 8.78, 122.0, -1.096], [87.59, 8.31, 124.89, -1.086], [88.0, 7.84, 128.0, -1.067], [87.59, 7.4, 131.11, -1.042], [86.39, 6.96, 134.0, -1.009], [84.49, 6.55, 136.49, -0.969], [82.0, 6.17, 138.39, -0.921], [79.11, 5.81, 139.59, -0.864], [76.0, 5.49, 140.0, -0.8], [72.89, 5.2, 139.59, -0.726], [70.0, 4.96, 138.39, -0.641], [67.51, 4.77, 136.49, -0.544], [65.61, 4.62, 134.0, -0.429], [64.41, 4.53, 131.11, -0.284], [64.0, 4.5, 128.0, -0.0], [63.73, 4.46, 125.93, 0.396], [62.93, 4.37, 124.0, 0.55], [61.66, 4.25, 122.34, 0.6], [60.0, 4.13, 121.07, 0.55], [58.07, 4.04, 120.27, 0.396], [56.0, 4.0, 120.0, 0.0], [50.0, 3.94, 120.0, 0], [44.0, 3.8, 120.0, 0], [38.0, 3.66, 120.0, 0], [32.0, 3.6, 120.0, 0], [28.91, 3.59, 119.51, -0.247], [26.12, 3.56, 118.09, -0.363], [23.91, 3.51, 115.88, -0.44], [22.49, 3.46, 113.09, -0.485], [22.0, 3.4, 110.0, -0.5], [22.49, 3.34, 106.91, -0.485], [23.91, 3.29, 104.12, -0.44], [26.12, 3.24, 101.91, -0.363], [28.91, 3.21, 100.49, -0.247], [32.0, 3.2, 100.0, -0.0], [34.67, 3.15, 100.0, 0], [37.33, 3.05, 100.0, 0]],EL={"station_end": [66.0, 3, 100.0], "lift_start": [72.0, 3.5, 100.0], "lift_top": [158.0, 90, 100.0], "drop": [204.0, 5, 100.0], "turn1": [212.0, 36, 140.0], "cb1": [174.0, 44, 140.0], "cb2": [130.0, 32, 140.0], "cb3": [92.0, 22, 140.0], "helix": [64.0, 4.5, 128.0]};
+  const V=CP.map(p=>new THREE.Vector3(p[0],p[1],p[2]));const curve=new THREE.CatmullRomCurve3(V,true,'centripetal');const L=curve.getLength();const n=CP.length;
+  const wrap=a=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a};
+  const rollAt=u=>{const t=curve.getUtoTmapping(u)*n;const i=Math.floor(t)%n,j=(i+1)%n,f=t-Math.floor(t);const a=CP[i][3];return a+wrap(CP[j][3]-a)*f};
+  const NS=Math.ceil(L/0.5),P=[],T=[],U=[];
+  {const W0=new THREE.Vector3(0,1,0);let prev=W0.clone();for(let i=0;i<=NS;i++){const u=(i/NS)%1;const t=curve.getTangentAt(u);const q=W0.clone().addScaledVector(t,-t.y);if(q.length()<0.35)q.copy(prev).addScaledVector(t,-t.dot(prev));q.normalize();if(q.dot(prev)<0)q.negate();prev=q.clone();
+     P.push(curve.getPointAt(u));T.push(t);U.push(q.applyAxisAngle(t,rollAt(u)).normalize())}}
+  const frame=s=>{const w=((s%L)+L)%L;const k=w/L*NS;const i=Math.floor(k),f=k-i;const j=Math.min(i+1,NS);return[curve.getPointAt(w/L),T[i].clone().lerp(T[j],f).normalize(),U[i].clone().lerp(U[j],f).normalize()]};
+  const near=(p)=>{let b=0,bd=1e9;const v=new THREE.Vector3(...p);for(let i=0;i<NS;i++){const d=P[i].distanceToSquared(v);if(d<bd){bd=d;b=i}}return b/NS*L};
+  // B&M-style track: two red rails over a square spine
+  const railM=phong(0xe02a3a,90),spM=phong(0xc81e2e,60);const RS=Math.ceil(L/1.6);const ra=[],rb=[],sp=[];
+  for(let i=0;i<RS;i++){const[p,t,up]=frame(i/RS*L);const sd=new THREE.Vector3().crossVectors(t,up).normalize();ra.push(p.clone().addScaledVector(sd,0.6));rb.push(p.clone().addScaledVector(sd,-0.6));sp.push(p.clone().addScaledVector(up,-0.55))}
+  mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ra,true),RS,0.15,6,true),railM);mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rb,true),RS,0.15,6,true),railM);
+  mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp,true),RS,0.42,4,true),spM);
+  {const NT=Math.floor(L/2);const ti=new THREE.InstancedMesh(new THREE.BoxGeometry(1.35,0.14,0.2),spM,NT);const m4=new THREE.Matrix4(),bx=new THREE.Vector3();
+   for(let i=0;i<NT;i++){const[p,t,up]=frame(i*2);bx.crossVectors(up,t).normalize();m4.makeBasis(bx,up,t);m4.setPosition(p.clone().addScaledVector(up,-0.18));ti.setMatrixAt(i,m4)}scene.add(ti)}
+  const sLA=near(EL.lift_start),sLB=near(EL.lift_top);
+  // white tubular supports; the lift and big hills get paired legs with cross braces
+  {const col=[],brace=[];const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),zA=new THREE.Vector3(0,1,0);
+   const clash=(x,z,top,self)=>{for(let i=0;i<NS;i+=3){const r=P[i];if(Math.abs(i/NS*L-self)<8)continue;if(Math.hypot(r.x-x,r.z-z)<2.4&&r.y<top-1.5)return true}return false};
+   for(let s=6;s<L;s+=(s>sLA&&s<sLB+4)?4:6.5){const[p,t,up]=frame(s);if(p.y<2.2||up.y<0.6)continue;const bot=p.clone().addScaledVector(up,-0.9);const hx=new THREE.Vector3(-t.z,0,t.x).normalize();
+     if(bot.y>14){const spread=Math.min(6,1.5+bot.y*0.06);const a=[bot.x+hx.x*spread,bot.z+hx.z*spread],b=[bot.x-hx.x*spread,bot.z-hx.z*spread];if(clash(a[0],a[1],bot.y,s)||clash(b[0],b[1],bot.y,s))continue;
+       for(const f of[a,b]){const d=new THREE.Vector3(bot.x-f[0],bot.y,bot.z-f[1]);col.push([new THREE.Vector3(f[0],0,f[1]),bot.clone()])}
+       for(let h=10;h<bot.y-3;h+=12){const k=h/bot.y;brace.push([new THREE.Vector3(a[0]+(bot.x-a[0])*k,h,a[1]+(bot.z-a[1])*k),new THREE.Vector3(b[0]+(bot.x-b[0])*k,h,b[1]+(bot.z-b[1])*k)])}}
+     else{if(clash(bot.x,bot.z,bot.y,s))continue;col.push([new THREE.Vector3(bot.x,0,bot.z),bot.clone()])}}
+   const mk=(list,r,c)=>{const im=new THREE.InstancedMesh(new THREE.CylinderGeometry(r,r*1.15,1,7),lam(c),Math.max(1,list.length));list.forEach(([a,b],i)=>{const d=b.clone().sub(a);q.setFromUnitVectors(zA,d.clone().normalize());m4.compose(a.clone().add(b).multiplyScalar(0.5),q,new THREE.Vector3(1,d.length(),1));im.setMatrixAt(i,m4)});im.count=list.length;scene.add(im)};
+   mk(col,0.45,0xf4f4f4);mk(brace,0.2,0xe0e4ea)}
+  // lift: chain + catwalk stairs
+  {const ch=[],cw=[];for(let s=sLA;s<sLB;s+=1.2){const[p,t,up]=frame(s);ch.push([p,t,up])}
+   const im=new THREE.InstancedMesh(new THREE.BoxGeometry(0.22,0.1,1.2),lam(0x2a2a30),ch.length),cwM=new THREE.InstancedMesh(new THREE.BoxGeometry(0.9,0.08,1.25),lam(0x9aa0a8),ch.length);const m4=new THREE.Matrix4(),bx=new THREE.Vector3();
+   ch.forEach(([p,t,up],i)=>{bx.crossVectors(up,t).normalize();m4.makeBasis(bx,up,t);m4.setPosition(p.clone().addScaledVector(up,0.05));im.setMatrixAt(i,m4);m4.setPosition(p.clone().addScaledVector(bx,1.5).addScaledVector(up,-0.3));cwM.setMatrixAt(i,m4)});scene.add(im);scene.add(cwM);
+   const[top]=frame(sLB);ball(0.6,basic(0xff3030),top.x,top.y+2.4,top.z);cyl(0.08,0.08,2.4,lam(0xffffff),top.x,top.y+1.2,top.z,null,5)}
+  // train: 7 red cars, 4 across, gold trim; the front car has a little dragon face
+  const cars=[];const skin=[0xffd9b8,0xf0c8a0,0xe8b890],hair=[0x3a2a1a,0x7a4a2a,0x2a1a0a,0xffd23b];const SX=[-1.05,-0.35,0.35,1.05];
+  for(let i=0;i<7;i++){const c=grp();boxm(2.7,0.6,1.7,lam(0xe02a3a),0,0.3,0,c);boxm(2.72,0.12,1.72,lam(0xffd23b),0,0.62,0,c);
+    for(const x of SX){boxm(0.55,0.9,0.16,lam(0x2a2a32),x,0.95,-0.55,c);boxm(0.45,0.5,0.12,lam(0x555560),x,1.0,0.05,c);
+      if(!(i===0&&x===-0.35)){ball(0.2,lam(pick(skin)),x,1.35,-0.25,c);ball(0.21,lam(pick(hair)),x,1.45,-0.28,c,1,0.7,1);for(const s of[-1,1])boxm(0.08,0.55,0.08,lam(pick(skin)),x+s*0.22,1.75,-0.25,c)}}
+    if(i===0){const h=grp(0,0.42,1.2,c);ball(0.55,lam(0xe02a3a),0,0,0,h,1.4,0.55,1);ball(0.3,lam(0xffd23b),0,-0.05,0.5,h,1.2,0.5,0.8);for(const s of[-1,1]){ball(0.12,lam(0xffffff),s*0.4,0.2,0.35,h);ball(0.06,lam(0x111111),s*0.42,0.21,0.44,h);const hn=cone(0.08,0.5,lam(0xffd23b),s*0.5,0.35,-0.2,h,6);hn.rotation.x=-0.8;hn.rotation.z=-s*0.3}}
+    cars.push(c)}
+  const ST=24,GAP=2.2;let hmax=0;for(const p of CP)hmax=Math.max(hmax,p[1]);
+  const C={curve,L,cars,s:0,v:3,opt:{lift:[sLA/L,sLB/L]}};
+  const EV=[[sLA+6,'カタカタ… 90m まで のぼるよ！'],[(sLA+sLB)/2,'たか〜い！ ひとが ありさんみたい'],[sLB-4,'てっぺん！ ナガシマが ぜんぶ みえる！'],[sLB+12,'ひゅ〜〜〜〜〜ん！！ 150km/h！'],[near(EL.drop)+10,'おおきな カーブ！'],[near(EL.cb1),'ふわっ！'],[near(EL.cb2),'ふわわっ！'],[near(EL.cb3),'ふわっ！'],[near(EL.helix)-60,'ぐるぐる ヘリックス！'],[L-40,'おかえりなさ〜い！']];
+  const _cx=new THREE.Vector3(),_cm=new THREE.Matrix4();
+  ANIM.push(dt=>{const p=frame(C.s)[0];let v;
+    if(C.s<ST)v=3;else if(C.s>sLA-4&&C.s<sLB)v=5.5;else v=Math.max(5,Math.sqrt(Math.max(0,2*9.8*(hmax+1.5-p.y)))*0.93);
+    if(C.s>L-34)v=Math.min(v,3+(L-C.s)*0.5);C.v=v;const prev=C.s;C.s=(C.s+v*dt)%L;
+    if(C.riding){for(const[es,msg]of EV)if(prev<es&&C.s>=es){toast(msg,1.8);tone(880,.3,'triangle',.04,-200)}if(C.s>sLA&&C.s<sLB){C.ck=(C.ck||0)-dt;if(C.ck<=0){C.ck=0.18;tone(200,.03,'square',.04)}}}
+    cars.forEach((c,i)=>{const s=((C.s-i*GAP)%L+L)%L;const[q,t,up]=frame(s);c.position.copy(q);_cx.crossVectors(up,t).normalize();_cm.makeBasis(_cx,new THREE.Vector3().crossVectors(t,_cx),t);c.quaternion.setFromRotationMatrix(_cm)})});
+  // station: red pagoda-style roof with gold trim
+  {const[a]=frame(ST*0.5);const st=grp(a.x,0,a.z);for(const[x,z]of[[-12,-4.5],[0,-4.5],[12,-4.5],[-12,4.5],[0,4.5],[12,4.5]])cyl(0.35,0.35,7,lam(0xe02a3a),x,3.5,z,st,8);
+   boxm(28,0.6,11,lam(0xffd23b),0,7.2,0,st);const rf=cone(17,3.2,lam(0xc81e2e),0,9,0,st,4);rf.rotation.y=Math.PI/4;rf.scale.set(1.15,1,0.45);boxm(26,1.6,3,lam(0xd8d0c0),0,0.8,-3.8,st);
+   board('スチールドラゴン2000',0,9.2,5.4,14,'#c81e2e',0,st);board('スチールドラゴン2000',0,9.2,-5.4,14,'#c81e2e',Math.PI,st);for(let x=-12;x<=12;x+=4)blockW(a.x+x,a.z-3.8,2.2)}
+  // golden dragon statue at the entrance
+  {const g=grp(30,0,82);g.rotation.y=0.3;const gold=phong(0xffc830,90),red=lam(0xe02a3a);cyl(4.2,4.6,1,lam(0xb8b0a8),0,0.5,0,g,16);
+   const segs=14;for(let i=0;i<segs;i++){const f=i/(segs-1);const x=-5+f*10,y=1.6+Math.sin(f*Math.PI*2.2)*1.6+f*1.2,zz=Math.cos(f*Math.PI*2.2)*1.4;ball(0.75-f*0.25,gold,x,y,zz,g);if(i%2===0)cone(0.22,0.6,red,x,y+0.75-f*0.2,zz,g,5)}
+   const hd=grp(5.6,4.6,0.6,g);hd.rotation.y=-0.4;ball(1.1,gold,0,0,0,hd,1.5,0.9,1);ball(0.6,gold,1.2,-0.2,0,hd,1.2,0.7,0.9);for(const s of[-1,1]){ball(0.22,lam(0xffffff),0.6,0.45,s*0.55,hd);ball(0.11,lam(0x111111),0.75,0.47,s*0.6,hd);const h=cone(0.16,1.2,red,-0.4,1.1,s*0.5,hd,6);h.rotation.z=0.5;
+     const w=cyl(0.03,0.03,1.6,gold,1.6,-0.3,s*0.6,hd,4);w.rotation.z=1.2;w.rotation.x=s*0.4}
+   const ball2=ball(0.5,new THREE.MeshPhongMaterial({color:0xffffff,emissive:0x6688ff,shininess:120}),2.6,-0.6,0,hd);blockW(30,82,5);floatSign('スチールドラゴン2000',30,9,82,'#c81e2e',11)}
+  RIDES.push({name:'スチールドラゴン2000',x:32,z:91,r:5.5,open:true,board:()=>{const cfg=coasterRide(C,'スチールドラゴン2000');cfg.eye=new THREE.Vector3(-0.35,1.6,-0.15);cfg.me=new THREE.Vector3(-0.35,0.35,-0.25);cfg.meS=0.5;cfg.out=13;
+    const st0=cfg.onStart;cfg.onStart=r=>{st0(r);C.riding=true;toast('せかい いちばん ながい コースターへ しゅっぱつ！',2.4)};cfg.onEnd=()=>{C.riding=false};startRide(cfg)}});
+}
 // ===== アクロバット: flying coaster =====
 {const CP=[[8, 6, 150, 0], [-3, 6, 150, 0], [-14, 6, 150, 0], [-24, 7, 150, 0], [-34, 11.5, 150, 0], [-50, 20.5, 150, 0], [-66, 29.5, 150, 0], [-78, 35.5, 150.3, 0], [-86, 38, 151.2, 0], [-93.5, 37.5, 155, -0.5], [-97.5, 32, 163, -1.0], [-95, 23, 171, -1.0], [-86, 13.5, 176.2, -0.6], [-74, 7.2, 177.2, -0.15], [-63, 10, 176.6, 0], [-54, 17.5, 175.4, 0], [-46, 26, 173.8, 0], [-38.5, 30.4, 172.4, 0], [-30.0, 31.0, 172.0, 0], [-24.0, 29.39, 172.67, 0], [-19.61, 25.0, 173.33, 0], [-18.0, 19.0, 174.0, 0], [-19.61, 13.0, 174.67, 0], [-24.0, 8.61, 175.33, 0], [-30.0, 7.0, 176.0, 0], [-36.0, 8.61, 176.67, 0], [-40.39, 13.0, 177.33, 0], [-42.0, 19.0, 178.0, 0], [-40.39, 25.0, 178.67, 0], [-36.0, 29.39, 179.33, 0], [-30.0, 31.0, 180.0, 0], [-22, 30.5, 180, 0], [-15.0, 27.0, 180, 0.0], [-12.4, 26.3, 180, 0.785], [-9.8, 25.6, 180, 1.571], [-7.2, 24.9, 180, 2.356], [-4.6, 24.2, 180, 3.142], [-2.0, 23.5, 180, 3.927], [0.6, 22.8, 180, 4.712], [3.2, 22.1, 180, 5.498], [5.8, 21.4, 180, 6.283], [10, 14, 179.5, 0], [16, 6.5, 178.5, 0], [23, 4.6, 177.5, 0], [30, 7.5, 176.8, 0], [36.0, 10.0, 176.0, 0.0], [38.0, 11.17, 173.17, 0.785], [40.0, 14.0, 172.0, 1.571], [42.0, 16.83, 173.17, 2.356], [44.0, 18.0, 176.0, 3.142], [46.0, 16.83, 178.83, 3.927], [48.0, 14.0, 180.0, 4.712], [50.0, 11.17, 178.83, 5.498], [52.0, 10.0, 176.0, 6.283], [57, 13, 175.5, -0.6], [61.5, 13.5, 168, -1.0], [60, 13, 160, -1.0], [54, 12, 154.5, -0.5], [47.0, 11.0, 152.5, 0.0], [44.5, 10.75, 152.25, 0.785], [42.0, 10.5, 152.0, 1.571], [39.5, 10.25, 151.75, 2.356], [37.0, 10.0, 151.5, 3.142], [34.5, 9.75, 151.25, 3.927], [32.0, 9.5, 151.0, 4.712], [29.5, 9.25, 150.75, 5.498], [27.0, 9.0, 150.5, 6.283], [22, 8.2, 150.3, 0], [16, 6.6, 150, 0]];
   const V=CP.map(p=>new THREE.Vector3(p[0],p[1],p[2]));const curve=new THREE.CatmullRomCurve3(V,true,'centripetal');const L=curve.getLength();const n=CP.length;
@@ -1211,7 +1265,7 @@ function cycleRide(){const b=SC.bikes[0];return{name:'そらの サイクル',se
   done(r){return r.dist>=SC.L-0.5}}}
 
 // ================= boarding pads with a picture of each ride =================
-const ICON_OF={'ピーターラビット コースター':'coaster','ながれる プール':'raft','ぐるぐる スライダー':'splash','トンネル スライダー':'splash','アクロバット':'loop','スター フライヤー':'swing','スペース ショット':'drop','ワイルド マウス':'coaster','ルーピング スター':'loop','コーク スクリュー':'loop','シャトル ループ':'loop','おおかんらんしゃ':'ferris','しろクジラ はくげい':'whale','まっかな ドラゴン':'loop','アクロバット':'loop','あらし':'coaster','ほしの ブランコ':'swing','ウェーブ スウィンガー':'umbrella','ジャンボ かいぞくせん':'ship','くるくる ヘリコプター':'plane','フリー フォール':'drop','ワイルド マウス':'coaster','こども きゅうりゅう':'raft','ざぶーん シュート':'splash','おおきな フリスビー':'pendulum','そらの サイクル':'cycle','かんらんしゃ':'ferris','もくもくコースター':'coaster','まっかっか ファルコン':'loop','ワイルド マウス':'coaster','ほしの ブランコ':'swing','ウェーブ スウィンガー':'umbrella','ジャンボ かいぞくせん':'ship','くるくる タコ':'octopus','メリーゴーラウンド':'carousel','コーヒーカップ':'cup','くるくる ヘリコプター':'plane','フリー フォール':'drop','ミニきしゃ':'train','ちびっこ かんらんしゃ':'ferris','こども きゅうりゅう':'raft','おばけやしき':'ghost','ゴーカート':'kart','バンパーカー':'bumper','ざぶーん シュート':'splash','おおきな フリスビー':'pendulum','そらの サイクル':'cycle'};
+const ICON_OF={'ピーターラビット コースター':'coaster','ながれる プール':'raft','ぐるぐる スライダー':'splash','トンネル スライダー':'splash','アクロバット':'loop','スター フライヤー':'swing','スペース ショット':'drop','ワイルド マウス':'coaster','ルーピング スター':'loop','コーク スクリュー':'loop','シャトル ループ':'loop','おおかんらんしゃ':'ferris','しろクジラ はくげい':'whale','スチールドラゴン2000':'coaster','アクロバット':'loop','あらし':'coaster','ほしの ブランコ':'swing','ウェーブ スウィンガー':'umbrella','ジャンボ かいぞくせん':'ship','くるくる ヘリコプター':'plane','フリー フォール':'drop','ワイルド マウス':'coaster','こども きゅうりゅう':'raft','ざぶーん シュート':'splash','おおきな フリスビー':'pendulum','そらの サイクル':'cycle','かんらんしゃ':'ferris','もくもくコースター':'coaster','まっかっか ファルコン':'loop','ワイルド マウス':'coaster','ほしの ブランコ':'swing','ウェーブ スウィンガー':'umbrella','ジャンボ かいぞくせん':'ship','くるくる タコ':'octopus','メリーゴーラウンド':'carousel','コーヒーカップ':'cup','くるくる ヘリコプター':'plane','フリー フォール':'drop','ミニきしゃ':'train','ちびっこ かんらんしゃ':'ferris','こども きゅうりゅう':'raft','おばけやしき':'ghost','ゴーカート':'kart','バンパーカー':'bumper','ざぶーん シュート':'splash','おおきな フリスビー':'pendulum','そらの サイクル':'cycle'};
 function drawIcon(g,type,S){const c=S/2;g.lineCap='round';g.lineJoin='round';const ink='#2a2430';g.strokeStyle=ink;g.lineWidth=S*0.03;
   const circle=(x,y,r,f)=>{g.beginPath();g.arc(x,y,r,0,7);if(f){g.fillStyle=f;g.fill()}g.stroke()};const line=(pts)=>{g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()};const fillPoly=(pts,f)=>{g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=f;g.fill();g.stroke()};
   const k=S/256;const cols=['#ff4a4a','#ff9a2a','#ffd23b','#6fdc6f','#4fb3ff','#b36ad1'];
@@ -1414,7 +1468,7 @@ bmc.addEventListener('pointerdown',e=>{e.preventDefault();const rc=bmc.getBoundi
 $('bmclose').addEventListener('click',()=>{BM.hidden=true});
 
 // ================= area names =================
-const AREAS=[["ジャンボ かいすいプール",1495,681,400],["メインゲート", 1028, 796, 99], ["キッズタウン", 836, 389, 182], ["おおかんらんしゃ", 402, 364, 116], ["しろクジラ", 209, 508, 198], ["まっかな ドラゴン", 321, 1033, 116], ["アクロバット", 868, 1219, 148], ["まんなか ひろば", 675, 711, 99], ["おはなばたけ", 988, 914, 74]];
+const AREAS=[["ジャンボ かいすいプール",1495,681,400],["メインゲート", 1028, 796, 99], ["キッズタウン", 836, 389, 182], ["おおかんらんしゃ", 402, 364, 116], ["しろクジラ", 209, 508, 198], ["にしの ひろば", 321, 1033, 116], ["アクロバット", 868, 1219, 148], ["まんなか ひろば", 675, 711, 99], ["おはなばたけ", 988, 914, 74]];
 function areaName(){const ix=B.x/K+940,iy=B.z/K+700;let best='ながなが スパーランド',bd=1e9;for(const[n,x,y,r]of AREAS){const d=Math.hypot(ix-x,iy-y);if(d<r&&d<bd){bd=d;best=n}}return best}
 
 // ================= movement & collision =================
