@@ -36,6 +36,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="スパーランド">
@@ -1000,32 +1003,60 @@ function drawWhale(g,cx,cy,k){g.save();g.translate(cx,cy);g.scale(k,k);g.lineJoi
     for(let k=0;k<=12;k++){const a=k/12*Math.PI*4;pts.push([x+dx*(k-6)*1.3+sx*Math.sin(a)*R,5+R-Math.cos(a)*R,z+dz*(k-6)*1.3+sz*Math.sin(a)*R])}}else pts.push([x,h,z])}
   const C=coaster(pts,{rail:0xffd23b,sup:0x3a7ae8,car:0xe02a3a,car2:0x2a2a3a,cars:4,lift:[0.03,0.2],station:0.02});
   RIDES.push({name:'コーク スクリュー',x:pts[0][0]-3,z:pts[0][2]+3,r:4.5,open:true,board:()=>startRide(coasterRide(C,'コーク スクリュー'))});floatSign('コーク スクリュー',pts[2][0],18,pts[2][2],'#e0a000',9)}
-// shuttle loop: launched through a loop, up a spike, then back again
+
+// ===== シャトル ループ (rebuilt) =====
 const SL={};
-{const[ax,az]=W(112,914),[bx,bz]=W(313,914);const dx=(bx-ax),dz=(bz-az),L0=Math.hypot(dx,dz);const ux=dx/L0,uz=dz/L0,sx=-uz,sz=ux;
-  const P=(u,y,o=0)=>new THREE.Vector3(ax+ux*u+sx*o,y,az+uz*u+sz*o);const pts=[P(0,24),P(1.5,16),P(4,8),P(8,2.2),P(13,1.2),P(19,1.2)];const R=7,cu=25;
-  for(let k=1;k<10;k++){const a=-Math.PI/2+k/10*Math.PI*2;pts.push(P(cu+Math.cos(a)*R,1.2+R+Math.sin(a)*R,(k/10-0.5)*3))}
-  pts.push(P(32,1.2),P(L0-10,1.2),P(L0-5,5),P(L0-2,14),P(L0-1,26));
-  const curve=new THREE.CatmullRomCurve3(pts);const L=curve.getLength();SL.curve=curve;SL.L=L;
-  const NS=500,ups=[];{let prev=new THREE.Vector3(0,1,0);for(let i=0;i<=NS;i++){const tt=curve.getTangentAt(i/NS);const p=new THREE.Vector3(0,1,0).addScaledVector(tt,-tt.y);if(p.length()<0.35)p.copy(prev).addScaledVector(tt,-tt.dot(prev));p.normalize();if(p.dot(prev)<0)p.negate();prev=p;ups.push(p.clone())}}
-  const rails=[[],[]];for(let i=0;i<=NS;i++){const p=curve.getPointAt(i/NS),t=curve.getTangentAt(i/NS);const sd=new THREE.Vector3().crossVectors(ups[i],t).normalize();rails[0].push(p.clone().addScaledVector(sd,0.55));rails[1].push(p.clone().addScaledVector(sd,-0.55))}
-  for(const r of rails)mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(r),200,0.14,5),lam(0xffffff),0,0,0);mesh(new THREE.TubeGeometry(curve,200,0.25,5),lam(0x3a7ae8),0,-0.2,0);
-  for(let d=0;d<L;d+=4){const p=curve.getPointAt(d/L);if(p.y>1.5)cyl(0.3,0.35,p.y,lam(0x3a7ae8),p.x,p.y/2-0.2,p.z)}
-  for(const e of[0,1])cyl(0.5,0.6,27,lam(0x3a7ae8),...(e?[bx-ux*1,13.5,bz-uz*1]:[ax+ux*0.5,13.5,az+uz*0.5]));
-  const cars=[];for(let i=0;i<4;i++){const c=grp();boxm(1.5,0.8,2.2,lam(0xff5a5a),0,0.3,0,c);boxm(1.3,0.5,0.3,lam(0x333333),0,0.75,0.6,c);for(const zz of[0.3,-0.7]){ball(0.32,lam(0xffd9b8),0,1.25,zz,c);ball(0.33,lam(pick([0x3a2a1a,0x7a4a2a])),0,1.4,zz-0.05,c,1,0.7,1)}cars.push(c)}
-  SL.cars=cars;SL.station=curve.getLength()*0.0;{let best=0,bd=1e9;for(let i=0;i<=200;i++){const p=curve.getPointAt(i/200);const d=p.distanceTo(P(14,1.2));if(d<bd){bd=d;best=i/200*L}}SL.station=best}
+{const PTS=[[0, 34, 0], [2, 29, 0], [4.5, 22, 0], [7.2, 14.5, 0], [9.8, 8, 0], [12.2, 3.6, 0], [15, 1.8, 0], [19, 1.5, 0], [24, 1.5, 0], [30, 1.5, 0], [36, 1.5, 0], [42, 1.5, 0], [48, 1.5, 0], [54, 1.5, 0], [58, 1.5, 0], [71.1, 2.22, -1.4], [73.72, 4.41, -1.2], [75.48, 7.84, -1.0], [76.1, 11.88, -0.8], [75.48, 15.69, -0.6], [73.72, 18.43, -0.4], [71.1, 19.6, -0.2], [68.0, 19.1, 0.0], [64.9, 17.26, 0.2], [62.28, 14.61, 0.4], [60.52, 11.64, 0.6], [59.9, 8.72, 0.8], [60.52, 6.03, 1.0], [62.28, 3.75, 1.2], [64.9, 2.12, 1.4], [78, 1.6, 0], [84, 1.5, 0], [90, 1.5, 0], [94, 2.4, 0], [97, 6, 0], [99.5, 12, 0], [102, 19, 0], [104.5, 26, 0], [107, 33, 0], [109.5, 40, 0], [110.6, 42.5, 0]];const ax=-238,az=58,ux=1,uz=0,sx=0,sz=1;
+  const P=(u,y,o=0)=>new THREE.Vector3(ax+ux*u+sx*o,y,az+uz*u+sz*o);
+  const curve=new THREE.CatmullRomCurve3(PTS.map(([u,y,o])=>P(u,y,o)),false,'centripetal');const L=curve.getLength();SL.curve=curve;SL.L=L;
+  const NS=Math.ceil(L/0.25),ups=[],TP=[],TT=[];{let prev=new THREE.Vector3(0,1,0);for(let i=0;i<=NS;i++){const tt=curve.getTangentAt(i/NS);const p=new THREE.Vector3(0,1,0).addScaledVector(tt,-tt.y);if(p.length()<0.35)p.copy(prev).addScaledVector(tt,-tt.dot(prev));p.normalize();if(p.dot(prev)<0)p.negate();prev=p;ups.push(p.clone());TP.push(curve.getPointAt(i/NS));TT.push(tt)}}
+  const fr=(s)=>{const k=clamp(s/L,0,1)*NS;const i=Math.min(NS,Math.round(k));return[TP[i],TT[i],ups[i]]};
+  // Schwarzkopf-style track: two white rails + blue backbone tube + ladder ties
+  const RS=Math.ceil(L/0.6);const ra=[],rb=[],sp=[];for(let i=0;i<=RS;i++){const[p,t,up]=fr(i/RS*L);const sd=new THREE.Vector3().crossVectors(up,t).normalize();ra.push(p.clone().addScaledVector(sd,0.55));rb.push(p.clone().addScaledVector(sd,-0.55));sp.push(p.clone().addScaledVector(up,-0.5))}
+  const rm=phong(0xffffff,90);mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ra),RS,0.14,6),rm);mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rb),RS,0.14,6),rm);mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp),RS,0.32,6),phong(0x2a5ae8,70));
+  {const NT=Math.floor(L/1.2);const ti=new THREE.InstancedMesh(new THREE.BoxGeometry(1.25,0.1,0.14),lam(0x2a5ae8),NT),vi=new THREE.InstancedMesh(new THREE.BoxGeometry(0.1,0.5,0.1),lam(0x2a5ae8),NT*2);const m4=new THREE.Matrix4(),bx=new THREE.Vector3();
+   for(let i=0;i<NT;i++){const[p,t,up]=fr(i*1.2);bx.crossVectors(up,t).normalize();m4.makeBasis(bx,up,t);m4.setPosition(p.clone().addScaledVector(up,-0.08));ti.setMatrixAt(i,m4);for(const s of[-1,1]){m4.setPosition(p.clone().addScaledVector(bx,s*0.45).addScaledVector(up,-0.32));vi.setMatrixAt(i*2+(s>0?1:0),m4)}}scene.add(ti);scene.add(vi)}
+  // supports: blue columns; the spikes get A-frame towers with cross braces
+  {const bm=lam(0x2a5ae8);for(let s=3;s<L;s+=5){const[p,t,up]=fr(s);if(p.y<2.2||up.y<0.5||Math.abs(t.y)>0.6)continue;cyl(0.28,0.34,p.y-0.6,bm,p.x,(p.y-0.6)/2,p.z,null,7)}
+   for(const[u0,top,dir]of[[7,34,-1],[104,42.5,1]]){const base=P(u0,0);for(const s of[-1,1]){beam(new THREE.Vector3(base.x-dir*4,0,base.z+s*3.2),new THREE.Vector3(base.x+dir*2,top-1,base.z+s*0.4),0.4,bm);beam(new THREE.Vector3(base.x+dir*5,0,base.z+s*3.2),new THREE.Vector3(base.x+dir*2.5,top-1,base.z+s*0.4),0.4,bm)}
+     for(let h=6;h<top-3;h+=6){const k=h/top;beam(new THREE.Vector3(base.x-dir*4+dir*6*k,h,base.z-3.2+2.8*k),new THREE.Vector3(base.x-dir*4+dir*6*k,h,base.z+3.2-2.8*k),0.16,lam(0xd8dce4))}
+     const tp=P(dir>0?110.6:0,top);ball(0.5,basic(0xff3030),tp.x,top+1.2,tp.z);cyl(0.06,0.06,1.2,lam(0xffffff),tp.x,top+0.6,tp.z,null,5)}
+   for(const s of[-1,1]){beam(new THREE.Vector3(ax+cu_(),0,az+s*4.5),new THREE.Vector3(ax+cu_(),15,az+s*1.2),0.4,bm)}}
+  function cu_(){return 68}
+  function beam(a,b,w,m){const d=b.clone().sub(a);const L2=d.length();const o=cyl(w,w,L2,m,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,null,6);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return o}
+  // station roof + launch house with a big flywheel you can see spinning
+  {const c=P(29,0);const st=grp(c.x,0,c.z);for(const[a,b]of[[-7,-3.6],[7,-3.6],[-7,3.6],[7,3.6]])cyl(0.22,0.22,5.4,lam(0xffffff),a,2.7,b,st,8);boxm(16,0.4,8.6,lam(0x2a5ae8),0,5.5,0,st);boxm(15,1.2,2.4,lam(0xd8dce4),0,0.6,-3.2,st);
+   board('シャトルループ',0,6.6,4.4,8,'#2a5ae8',0,st);board('シャトルループ',0,6.6,-4.4,8,'#2a5ae8',Math.PI,st);for(let x=-6;x<=6;x+=3)blockW(c.x+x,c.z-3.2,1.4)}
+  const fwG=grp();{const h=P(48,0);fwG.position.set(h.x,3.2,h.z-6.5);boxm(10,6.4,5,lam(0xe8ecf0),h.x,3.2,h.z-7.2);boxm(10.4,0.5,5.4,lam(0x2a5ae8),h.x,6.6,h.z-7.2);
+   const fw=mesh(new THREE.TorusGeometry(2.4,0.5,8,24),lam(0x555560),0,0,0,fwG);for(let i=0;i<6;i++){const s=boxm(4.6,0.25,0.25,lam(0x888890),0,0,0,fwG);s.rotation.z=i/6*Math.PI}scene.add(fwG);boxm(10,0.3,0.3,lam(0x2a2a30),h.x,1.5,h.z-0.3);blockW(h.x,h.z-7.2,5)}
+  // train: 6 red & white cars, 2 rows of 2
+  const cars=[];const skin=[0xffd9b8,0xf0c8a0,0xe8b890],hair=[0x3a2a1a,0x7a4a2a,0x2a1a0a,0xffd23b];
+  for(let i=0;i<6;i++){const c=grp();boxm(1.6,0.7,2.3,lam(i%2?0xffffff:0xe02a3a),0,0.3,0,c);boxm(1.62,0.14,2.32,lam(0x2a5ae8),0,0.62,0,c);for(const zz of[0.55,-0.45]){boxm(1.4,0.6,0.15,lam(0x2a2a32),0,0.9,zz-0.35,c);
+      for(const x of[-0.38,0.38]){if(i===0&&zz>0&&x<0)continue;ball(0.2,lam(pick(skin)),x,1.25,zz-0.1,c);ball(0.21,lam(pick(hair)),x,1.35,zz-0.13,c,1,0.7,1)}}
+    if(i===0)boxm(1.6,0.5,0.4,lam(0xffd23b),0,0.4,1.25,c);cars.push(c)}
+  SL.cars=cars;let best=0,bd=1e9;for(let i=0;i<=NS;i++){const d=TP[i].distanceTo(P(33,1.5));if(d<bd){bd=d;best=i/NS*L}}SL.station=best;
+  let launchEnd=0;{let bd2=1e9;for(let i=0;i<=NS;i++){const d=TP[i].distanceTo(P(56,1.5));if(d<bd2){bd2=d;launchEnd=i/NS*L}}}
   SL.s=SL.station;SL.v=0;SL.phase='wait';SL.t=0;SL.passes=0;
   const m3=new THREE.Matrix4(),xv=new THREE.Vector3(),yv=new THREE.Vector3();
-  SL.place=()=>{cars.forEach((c,i)=>{const s2=clamp(SL.s-i*2.4,0.5,L-0.5),u=s2/L,p=curve.getPointAt(u),t=curve.getTangentAt(u);c.position.copy(p);const up=ups[Math.round(u*NS)];xv.crossVectors(up,t).normalize();yv.crossVectors(t,xv);m3.makeBasis(xv,yv,t);c.quaternion.setFromRotationMatrix(m3)})};SL.place();
-  SL.step=(dt)=>{SL.t+=dt;if(SL.phase==='wait'){if(SL.t>(SL.riding?1.5:8)){SL.phase='go';SL.v=24;SL.passes=0;SL.t=0;if(SL.riding){toast('ドーン！ はっしゃ！',1.2);noise(0.8,0.15,300,0.7,0,'lowpass',2000)}}return}
-    const u=clamp(SL.s/L,0,1),t=curve.getTangentAt(u);SL.v+=(-9.8*t.y-0.03*SL.v*Math.abs(SL.v))*dt;const ps=SL.s;SL.s+=SL.v*dt;
+  SL.place=()=>{cars.forEach((c,i)=>{const s2=clamp(SL.s-i*2.5,0.5,L-0.5);const[p,t,up]=fr(s2);c.position.copy(p);xv.crossVectors(up,t).normalize();yv.crossVectors(t,xv);m3.makeBasis(xv,yv,t);c.quaternion.setFromRotationMatrix(m3)})};SL.place();
+  const say=(k,m)=>{if(SL.riding&&!SL['_'+k]){SL['_'+k]=1;toast(m,1.5);tone(880,.25,'triangle',.04)}};
+  SL.step=(dt)=>{SL.t+=dt;fwG.rotation.z-=dt*(SL.phase==='launch'?18:3);
+    if(SL.phase==='wait'){if(SL.t>(SL.riding?2.6:9)){SL.phase='launch';SL.v=0.5;SL.passes=0;SL.t=0;for(const k in SL)if(k[0]==='_')delete SL[k];if(SL.riding){toast('ドーン！ はっしゃ！',1.3);noise(1.2,0.18,250,0.7,0,'lowpass',2400)}}return}
+    let ty=0;for(let i=0;i<6;i++)ty+=fr(SL.s-i*2.5)[1].y;ty/=6;
+    if(SL.phase==='launch'){SL.v=Math.min(25.5,SL.v+13*dt);if(SL.s>launchEnd){SL.phase='run';say('v','92km/h！')}}
+    else SL.v+=(-9.8*ty-0.0007*SL.v*Math.abs(SL.v)-0.05*Math.sign(SL.v))*dt;
+    const ps=SL.s;SL.s+=SL.v*dt;
     if(SL.s>L-2){SL.s=L-2;SL.v=Math.min(SL.v,0)}if(SL.s<2){SL.s=2;SL.v=Math.max(SL.v,0)}
-    if((ps-SL.station)*(SL.s-SL.station)<0){SL.passes++;if(SL.passes>=3){SL.phase='brake'}}
-    if(SL.phase==='brake'){SL.v*=Math.pow(0.05,dt);if(Math.abs(SL.v)<0.6){SL.v=0;SL.phase='wait';SL.t=0;SL.done=true}}SL.place()};
-  ANIM.push(dt=>{if(!SL.riding)SL.step(dt)});
-  RIDES.push({name:'シャトル ループ',x:ax+ux*14+sx*4,z:az+uz*14+sz*4,r:4.5,open:true,board:()=>startRide({name:'シャトル ループ',seat:()=>cars[0],eye:new THREE.Vector3(0,1.55,0.3),fwd:new THREE.Vector3(0,0,1),me:new THREE.Vector3(0,0.2,0.3),meS:0.55,out:12,
-    onStart(r){SL.riding=true;SL.s=SL.station;SL.v=0;SL.phase='wait';SL.t=0;SL.done=false;toast('いくよ… 3、2、1…',1.4)},update(dt,r){SL.step(dt);windOn(Math.min(0.14,Math.abs(SL.v)*0.006));r.tk=(r.tk||0)-dt;if(r.tk<=0&&Math.abs(SL.v)>2){r.tk=clamp(1.2/Math.abs(SL.v),0.04,0.3);noise(.04,.05,900,2)}const u=SL.s/SL.L;if(u>0.9&&!r.top){r.top=1;toast('うしろむきに もどるよ〜！',1.4)}},
-    done(r){return SL.done&&r.t>3},onEnd(){SL.riding=false}})});floatSign('シャトル ループ',ax+ux*25,18,az+uz*25,'#3a7ae8',9)}
+    const[p]=fr(SL.s);if(SL.phase==='run'){if(p.y>16&&SL.s>launchEnd&&SL.s<launchEnd+40)say(SL.v>0?'l1':'l2',SL.v>0?'ぐるん！ 6G！':'うしろむきで ぐるん！');if(p.y>30&&SL.s>L*0.7)say('fs','うわ〜 たか〜い！ 42m');if(SL.s>L*0.8&&Math.abs(SL.v)<1.2)say('back','うしろむきに もどるよ〜！');if(p.y>18&&SL.s<SL.station)say('rs','うしろの さかも のぼる〜！')}
+    if((ps-SL.station)*(SL.s-SL.station)<0){SL.passes++;if(SL.passes>=2)SL.phase='brake'}
+    if(SL.phase==='brake'){SL.v*=Math.pow(0.04,dt);if(Math.abs(SL.v)<0.5){SL.v=0;SL.phase='wait';SL.t=0;SL.done=true;if(SL.riding)toast('とまった〜！ すごかったね',1.8)}}SL.place()};
+  ANIM.push(dt=>{if(!SL.riding)SL.step(Math.min(dt,0.05))});
+  const pad=P(31,0,-5.5);
+  RIDES.push({name:'シャトル ループ',x:pad.x,z:pad.z,r:4.5,open:true,board:()=>startRide({name:'シャトル ループ',seat:()=>cars[0],eye:new THREE.Vector3(-0.38,1.5,0.5),fwd:new THREE.Vector3(0,0,1),me:new THREE.Vector3(-0.38,0.25,0.45),meS:0.5,out:13,
+    onStart(r){SL.riding=true;SL.s=SL.station;SL.v=0;SL.phase='wait';SL.t=0;SL.done=false;SL.place();toast('いくよ… 3、2、1…',1.6);[440,440,880].forEach((f,i)=>tone(f,.2,'square',.04,0,i*.6))},
+    update(dt,r){SL.step(Math.min(dt,0.05));windOn(Math.min(0.15,Math.abs(SL.v)*0.006));r.tk=(r.tk||0)-dt;if(r.tk<=0&&Math.abs(SL.v)>2){r.tk=clamp(1.2/Math.abs(SL.v),0.04,0.3);noise(.04,.05,900,2)}},
+    done(r){return SL.done&&r.t>3},onEnd(){SL.riding=false}})});
+  floatSign('シャトル ループ',P(68,0).x,26,P(68,0).z,'#2a5ae8',10)}
 // star flyer: chairs climb a very tall tower while spinning
 {const[x,z]=W(598,809);const g=grp(x,0,z);const H=44;cyl(1.1,1.6,H,lam(0xf4f4f4),0,H/2,0,g,10);for(let i=0;i<9;i++)cyl(1.2,1.2,0.6,lam(0x3a7ae8),0,4+i*4.6,0,g,10);ball(1.6,basic(0xffe060),0,H+1,0,g);
   const top=grp(0,6,0,g);cyl(6.5,6.5,0.6,lam(0x3a7ae8),0,0,0,top,20);cone(7,2.4,lam(0xffd23b),0,1.4,0,top,20);const chairs=[];
