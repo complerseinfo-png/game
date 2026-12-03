@@ -78,8 +78,8 @@ function swooshOn(v){if(!audio())return;if(!swoosh){const n=ac.sampleRate*2,b=ac
 function chime(){[523,659,784,1047].forEach((f,i)=>tone(f,.35,'triangle',.07,0,i*.1))}
 // ---------- three ----------
 const canvas=$('c');const MOBILE=/Android|Silk|Mobile|Tablet|iPad/i.test(navigator.userAgent);const renderer=new THREE.WebGLRenderer({canvas,antialias:!MOBILE,powerPreference:'high-performance'});let quality=Math.min(MOBILE?1.0:1.25,devicePixelRatio||1);renderer.setPixelRatio(quality);
-const scene=new THREE.Scene();const SKY=0x9fd8ff;scene.background=new THREE.Color(SKY);scene.fog=new THREE.Fog(SKY,60,170);
-const camera=new THREE.PerspectiveCamera(60,1,0.05,180);
+const scene=new THREE.Scene();const SKY=0x9fd8ff;scene.background=new THREE.Color(SKY);scene.fog=new THREE.Fog(SKY,90,290);
+const camera=new THREE.PerspectiveCamera(60,1,0.05,320);
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?75:60;camera.updateProjectionMatrix()}addEventListener('resize',resize);
 scene.add(new THREE.HemisphereLight(0xffffff,0x6a8a4a,0.78));const sun=new THREE.DirectionalLight(0xfff4e0,0.5);sun.position.set(-30,60,30);scene.add(sun);
 const lam=c=>new THREE.MeshLambertMaterial({color:c});const flat=c=>new THREE.MeshPhongMaterial({color:c,flatShading:true,shininess:5});const basic=c=>new THREE.MeshBasicMaterial({color:c});
@@ -99,14 +99,14 @@ function bcyl(key,r,len,color,x,y,z,dir){(BATCH[key]=BATCH[key]||{r,color,list:[
 function flushBatch(){for(const k in BATCH){const b=BATCH[k];const im=new THREE.InstancedMesh(new THREE.CylinderGeometry(b.r,b.r,1,6),lam(b.color),b.list.length);
   b.list.forEach(([x,y,z,len,dir],i)=>{if(dir)_bq.setFromUnitVectors(_bu,dir.clone().normalize());else _bq.identity();_bm.compose(_bp.set(x,y,z),_bq,_bs.set(1,len,1));im.setMatrixAt(i,_bm)});scene.add(im)}}
 // ---------- ground ----------
-const FW=90,FD=70;
+const FW=160,FD=120;
 {const c=document.createElement('canvas');c.width=1024;c.height=800;const g=c.getContext('2d');g.fillStyle='#8fd06a';g.fillRect(0,0,1024,800);for(let i=0;i<6000;i++){g.fillStyle=Math.random()<.5?'rgba(255,255,255,.08)':'rgba(30,90,20,.1)';g.fillRect(Math.random()*1024,Math.random()*800,3,7)}
-  g.fillStyle='#f4e8c4';g.beginPath();g.arc(512,400,90,0,7);g.fill();window.__GT=c;
+  g.fillStyle='#f4e8c4';g.beginPath();g.arc(512,400,52,0,7);g.fill();g.strokeStyle='#f4e8c4';g.lineWidth=14;g.lineCap='round';for(const[a,b]of[[[512,400],[150,250]],[[512,400],[880,250]],[[512,400],[150,560]],[[512,400],[880,560]],[[512,400],[512,90]],[[512,400],[512,710]]]){g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke()}window.__GT=c;
   const t=new THREE.CanvasTexture(c);const m=mesh(new THREE.PlaneGeometry(FW*2,FD*2),new THREE.MeshLambertMaterial({map:t}));m.rotation.x=-Math.PI/2;
   const o=mesh(new THREE.PlaneGeometry(800,800),lam(0x7cbf58),0,-0.05,0);o.rotation.x=-Math.PI/2}
-for(const[x,z,r]of[[-150,-120,70],[60,-170,80],[170,40,60],[-170,90,60],[30,170,60]]){const h=ball(r,flat(0x6fb24a),x,-r*0.55,z);h.scale.y*=0.6}
+for(const[x,z,r]of[[-270,-210,90],[100,-290,100],[300,70,80],[-300,160,80],[50,290,80]]){const h=ball(r,flat(0x6fb24a),x,-r*0.55,z);h.scale.y*=0.6}
 {const fm=lam(0xffffff);for(const[a,b,c2,d]of[[-FW,-FD,FW,-FD],[FW,-FD,FW,FD],[FW,FD,-FW,FD],[-FW,FD,-FW,-FD]]){const L=Math.hypot(c2-a,d-b);for(let k=0;k<L;k+=3)bcyl('fence',0.1,1.4,0xffffff,a+(c2-a)*k/L,0.7,b+(d-b)*k/L);const r=boxm(L,0.15,0.1,fm,(a+c2)/2,1.2,(b+d)/2);r.rotation.y=-Math.atan2(d-b,c2-a)}}
-{const ts=[];for(let i=0;i<70;i++){const a=rand(0,6.28),x=Math.cos(a)*rand(70,86),z=Math.sin(a)*rand(52,66);ts.push([x,z])}
+{const ts=[];for(let i=0;i<130;i++){const a=rand(0,6.28),x=Math.cos(a)*rand(FW-22,FW-4),z=Math.sin(a)*rand(FD-20,FD-4);ts.push([x,z])}
  const tr=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.35,0.5,3,6),lam(0x8a5a3a),ts.length),cr=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.4,0),flat(0x3f9a45),ts.length);const m4=new THREE.Matrix4();
  ts.forEach(([x,z],i)=>{m4.makeTranslation(x,1.5,z);tr.setMatrixAt(i,m4);m4.makeTranslation(x,4.2,z);cr.setMatrixAt(i,m4)});scene.add(tr);scene.add(cr)}
 
@@ -121,7 +121,7 @@ function makeSlide(o){
   const curve=new THREE.CatmullRomCurve3(pts);const L=curve.getLength();
   const N=Math.max(30,Math.ceil(L*2)),M=o.tube?14:10;const pos=[],col=[],idx=[];const cc=new THREE.Color();
   const frames=[];let prevSide=null;
-  for(let i=0;i<=N;i++){const u=i/N,p=curve.getPointAt(u),t=curve.getTangentAt(u);let side=new THREE.Vector3().crossVectors(UP,t);if(side.lengthSq()<1e-4)side.copy(prevSide);side.normalize();prevSide=side;const up=new THREE.Vector3().crossVectors(t,side).normalize();frames.push({p,t,side,up});
+  for(let i=0;i<=N;i++){const u=i/N,p=curve.getPointAt(u),t=curve.getTangentAt(u);let side=new THREE.Vector3().crossVectors(UP,t);if(side.lengthSq()<2e-3)side.copy(prevSide);side.normalize();if(prevSide&&side.dot(prevSide)<0)side.negate();prevSide=side;const up=new THREE.Vector3().crossVectors(t,side).normalize();frames.push({p,t,side,up});
     for(let j=0;j<=M;j++){let x,yy;if(o.tube){const a=-Math.PI/2+(j/M)*Math.PI*2;x=Math.cos(a)*o.w/2;yy=(Math.sin(a)+1)*o.w/2}else{x=(j/M-0.5)*o.w;yy=o.wall*Math.pow(Math.abs(x)/(o.w/2),4)}
       pos.push(p.x+side.x*x+up.x*yy,p.y+side.y*x+up.y*yy,p.z+side.z*x+up.z*yy);
       if(o.rainbow)cc.setHSL((j/M)*0.85,0.85,0.6);else cc.setHex(o.color).offsetHSL(0,0,(j%2?0.03:0));col.push(cc.r,cc.g,cc.b);
@@ -141,7 +141,7 @@ function makeSlide(o){
   const ladderBase=new THREE.Vector3(0,0,-1.6).applyMatrix4(dg.matrixWorld||(dg.updateMatrixWorld(),dg.matrixWorld));dg.updateMatrixWorld();ladderBase.copy(new THREE.Vector3(0,0,-1.7)).applyMatrix4(dg.matrixWorld);
   const ladderTop=new THREE.Vector3(0,H,-1.15).applyMatrix4(dg.matrixWorld);const seat=f0.p.clone();
   // landing sand pit at the end
-  const fe=frames[N];const out=new THREE.Vector3(fe.t.x,0,fe.t.z).normalize();const pitC=fe.p.clone().addScaledVector(out,3);const pit=mesh(new THREE.CircleGeometry(3.6,24),lam(0xf0dca0),pitC.x,0.03,pitC.z);pit.rotation.x=-Math.PI/2;
+  const fe=frames[N];const out=new THREE.Vector3(fe.t.x,0,fe.t.z).normalize();const pitC=fe.p.clone().addScaledVector(out,3);if(!o.end){const pit=mesh(new THREE.CircleGeometry(3.6,24),lam(0xf0dca0),pitC.x,0.03,pitC.z);pit.rotation.x=-Math.PI/2}
   // pad at the ladder foot
   const pad=mesh(new THREE.CylinderGeometry(1.6,1.7,0.15,24),lam(o.color),ladderBase.x,0.08,ladderBase.z);
   const sign=floatSign(o.name,deck.x,H+3,deck.z,'#'+new THREE.Color(o.color).getHexString(),7);
@@ -158,6 +158,72 @@ makeSlide({name:'ひろーい すべりだい',color:0xffffff,w:12,wall:0.8,rain
 {const a=[];const h=8,len=28;for(let i=0;i<=28;i++){const t=i/28;a.push([Math.sin(t*Math.PI*3)*5,0.35+(h-0.35)*(1-smooth(t)),t*len])}makeSlide({name:'くねくね すべりだい',color:0xb36ad1,w:1.7,wall:0.6,pts:a,x:-75,z:-15,rot:Math.PI/2,bumpy:0.3,instab:1.4})}
 {const a=[];const h=7,len=22;for(let i=0;i<=22;i++){const t=i/22;a.push([Math.sin(t*Math.PI*2)*4,0.6+(h-0.6)*(1-t),t*len])}makeSlide({name:'トンネル すべりだい',color:0x5ad8e8,w:2.2,wall:0,tube:1,pts:a,x:10,z:-40,rot:0.2,bumpy:0.4,instab:1.2})}
 {const a=[];const h=15,len=34;for(let i=0;i<=16;i++){const t=i/16;const y=t<0.35?h-(h-3)*Math.pow(t/0.35,1.3)*0.9:Math.max(0.35,(h-(h-3)*0.9)*(1-(t-0.35)/0.65));a.push([0,y,t*len])}makeSlide({name:'メガ すべりだい',color:0xe8402a,w:2,wall:0.6,pts:a,x:75,z:42,rot:-Math.PI/2,bumpy:0.6,instab:1.6,ladder:0xffffff})}
+
+// ===== crazy slides =====
+const cone=(r,h,mat,x,y,z,p,seg=12)=>mesh(new THREE.ConeGeometry(r,h,seg),mat,x,y,z,p);
+const FX=[];
+function burstFX(p,color,n=26,spd=6,size=0.18){for(let i=0;i<n;i++){const m=ball(size*rand(0.6,1.3),lam(Array.isArray(color)?pick(color):color),p.x,p.y,p.z);FX.push({m,v:new THREE.Vector3(rand(-1,1)*spd*0.6,rand(0.5,1.2)*spd,rand(-1,1)*spd*0.6),l:rand(0.8,1.5)})}}
+function landZone(kind,c,r){const g=grp(c.x,0,c.z);
+  if(kind==='pool'){cyl(r+0.6,r+0.6,0.5,lam(0xffffff),0,0.25,0,g,32);const w=cyl(r,r,0.52,new THREE.MeshPhongMaterial({color:0x3ab4ee,shininess:90}),0,0.27,0,g,32);for(let i=0;i<6;i++){const a=i/6*Math.PI*2;const rg=mesh(new THREE.TorusGeometry(0.5,0.18,6,12),lam(pick([0xff5a5a,0xffd23b,0x8ad06a])),Math.cos(a)*r*0.6,0.6,Math.sin(a)*r*0.6,g);rg.rotation.x=Math.PI/2}}
+  else if(kind==='balls'){cyl(r+0.5,r+0.5,1.2,lam(0xffffff),0,0.6,0,g,28);cyl(r,r,1.22,lam(0x3a7ae8),0,0.62,0,g,28);const im=new THREE.InstancedMesh(new THREE.SphereGeometry(0.32,8,6),lam(0xffffff),260);const m4=new THREE.Matrix4(),col=new THREE.Color();
+    for(let i=0;i<260;i++){const a=rand(0,6.28),rr=Math.sqrt(Math.random())*(r-0.3);m4.makeTranslation(c.x+Math.cos(a)*rr,1.1+rand(0,0.35),c.z+Math.sin(a)*rr);im.setMatrixAt(i,m4);im.setColorAt(i,col.setHex(pick([0xff4a4a,0xffd23b,0x3fa9f5,0x8ad06a,0xff8ad8,0xff9a2a])))}scene.add(im)}
+  else if(kind==='tramp'){for(let i=0;i<8;i++){const a=i/8*Math.PI*2;cyl(0.12,0.12,1.2,lam(0x555560),Math.cos(a)*r,0.6,Math.sin(a)*r,g,6)}const rim=mesh(new THREE.TorusGeometry(r,0.35,8,32),lam(0x3a7ae8),0,1.2,0,g);rim.rotation.x=Math.PI/2;
+    const mat=mesh(new THREE.CircleGeometry(r-0.2,32),lam(0x2a2a32),0,1.15,0,g);mat.rotation.x=-Math.PI/2;g.userData.mat=mat;for(let i=0;i<16;i++){const a=i/16*Math.PI*2;boxm(0.6,0.06,0.06,lam(0xd8dce4),Math.cos(a)*(r-0.5),1.18,Math.sin(a)*(r-0.5),g).rotation.y=-a}}
+  return g}
+function launchTo(p,vy,target,landY){const g=9.8;const dy=p.y-landY;const tf=(vy+Math.sqrt(vy*vy+2*g*Math.max(0.1,dy)))/g;return new THREE.Vector3((target.x-p.x)/tf,vy,(target.z-p.z)/tf)}
+function startFly(S,p,vel,kind,target,landY,msg){state='fly';P.fp=p.clone();P.fv=vel;P.kind=kind;P.tgt=target;P.landY=landY;P.rx=0;P.ry=0;P.spinX=rand(5,9)*(Math.random()<0.5?-1:1);P.spinY=rand(-4,4);P.h=Math.atan2(vel.x,vel.z);P.bounces=0;
+  $('bL').hidden=true;$('bR').hidden=true;$('gauge').hidden=true;resetPose();boy.g.quaternion.identity();toast(msg||pick(['とんでった〜〜！','ひゅ〜〜ん！','うわ〜〜〜！']),1.6);tone(500,.6,'sine',.07,700)}
+function finishSpecial(S,spot,msg){state='land';P.landT=0;P.landClean=true;P.pose=null;resetPose();boy.g.quaternion.identity();boy.g.rotation.set(0,0,0);boy.g.position.set(spot.x,0,spot.z);toast(msg,2);chime();if(!S.clean){S.clean=true;updScore()}}
+function startEnd(S,pos,f){const out=new THREE.Vector3(f.t.x,0,f.t.z).normalize();
+  if(S.end==='jump'){const v=f.t.clone().multiplyScalar(Math.max(P.v,10));startFly(S,pos,launchTo(pos,Math.max(4,v.y),S.zone,0.6),'pool',S.zone,0.55,'ジャ〜〜〜ンプ！！')}
+  else if(S.end==='fling'){const side=f.t.clone();side.y=0;side.normalize();startFly(S,pos,launchTo(pos,5,S.zone,1.3),'balls',S.zone,1.3,'ふっとんだ〜〜！');P.spinX=0;P.spinY=rand(9,13)}
+  else if(S.end==='tramp'){startFly(S,pos,launchTo(pos,3,S.zone,1.25),'tramp',S.zone,1.25,'トランポリンへ ジャンプ！')}
+  else if(S.end==='bowl'){state='bowl';P.ba=Math.atan2(pos.x-S.bowlC.x,pos.z-S.bowlC.z);P.br=S.bowlR-0.6;P.bv=Math.max(6,P.v);P.spinT=0;$('bL').hidden=true;$('bR').hidden=true;$('gauge').hidden=true;resetPose();toast('トルネードに すいこまれる〜！',1.8)}}
+function updateCrazy(dt){
+  for(let i=FX.length-1;i>=0;i--){const q=FX[i];q.l-=dt;q.v.y-=14*dt;q.m.position.addScaledVector(q.v,dt);if(q.l<=0||q.m.position.y<0){scene.remove(q.m);FX.splice(i,1)}}
+  if(state==='fly'){P.fv.y-=9.8*dt;P.fp.addScaledVector(P.fv,dt);P.rx+=P.spinX*dt;P.ry+=P.spinY*dt;
+    boy.g.rotation.order='YXZ';boy.g.rotation.set(P.rx,P.h+P.ry,0);boy.g.position.copy(P.fp);const w=Math.sin(P.t*18);P.t+=dt;boy.arms.forEach((a,i)=>a.rotation.z=(i?1:-1)*(1.6+w*0.6));boy.legs.forEach((l,i)=>l.rotation.x=(i?w:-w)*0.8);boy.mouth.rotation.z=0;
+    if(P.fp.y<=P.landY&&P.fv.y<0){const S=cur;
+      if(P.kind==='pool'){burstFX(P.fp,0xdff6ff,34,7,0.2);noise(.8,.14,700,0.6);state='splash';P.spT=0;boy.g.rotation.set(0,P.h,0);toast('ざぶ〜〜ん！',1.6)}
+      else if(P.kind==='balls'){burstFX(P.fp,[0xff4a4a,0xffd23b,0x3fa9f5,0x8ad06a,0xff8ad8],30,6,0.3);noise(.4,.1,500,1);state='splash';P.spT=0;boy.g.rotation.set(0,P.h,0);toast('ボールの なかに ずぼっ！',1.6)}
+      else if(P.kind==='tramp'){P.bounces++;const mat=S.zoneG.userData.mat;mat.position.y=0.6;setTimeout(()=>mat.position.y=1.15,180);tone(300+P.bounces*80,.25,'sine',.08,300);
+        if(P.bounces<4){P.fp.y=P.landY;const vy=[12,10,7][P.bounces-1];P.fv.set(rand(-0.6,0.6),vy,rand(-0.6,0.6));P.spinX=(P.bounces%2?1:-1)*(Math.PI*2/(2*vy/9.8))*(P.bounces<3?2:1);P.spinY=P.bounces===2?rand(5,8):0;P.rx=0;toast(['ぼよ〜ん！','くるくる〜！','もういっかい！'][P.bounces-1],1)}
+        else finishSpecial(S,S.zone.clone().add(S.out.clone().multiplyScalar(S.zoneR+1.5)),'スタッ！ トランポリン めいじん！')}}}
+  else if(state==='splash'){P.spT+=dt;const S=cur;boy.g.position.y=(P.kind==='pool'?-0.3:0.4)+Math.sin(P.spT*4)*0.1;boy.arms.forEach((a,i)=>a.rotation.z=(i?1:-1)*(2.4+Math.sin(P.spT*8)*0.4));if(P.spT>1.6)finishSpecial(S,S.zone.clone().add(S.out.clone().multiplyScalar(S.zoneR+1.5)),P.kind==='pool'?'およいで もどろう！ たのしかった〜':'ボールの なか きもちいい〜！')}
+  else if(state==='bowl'){const S=cur;P.br-=dt*(0.55+ (S.bowlR-P.br)*0.12);P.bv=Math.min(16,P.bv+dt*1.5);P.ba+=P.bv/Math.max(0.8,P.br)*dt*S.bowlDir;P.spinT+=dt;
+    const r=Math.max(0.9,P.br);const y=S.bowlY+2.6*Math.pow((r-0.9)/(S.bowlR-0.9),2)+0.15;boy.g.position.set(S.bowlC.x+Math.sin(P.ba)*r,y,S.bowlC.z+Math.cos(P.ba)*r);
+    boy.g.rotation.order='YXZ';boy.g.rotation.set(-1.2,P.spinT*14,0);boy.legs.forEach(l=>l.rotation.x=-0.2);boy.arms.forEach((a,i)=>a.rotation.z=(i?1:-1)*2.6);boy.mouth.rotation.z=0;
+    if(Math.floor(P.spinT*3)!==Math.floor((P.spinT-dt)*3))tone(400+P.spinT*60,.12,'triangle',.04);
+    if(P.br<1.0){const p=boy.g.position.clone();startFly(S,p,new THREE.Vector3(0,-1,0),'pool',S.bowlC.clone(),0.55,'あなに おちた〜〜！');P.fv.set(0,-1,0);P.spinX=8}}}
+// 1) jump slide -> pool
+{const a=[];for(let i=0;i<=14;i++){const t=i/14;a.push([0,1.6+(12-1.6)*(1-smooth(t)),t*26])}a.push([0,2.2,29],[0,3.4,31.5]);
+ const S=makeSlide({name:'ジャンプ すべりだい',color:0x3fd0c0,w:1.8,wall:0.6,pts:a,x:-115,z:-60,rot:0,bumpy:0.2,instab:0.9,end:'jump',ladder:0xffffff});
+ S.zone=S.frames[S.N].p.clone().addScaledVector(S.out,17);S.zone.y=0;S.zoneR=6;S.zoneG=landZone('pool',S.zone,6)}
+// 2) loop slide (tube, upside down)
+{const a=[];for(let i=0;i<=10;i++){const t=i/10;a.push([0,1.4+(14-1.4)*(1-smooth(t)),t*22])}const R=3.6,cz=27;for(let k=1;k<16;k++){const an=-Math.PI/2+k/16*Math.PI*2;a.push([k/16*2.4,1.4+R+Math.sin(an)*R,cz+Math.cos(an)*R])}a.push([2.4,1.3,cz+3],[2.4,0.8,cz+8],[2.4,0.4,cz+13]);
+ const S=makeSlide({name:'ループ すべりだい',color:0xff5a8a,w:2.2,wall:0,tube:1,pts:a,x:110,z:-70,rot:Math.PI/2,bumpy:0.2,instab:0.5,noFall:1,minV:9,minA:0.42,minB:0.85,ladder:0xffffff})}
+// 3) trampoline slide
+{const a=[];for(let i=0;i<=10;i++){const t=i/10;a.push([0,2.6+(8-2.6)*(1-smooth(t)),t*14])}a.push([0,2.6,17]);
+ const S=makeSlide({name:'トランポリン すべりだい',color:0x3a7ae8,w:1.7,wall:0.5,pts:a,x:-120,z:55,rot:0,bumpy:0.3,instab:1,end:'tramp'});
+ S.zone=S.frames[S.N].p.clone().addScaledVector(S.out,7);S.zone.y=0;S.zoneR=4.5;S.zoneG=landZone('tramp',S.zone,4.5)}
+// 4) tornado bowl
+{const a=[];for(let i=0;i<=12;i++){const t=i/12;a.push([Math.sin(t*Math.PI)*2,5.6+(13-5.6)*(1-smooth(t)),t*18])}a.push([0,5.5,20]);
+ const S=makeSlide({name:'トルネード すべりだい',color:0x8a5ae8,w:1.8,wall:0.7,pts:a,x:118,z:58,rot:-Math.PI/2,bumpy:0.3,instab:1.1,end:'bowl',ladder:0xffffff});
+ const fe=S.frames[S.N];const R=6;S.bowlR=R;S.bowlY=2.4;const side=fe.side.clone();side.y=0;side.normalize();S.bowlC=fe.p.clone().addScaledVector(side,-(R-0.6));S.bowlC.y=0;S.bowlDir=1;
+ {const pr=[];for(let i=0;i<=12;i++){const r=0.9+(R-0.9)*i/12;pr.push(new THREE.Vector2(r,2.6*Math.pow((r-0.9)/(R-0.9),2)))}const bw=mesh(new THREE.LatheGeometry(pr,32),new THREE.MeshPhongMaterial({color:0xb36ad1,side:THREE.DoubleSide,shininess:80}),S.bowlC.x,S.bowlY,S.bowlC.z);
+  const rim=mesh(new THREE.TorusGeometry(R,0.15,6,40),lam(0xffffff),S.bowlC.x,S.bowlY+2.6,S.bowlC.z);rim.rotation.x=Math.PI/2;for(let i=0;i<6;i++){const an=i/6*Math.PI*2;cyl(0.18,0.18,S.bowlY+1.2,lam(0xd8dce4),S.bowlC.x+Math.cos(an)*(R*0.7),(S.bowlY+1.2)/2,S.bowlC.z+Math.sin(an)*(R*0.7),null,6)}
+  // decide the spin direction from the entry side
+  const ent=fe.p.clone().sub(S.bowlC);const cr=ent.x*fe.t.z-ent.z*fe.t.x;S.bowlDir=cr>0?-1:1}
+ S.zone=S.bowlC.clone();S.zoneR=4;S.zoneG=landZone('pool',S.zone,3.2)}
+// 5) fling curve -> ball pit
+{const a=[];for(let i=0;i<=10;i++){const t=i/10;a.push([0,2.4+(9-2.4)*(1-smooth(t)),t*16])}for(let k=1;k<=6;k++){const an=k/6*Math.PI/2;a.push([4-Math.cos(an)*4,2.4,16+Math.sin(an)*4])}
+ const S=makeSlide({name:'ふっとび カーブ',color:0xffd23b,w:1.6,wall:0.25,pts:a,x:30,z:92,rot:-Math.PI/2-0.3,bumpy:0.4,instab:1,end:'fling'});
+ S.zone=S.frames[S.N].p.clone().addScaledVector(S.out,9);S.zone.y=0;S.zoneR=6;S.zoneG=landZone('balls',S.zone,6)}
+// 6) drop slide: the floor opens at the top of a tall tower
+{const a=[[0,18,0],[0,17.6,0.15],[0,14,0.6],[0,9,1.6],[0,5,3.6],[0,2.4,7],[0,1.2,12],[0,0.6,18],[0,0.4,24]];
+ const S=makeSlide({name:'ドロップ すべりだい',color:0xe8402a,w:2.2,wall:0,tube:1,pts:a,x:-20,z:-100,rot:0.15,bumpy:0.2,instab:0.4,noFall:1,drop:1,ladder:0xffffff});
+ const f0=S.frames[0];const cap=mesh(new THREE.CylinderGeometry(1.3,1.3,2.6,16,1,true),new THREE.MeshPhongMaterial({color:0xffffff,transparent:true,opacity:0.35,side:THREE.DoubleSide}),f0.p.x,f0.p.y+1.3,f0.p.z);
+ const capTop=cone(1.5,1,lam(0xe8402a),f0.p.x,f0.p.y+3.1,f0.p.z);}
 
 flushBatch();
 // ---------- the boy (with joints for poses) ----------
@@ -214,13 +280,14 @@ function drawGauge(phi){gg.clearRect(0,0,320,120);const cx=160,cy=112,R=100;gg.l
 function nearSlide(){for(const s of SLIDES)if(Math.hypot(B.x-s.ladderBase.x,B.z-s.ladderBase.z)<2.2)return s;return null}
 $('act').addEventListener('click',()=>{if(state==='walk'){const s=nearSlide();if(s)startClimb(s)}else if(state==='top')startSlide()});
 function startClimb(s){cur=s;state='climb';P.climbT=0;$('act').hidden=true;$('rot').hidden=true;go.target=null;marker.visible=false;resetPose();toast('よいしょ よいしょ',1.5)}
-function startSlide(){state='slide';$('act').hidden=true;P.s=0;P.v=0.8;P.lat=0;P.latV=0;P.phi=rand(-0.05,0.05);P.phiV=0;P.t=0;$('bL').hidden=false;$('bR').hidden=false;$('gauge').hidden=false;toast('いくよ〜！',1);tone(500,.3,'sine',.06,500)}
+function startSlide(){if(cur&&cur.drop){toast('ガコン！ ゆかが ひらいた〜〜！',1.6);noise(.3,.14,250,2);tone(200,.5,'square',.05,-120)}state='slide';$('act').hidden=true;P.s=0;P.v=cur&&cur.drop?2:0.8;P.lat=0;P.latV=0;P.phi=rand(-0.05,0.05);P.phiV=0;P.t=0;$('bL').hidden=false;$('bR').hidden=false;$('gauge').hidden=false;toast('いくよ〜！',1);tone(500,.3,'sine',.06,500)}
 function frameAt(s){const S=cur,u=clamp(s/S.L,0,1),i=u*S.N,i0=Math.floor(i),i1=Math.min(S.N,i0+1),k=i-i0;const a=S.frames[i0],b=S.frames[i1];
   return{p:a.p.clone().lerp(b.p,k),t:a.t.clone().lerp(b.t,k).normalize(),side:a.side.clone().lerp(b.side,k).normalize(),up:a.up.clone().lerp(b.up,k).normalize()}}
 const _m=new THREE.Matrix4(),_q=new THREE.Quaternion();
 const POSES=['belly','back','spin','roll','upside','star'];
 function fall(){state='fallen';P.pose=pick(POSES);P.fallT=0;$('bL').hidden=true;$('bR').hidden=true;$('gauge').hidden=true;toast(pick(['うわわわ〜っ！','あ〜れ〜〜！','ひゃ〜〜！','おっとっと〜！']),1.6);tone(900,.8,'sine',.07,-600);tone(300,.4,'square',.04,200,.1)}
 function update(dt,t){
+  updateCrazy(dt);
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
   if(state==='walk'){
     let m=0,dx=0,dz=0;let kx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),kz=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0);
@@ -240,10 +307,10 @@ function update(dt,t){
     const c=Math.sin(P.climbT*9);boy.arms.forEach((q,i)=>q.rotation.x=-2.6+(i?c:-c)*0.5);boy.legs.forEach((q,i)=>q.rotation.x=-0.6+(i?-c:c)*0.6);
     if(Math.floor(P.climbT*4)!==Math.floor((P.climbT-dt)*4))tone(rand(400,500),.05,'square',.03);
     if(k>=1){state='top';P.topT=0;resetPose();const f=S.frames[0];boy.g.position.copy(S.seat);boy.g.rotation.set(0,Math.atan2(f.t.x,f.t.z),0);$('act').hidden=false;$('act').textContent='すべる！';toast(S.H>10?'たか〜い！ こわい〜':'てっぺん！',1.6)}}
-  else if(state==='top'){P.topT+=dt;boy.legs.forEach(l=>l.rotation.x=-1.45);boy.root.position.y=-0.42;boy.arms.forEach((a,i)=>a.rotation.z=(i?1:-1)*0.6);if(P.topT>3)startSlide()}
+  else if(state==='top'){if(cur.drop&&P.topT<3){const n=3-Math.floor(P.topT);if(n!==P.cd){P.cd=n;toast(n+'…',0.8);tone(600,.15,'square',.05)}}P.topT+=dt;boy.legs.forEach(l=>l.rotation.x=-1.45);boy.root.position.y=-0.42;boy.arms.forEach((a,i)=>a.rotation.z=(i?1:-1)*0.6);if(P.topT>3)startSlide()}
   else if(state==='slide'||state==='fallen'){
     const S=cur;P.t+=dt;const f=frameAt(P.s);const slope=-f.t.y;
-    P.v+=(9.8*slope*(state==='fallen'?0.95:1)-0.25*P.v-0.015*P.v*P.v)*dt;if(P.v<1.2)P.v=1.2;
+    P.v+=(9.8*slope*(state==='fallen'?0.95:1)-0.25*P.v-0.015*P.v*P.v)*dt;if(P.v<1.2)P.v=1.2;if(S.minV&&P.s>S.minA*S.L&&P.s<S.minB*S.L)P.v=Math.max(P.v,S.minV);
     P.s+=P.v*dt;
     // curvature (sideways push)
     const f2=frameAt(P.s+1.5);const turn=f.side.dot(f2.t);// >0 : path bends to the right
@@ -253,7 +320,7 @@ function update(dt,t){
       const acc=S.instab*2.2*P.phi-1.6*P.phiV-turn*P.v*P.v*0.05+bump*1.2+u*-5.5;
       P.phiV+=acc*dt;P.phi+=P.phiV*dt;
       const danger=Math.abs(P.phi)>0.45;$('bR').classList.toggle('hint',danger&&P.phi>0);$('bL').classList.toggle('hint',danger&&P.phi<0);
-      if(Math.abs(P.phi)>0.9)fall();drawGauge(-P.phi);
+      if(S.noFall)P.phi=clamp(P.phi,-0.4,0.4);else if(Math.abs(P.phi)>0.9)fall();drawGauge(-P.phi);
     }
     if(S.wide){P.latV+=(P.phi*6-P.latV*0.8)*dt;P.lat+=P.latV*dt;const lim=S.w/2-0.6;if(Math.abs(P.lat)>lim){P.lat=Math.sign(P.lat)*lim;P.latV*=-0.4;P.phiV-=Math.sign(P.lat)*1.2;tone(200,.1,'triangle',.05)}}
     else{P.lat+=(-turn*P.v*0.25-P.lat)*Math.min(1,dt*3);P.lat=clamp(P.lat,-S.w/2+0.4,S.w/2-0.4)}
@@ -264,7 +331,7 @@ function update(dt,t){
       boy.arms.forEach((a,i)=>{const s=i?1:-1;a.rotation.z=s*(0.5+Math.max(0,s*P.phi)*2.2+Math.abs(P.phi)*Math.sin(P.t*20)*0.5)});boy.mouth.rotation.z=Math.abs(P.phi)>0.45?0:Math.PI;}
     else{P.fallT+=dt;poseFall(P.pose,P.fallT)}
     swooshOn(Math.min(0.12,P.v*0.012));
-    if(P.s>=S.L){state='slideout';P.out=S.out.clone();P.outPos=pos.clone();P.outPos.y=0;swooshOn(0)}
+    if(P.s>=S.L){swooshOn(0);if(S.end)startEnd(S,pos,f);else{state='slideout';P.out=S.out.clone();P.outPos=pos.clone();P.outPos.y=0}}
   }
   else if(state==='slideout'){P.v*=Math.pow(0.15,dt);P.outPos.addScaledVector(P.out,P.v*dt);boy.g.position.copy(P.outPos);
     if(P.pose){P.fallT+=dt;poseFall(P.pose,P.fallT);boy.g.position.y=0.3}
@@ -280,7 +347,7 @@ function update(dt,t){
     if(state==='slide'||state==='fallen'){const f=frameAt(P.s);back=new THREE.Vector3(f.t.x,0,f.t.z);if(back.lengthSq()<0.01)back.set(0,0,1);back.normalize();
       // follow the track from behind and above the slide surface, never underneath it
       const fb=frameAt(Math.max(0,P.s-5));tgt=fb.p.clone().addScaledVector(fb.up,2.4).add(new THREE.Vector3(0,1.4,0));if(P.s<5)tgt.addScaledVector(back,-(5-P.s));tgt.y=Math.max(tgt.y,p.y+1.8)}
-    else{back=cur?cur.out:new THREE.Vector3(0,0,1);tgt=new THREE.Vector3(p.x-back.x*5.5,p.y+3.2,p.z-back.z*5.5)}camera.position.lerp(tgt,Math.min(1,dt*(state==='land'?2:5)));camera.lookAt(p.x+back.x*2,p.y+0.6,p.z+back.z*2)}
+    else{back=cur?cur.out:new THREE.Vector3(0,0,1);const far=(state==='fly'||state==='bowl'||state==='splash')?9:5.5;tgt=new THREE.Vector3(p.x-back.x*far,p.y+(far>6?4.5:3.2),p.z-back.z*far)}camera.position.lerp(tgt,Math.min(1,dt*(state==='land'?2:5)));camera.lookAt(p.x+back.x*2,p.y+0.6,p.z+back.z*2)}
   if(shake>0){shake-=dt;camera.position.x+=rand(-.08,.08);camera.position.y+=rand(-.08,.08)}
 }
 function poseFall(kind,ft){const R=boy.pose,legs=boy.legs,arms=boy.arms;boy.root.position.y=0;R.position.y=0.4;boy.mouth.rotation.z=0;
@@ -314,9 +381,8 @@ $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'おと OFF':'�
 $('startBtn').onclick=()=>{audio();goFull();$('title').hidden=true;started=true;camYaw=B.h+Math.PI;camera.position.set(B.x+Math.sin(camYaw)*9,5,B.z+Math.cos(camYaw)*9);toast('すきな すべりだいへ いこう！',2.2)};
 resize();boy.g.position.set(B.x,0,B.z);boy.g.rotation.y=B.h;
 $('loading').hidden=true;requestAnimationFrame(frame);
-
+window.__dbg={B,P,SLIDES,get state(){return state},startClimb,startSlide,press,go};
 })();
 </script>
-<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('../sw.js').catch(()=>{}));</script>
-</body>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('../sw.js').catch(()=>{}));</script></body>
 </html>
