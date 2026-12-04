@@ -79,13 +79,27 @@ const FONT="'M PLUS Rounded 1c',sans-serif";
 function sign(text,bg,w=8){const t=ctex(512,128,(g,W,H)=>{g.fillStyle=bg;g.beginPath();g.roundRect?g.roundRect(4,4,W-8,H-8,40):g.rect(4,4,W-8,H-8);g.fill();g.fillStyle='#fff';g.font=`800 ${text.length>8?50:64}px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText(text,W/2,H/2+4)});const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,fog:false}));s.scale.set(w,w/4,1);(PARENT||scene).add(s);return s}
 const ANIM=[];
 
+// ---------- fish shapes: spindle body + tail + fins + eyes (vertex coloured, so instances can be tinted) ----------
+function mergeGeos(list){const pos=[],nor=[],col=[];for(const[g0,c]of list){const g=g0.index?g0.toNonIndexed():g0;g.computeVertexNormals();const P=g.attributes.position,N=g.attributes.normal;for(let i=0;i<P.count;i++){pos.push(P.getX(i),P.getY(i),P.getZ(i));nor.push(N.getX(i),N.getY(i),N.getZ(i));col.push(c,c,c)}}
+  const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));o.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));o.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return o}
+function tri(a,b,c){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([...a,...b,...c,...a,...c,...b],3));return g}
+function fishGeo(L=1,H=0.4,T=0.16,seg=10){// head toward +x
+  const prof=[];for(let i=0;i<=12;i++){const f=i/12;const r=Math.pow(Math.sin(Math.PI*Math.pow(f,0.85)),0.9)*H/2;prof.push(new THREE.Vector2(Math.max(0.002,r),(f-0.5)*L))}
+  const body=new THREE.LatheGeometry(prof,seg);body.rotateZ(-Math.PI/2);body.scale(1,1,T/H);
+  const tail=tri([-0.44*L,0,0],[-0.72*L,H*0.62,0],[-0.72*L,-H*0.62,0]);const dors=tri([0.1*L,H*0.42,0],[-0.22*L,H*0.42,0],[-0.12*L,H*0.78,0]);const anal=tri([-0.1*L,-H*0.4,0],[-0.3*L,-H*0.36,0],[-0.24*L,-H*0.62,0]);
+  const e1=new THREE.SphereGeometry(H*0.1,6,4);e1.translate(0.3*L,H*0.08,T*0.42);const e2=new THREE.SphereGeometry(H*0.1,6,4);e2.translate(0.3*L,H*0.08,-T*0.42);
+  return mergeGeos([[body,1],[tail,0.82],[dors,0.85],[anal,0.85],[e1,0.05],[e2,0.05]])}
+const FISHM=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+
 // ================= layout =================
 // main building: cylinder centred at the origin. Central "Pacific" tank r<RT, spiral ramp RT+0.4..RO, exhibit tanks behind the outer wall.
 const RT=13,RI=14.2,RO=20.5,YTOP=24,TURNS=2.25,TH0=Math.PI/2,TH1=TH0+TURNS*Math.PI*2;// ramp starts south (+z) at the top
 const yAt=th=>YTOP*(1-(th-TH0)/(TH1-TH0));
 // ---------- outside: plaza, sea, wheel, building ----------
 {const g=mesh(new THREE.PlaneGeometry(600,600),lam(0x7cbf58),0,0,0);g.rotation.x=-Math.PI/2;
- const plaza=mesh(new THREE.CircleGeometry(60,48),lam(0xe8dcc4),0,0.02,20);plaza.rotation.x=-Math.PI/2;
+ const plaza=mesh(new THREE.PlaneGeometry(100,52),lam(0xe8dcc4),0,0.02,130);plaza.rotation.x=-Math.PI/2;
+ for(let i=0;i<4;i++){const ar=mesh(new THREE.CircleGeometry(1.4,3),basic(0x1fa0d8),0,0.05,148-i*10);ar.rotation.x=-Math.PI/2;ar.rotation.z=-Math.PI/2}
+ for(const sx of[-1,1])for(let i=0;i<4;i++){const fb=grp(sx*(14+i*7),0,118);cyl(1.6,1.8,0.6,lam(0xffffff),0,0.3,0,fb,14);for(let k=0;k<6;k++)ball(0.35,lam(pick([0xff5a8a,0xffd23b,0xff4a4a,0xffffff])),rand(-1,1),0.75,rand(-1,1),fb)}
  const sea=mesh(new THREE.PlaneGeometry(600,300),phong(0x2f8ee0,90),0,0.05,-170);sea.rotation.x=-Math.PI/2;
  for(let i=0;i<5;i++){const b=grp(rand(-120,120),0,rand(-220,-140));boxm(10,4,24,lam(0xffffff),0,1.5,0,b);boxm(8,3,10,lam(0xe8402a),0,4.5,-3,b)}}
 // big red ferris wheel next door
@@ -101,23 +115,34 @@ mosaic.wrapS=THREE.RepeatWrapping;mosaic.repeat.set(2,1);
  mesh(new THREE.CylinderGeometry(RO+5.4,RO+5.4,YTOP+8,40,1,true),new THREE.MeshLambertMaterial({color:0x0e1a34,side:THREE.BackSide}),0,(YTOP+8)/2-1,0);
  const roof=cyl(RO+6.2,RO+6.2,1,lam(0xe8402a),0,YTOP+7.5,0,null,40);cone(9,6,phong(0x9fd8ff,100),0,YTOP+11,0,null,24);
  const s=sign('かいゆうかん','#1f5ae0',16);s.position.set(0,YTOP+14,RO+7)}
-// lobby + aqua gate tunnel (south): from the plaza (z=62) to the escalator foot (z=30)
-const TZ0=62,TZ1=32;
+// lobby + aqua gate tunnel (south): from the plaza to the escalator hall
+const TZ0=104,TZ1=74;
 {const lob=grp(0,0,(TZ0+TZ1)/2);boxm(16,8,TZ0-TZ1,lam(0xe8f0f8),0,4,0,lob).material.side=THREE.BackSide;
  const door=boxm(6,5,0.4,basic(0x0a2a5a),0,2.5,(TZ0-TZ1)/2+0.05,lob);door.visible=false;
  boxm(16.4,0.6,TZ0-TZ1+0.4,lam(0x1f5ae0),0,8.3,0,lob);
  // glass arch over the walkway with water + fish outside it
  const arch=mesh(new THREE.CylinderGeometry(3.6,3.6,TZ0-TZ1-6,20,1,true,-Math.PI/2,Math.PI),new THREE.MeshPhongMaterial({color:0x7fd0ff,transparent:true,opacity:0.25,side:THREE.DoubleSide,shininess:100,depthWrite:false}),0,0.2,0,lob);arch.rotation.x=Math.PI/2;arch.rotation.y=Math.PI/2;
  const water=mesh(new THREE.BoxGeometry(15.6,7.6,TZ0-TZ1-6),new THREE.MeshLambertMaterial({color:0x1f7fd8,transparent:true,opacity:0.35,side:THREE.BackSide,depthWrite:false}),0,3.9,0,lob);
- const fishIM=new THREE.InstancedMesh(new THREE.ConeGeometry(0.18,0.7,6),lam(0xffffff),60);fishIM.rotation.z=0;lob.add(fishIM);const col=new THREE.Color();const fs=[];for(let i=0;i<60;i++){fs.push({a:rand(0,6.28),r:rand(4.4,6.5),z:rand(-10,10),s:rand(0.6,1.4)});fishIM.setColorAt(i,col.setHex(pick([0xffd23b,0xff8a2a,0x7fe0ff,0xffffff,0xff5a8a])))}
- const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();ANIM.push((dt,t)=>{fs.forEach((f,i)=>{f.z+=dt*f.s*2;if(f.z>11)f.z=-11;const y=Math.abs(Math.sin(f.a))*f.r+0.6,x=Math.cos(f.a)*f.r;e.set(Math.PI/2,0,0);q.setFromEuler(e);m4.compose(new THREE.Vector3(x,y,f.z),q,new THREE.Vector3(1,1,1));fishIM.setMatrixAt(i,m4)});fishIM.instanceMatrix.needsUpdate=true});
- const sg=sign('アクアゲート','#1fa0d8',7);sg.position.set(0,7,TZ0-2);
+ const fishIM=new THREE.InstancedMesh(fishGeo(0.8,0.42,0.16),FISHM,70);fishIM.rotation.z=0;lob.add(fishIM);const col=new THREE.Color();const fs=[];for(let i=0;i<70;i++){fs.push({a:rand(0.3,2.8),r:rand(4.4,6.5),z:rand(-12,12),s:rand(0.6,1.4)});fishIM.setColorAt(i,col.setHex(pick([0xffd23b,0xff8a2a,0x7fe0ff,0xffffff,0xff5a8a])))}
+ const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();ANIM.push((dt,t)=>{fs.forEach((f,i)=>{f.z+=dt*f.s*2;if(f.z>12)f.z=-12;const y=Math.sin(f.a)*f.r*0.9+0.6+Math.sin(t*2+i)*0.2,x=Math.cos(f.a)*f.r;e.set(0,-Math.PI/2,Math.sin(t*3+i)*0.1);q.setFromEuler(e);m4.compose(new THREE.Vector3(x,y,f.z),q,new THREE.Vector3(1,1,1));fishIM.setMatrixAt(i,m4)});fishIM.instanceMatrix.needsUpdate=true});
+ const sg=sign('アクアゲート','#1fa0d8',7);sg.position.set(0,7,TZ0-2);boxm(20,10,3,lam(0x1f5ae0),0,5,(TZ0-TZ1)/2-1.5,lob).visible=false;
+ const ent=sign('いりぐち','#e8402a',7);ent.position.set(0,10,TZ0+1.5);
+ {const fr=grp(0,0,(TZ0-TZ1)/2+0.6,lob);for(const sx of[-1,1])boxm(1.2,9,1.4,lam(0xe8402a),sx*4,4.5,0,fr);boxm(9.4,1.4,1.4,lam(0xe8402a),0,8.4,0,fr)}
  // escalator up to the top of the ramp
  const esc=grp(0,0,TZ1,null);}
-// escalator: from (0,0,TZ1) up to the ramp start (0,YTOP,RI+3.1)
-const ESC_A=new THREE.Vector3(0,0,TZ1),ESC_B=new THREE.Vector3(0,YTOP,(RI+RO)/2+3.5);
-{const d=ESC_B.clone().sub(ESC_A);const L=d.length();const m=boxm(3,0.6,L,lam(0xb8c0c8),(ESC_A.x+ESC_B.x)/2,(ESC_A.y+ESC_B.y)/2-0.3,(ESC_A.z+ESC_B.z)/2);m.rotation.x=Math.atan2(d.y,-d.z)*1;
- for(const s of[-1,1]){const r=boxm(0.3,1.2,L,lam(0x1f5ae0),s*1.6,(ESC_A.y+ESC_B.y)/2+0.4,(ESC_A.z+ESC_B.z)/2);r.rotation.x=m.rotation.x}}
+// escalator: inside its own sloped glass corridor from the hall (z=TZ1) up to a door at the top of the main building
+const ESC_A=new THREE.Vector3(0,0.2,TZ1),ESC_B=new THREE.Vector3(0,YTOP,RO+6.4);
+{const d=ESC_B.clone().sub(ESC_A);const L=d.length();const ang=Math.atan2(d.y,-d.z);const c=grp((ESC_A.x+ESC_B.x)/2,(ESC_A.y+ESC_B.y)/2,(ESC_A.z+ESC_B.z)/2);c.rotation.x=ang;
+ // outside: blue glass tube with white ribs; inside: light walls
+ boxm(6,5,L+2,new THREE.MeshPhongMaterial({color:0x5ab8f0,transparent:true,opacity:0.55,shininess:100}),0,2.1,0,c);
+ boxm(5.6,4.6,L+1.6,new THREE.MeshLambertMaterial({color:0xeef6ff,side:THREE.BackSide}),0,2.1,0,c);
+ for(let k=-L/2;k<=L/2;k+=4){for(const sx of[-1,1])boxm(0.3,5.2,0.3,lam(0xffffff),sx*3.05,2.1,k,c);boxm(6.2,0.3,0.3,lam(0xffffff),0,4.65,k,c)}
+ boxm(2.4,0.3,L,lam(0x9aa0aa),0,-0.2,0,c);for(let k=-L/2;k<L/2;k+=0.5)boxm(2.3,0.04,0.06,lam(0x5a5a62),0,-0.04,k,c);
+ for(const sx of[-1,1]){boxm(0.25,1,L,lam(0x1f5ae0),sx*1.35,0.4,0,c);boxm(0.18,0.12,L,lam(0x2a2a2a),sx*1.35,0.95,0,c)}
+ // little signs inside
+ const s1=sign('いちばん うえへ ↑','#1fa0d8',4);c.add(s1);s1.position.set(0,3.6,L/2-6)}
+// door frame where the corridor meets the building
+{const df=grp(0,YTOP,RO+5.8);boxm(5,4.6,0.6,lam(0xffffff),0,2.3,0,df).material=new THREE.MeshBasicMaterial({color:0xfff8d8});for(const sx of[-1,1])boxm(0.6,5,1,lam(0xe8402a),sx*2.8,2.5,0,df);boxm(6.2,0.6,1,lam(0xe8402a),0,5.1,0,df)}
 // ---------- inside: central tank, ramp, outer wall ----------
 const INTERIOR=new THREE.Group();scene.add(INTERIOR);PARENT=INTERIOR;
 // central Pacific tank: rock walls, sand, light shafts, water tint
@@ -158,7 +183,7 @@ function exhibit(th,name,area,fact,build,opt={}){const y=yAt(th);const c=Math.co
   EX.push({th,name,area,fact,g,y,seen:false});}
 // ---- animal makers ----
 const eye=(p,x,y,z,r=0.06)=>{ball(r,basic(0x111111),x,y,z,p);ball(r*0.4,basic(0xffffff),x+r*0.3,y+r*0.3,z+r*0.4,p)};
-function fishShape(p,len,col,belly){const g=grp(0,0,0,p);ball(len/2,lam(col),0,0,0,g,1,0.45,0.2);ball(len/2*0.9,lam(belly||col),0,-len*0.08,0,g,0.9,0.3,0.18);const t=cone(len*0.22,len*0.35,lam(col),-len*0.62,0,0,g,4);t.rotation.z=Math.PI/2;t.scale.z=0.25;eye(g,len*0.3,len*0.05,len*0.09,len*0.05);return g}
+function fishShape(p,len,col){const g=grp(0,0,0,p);mesh(fishGeo(len,len*0.5,len*0.24),new THREE.MeshLambertMaterial({vertexColors:true,color:col,side:THREE.DoubleSide}),0,0,0,g);return g}
 // 1 small-clawed otters (Japan forest)
 const EXH=[
  [0.0,'コツメカワウソ','にほんの もり','かわで あそぶ カワウソ。てが ちいさくて きようだよ！',(p,W,H,D)=>{boxm(W,1.2,D*0.5,lam(0x6a8a4a),0,0.3,-D*0.25,p);const ot=[];for(let i=0;i<2;i++){const o=grp(0,0,0,p);ball(0.35,lam(0x8a6a4a),0,0,0,o,1.6,0.8,0.8);ball(0.25,lam(0x8a6a4a),0.55,0.15,0,o);ball(0.12,lam(0xd8c8b0),0.72,0.1,0,o);eye(o,0.68,0.25,0.12,0.04);eye(o,0.68,0.25,-0.12,0.04);ot.push(o)}
@@ -177,7 +202,7 @@ const EXH=[
  [3.9,'ハリセンボン','パナマわん','びっくりすると ぷく〜っと ふくらむよ！',(p,W,H,D)=>{const f=grp(0,1.6,0,p);const body=ball(0.4,lam(0xd8c890),0,0,0,f);const spikes=[];for(let i=0;i<40;i++){const v=new THREE.Vector3(rand(-1,1),rand(-1,1),rand(-1,1)).normalize();const s=cone(0.04,0.25,lam(0xa89860),v.x*0.42,v.y*0.42,v.z*0.42,f,4);s.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v);spikes.push([s,v])}eye(f,0.36,0.12,0.15,0.07);eye(f,0.36,0.12,-0.15,0.07);
    return(dt,t)=>{const k=1+Math.max(0,Math.sin(t*0.5))*1.1;body.scale.setScalar(0.4*k);spikes.forEach(([s,v])=>{s.position.copy(v).multiplyScalar(0.42*k)});f.position.x=Math.sin(t*0.4)*1.4;f.rotation.y=Math.sin(t*0.4)>0?0:Math.PI}},{wc:0x3a9ac8}],
  [4.6,'カクレクマノミ','グレートバリアリーフ','イソギンチャクの なかに かくれて くらす オレンジの さかな。',(p,W,H,D)=>{for(let i=0;i<10;i++){const c=pick([0xff5a8a,0xffd23b,0x8a5ae8,0x3fd0c0,0xff8a2a]);const x=rand(-2.4,2.4),z=rand(-2,1.5);for(let k=0;k<5;k++){const b=cyl(0.06,0.09,rand(0.4,1.1),lam(c),x+rand(-0.3,0.3),0.4,z+rand(-0.3,0.3),p,5);b.rotation.z=rand(-0.4,0.4)}}
-   const fs=[];for(let i=0;i<5;i++){const f=fishShape(p,0.45,0xff7a1a);for(const x of[0.08,-0.08])boxm(0.06,0.18,0.1,lam(0xffffff),x,0,0,f);fs.push(f)}
+   const fs=[];for(let i=0;i<6;i++){const f=fishShape(p,0.5,0xff7a1a);for(const x of[0.1,-0.06])boxm(0.05,0.24,0.13,lam(0xffffff),x,0,0,f);fs.push(f)}
    return(dt,t)=>{fs.forEach((f,i)=>{const a=t*0.8+i*1.3;f.position.set(Math.cos(a)*(1+i*0.25),1+Math.sin(a*1.7+i)*0.5,Math.sin(a)*0.9);f.rotation.y=-a})}},{wc:0x3ab8e8,back:0x2a8ad8}],
  [5.3,'タカアシガニ','にほんかいこう','あしを ひろげると 3メートルにも なる せかいいち おおきな カニ！',(p,W,H,D)=>{const c=grp(0,0.6,0,p);ball(0.5,lam(0xd8602a),0,0,0,c,1,0.55,0.9);eye(c,0.45,0.15,0.12,0.05);eye(c,0.45,0.15,-0.12,0.05);const legs=[];for(const s of[-1,1])for(let i=0;i<5;i++){const lg=grp(0,0,s*0.3,c);const a=boxm(0.06,0.06,1.4,lam(0xe8803a),0,0.25,s*0.7,lg);a.rotation.x=-s*0.5;const b2=boxm(0.05,1.2,0.05,lam(0xe8803a),0,-0.1,s*1.3,lg);lg.rotation.y=(i-2)*0.32*s;legs.push(lg)}
    return(dt,t)=>{c.position.x=Math.sin(t*0.15)*1.2;legs.forEach((l,i)=>l.rotation.z=Math.sin(t*2+i)*0.08)}},{wc:0x14406a,back:0x0e2a4a}],
@@ -198,21 +223,31 @@ EXH.forEach(([f,name,area,fact,build,opt])=>exhibit(TH0+0.35+f/7.8*(TH1-TH0-0.7)
 const BIG=[];
 {// whale shark
  const spT=ctex(256,128,(g,w,h)=>{g.fillStyle='#3a4e6a';g.fillRect(0,0,w,h);g.fillStyle='#e8f0f8';g.fillRect(0,h*0.62,w,h);for(let i=0;i<220;i++){g.beginPath();g.arc(rand(0,w),rand(0,h*0.6),rand(1.5,3.5),0,7);g.fill()}for(let i=0;i<10;i++){g.fillRect(i*w/10,0,2,h*0.6)}});
- const ws=grp(0,10,0);const body=ball(1,new THREE.MeshLambertMaterial({map:spT}),0,0,0,ws,5,1.4,1.7);
- const mouth=boxm(0.3,0.25,1.6,basic(0x101820),4.75,-0.2,0,ws);eye(ws,4.2,0.25,1.0,0.12);eye(ws,4.2,0.25,-1.0,0.12);
- const tail=grp(-4.6,0,0,ws);const tf=boxm(0.3,3.4,0.3,lam(0x3a4e6a),-0.6,0.6,0,tail);tf.rotation.z=-0.5;const tf2=boxm(0.3,2,0.3,lam(0x3a4e6a),-0.5,-0.6,0,tail);tf2.rotation.z=0.6;
- for(const s of[-1,1]){const f=boxm(1.8,0.12,1.4,lam(0x3a4e6a),1.6,-0.5,s*1.9,ws);f.rotation.x=s*0.3}const df=cone(0.7,1.5,lam(0x3a4e6a),-0.5,1.6,0,ws,4);
+ const ws=grp(0,10,0);const DK=new THREE.MeshLambertMaterial({color:0x3a4e6a,side:THREE.DoubleSide});
+ {const prof=[];for(let i=0;i<=26;i++){const f=i/26;const r=f<0.82?1.6*Math.pow(Math.sin(Math.PI*0.5*f/0.82),0.75)*(0.22+0.78*f/0.82):1.6*(1-Math.pow((f-0.82)/0.18,2)*0.45);prof.push(new THREE.Vector2(Math.max(0.06,r),(f-0.55)*11))}
+  const g=new THREE.LatheGeometry(prof,30);g.rotateZ(-Math.PI/2);g.scale(1,0.7,1.1);const P=g.attributes.position;const col=[];
+  for(let i=0;i<P.count;i++){const y=P.getY(i);const belly=y<-0.2;let c=belly?[0.88,0.91,0.95]:[0.22,0.3,0.42];if(!belly&&((i*7919)%100)<17)c=[0.86,0.92,0.98];col.push(...c)}
+  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();mesh(g,new THREE.MeshLambertMaterial({vertexColors:true}),0,0,0,ws)}
+ ball(1,basic(0x101820),4.98,-0.32,0,ws,0.1,0.16,0.95);eye(ws,4.25,0.15,1.02,0.11);eye(ws,4.25,0.15,-1.02,0.11);
+ const tail=grp(-5.9,0.1,0,ws);mesh(tri([0.4,0,0],[-2.0,2.9,0],[-0.4,0.15,0]),DK,0,0,0,tail);mesh(tri([0.4,0,0],[-1.2,-1.6,0],[-0.4,-0.1,0]),DK,0,0,0,tail);
+ mesh(tri([0.4,0.95,0],[-1.6,0.95,0],[-1.0,2.4,0]),DK,0,0,0,ws);mesh(tri([-3.6,0.55,0],[-4.4,0.5,0],[-4.2,1.1,0]),DK,0,0,0,ws);
+ for(const s2 of[-1,1]){mesh(tri([2.6,-0.5,s2*1.35],[0.6,-1.0,s2*3.6],[1.0,-0.55,s2*1.3]),DK,0,0,0,ws)}
  BIG.push({g:ws,name:'ジンベエザメ',fact:'せかいで いちばん おおきい さかな！ くちを あけて プランクトンを たべるよ。',upd:(dt,t)=>{const a=t*0.07;ws.position.set(Math.cos(a)*8.5,9+Math.sin(t*0.13)*4,Math.sin(a)*8.5);ws.rotation.y=-a-Math.PI/2;tail.rotation.y=Math.sin(t*1.2)*0.35;ws.rotation.z=Math.sin(t*0.13)*0.08}});
  // manta rays
- for(let i=0;i<2;i++){const m=grp();INTERIOR.add(m);ball(1,lam(0x2a2a3a),0,0,0,m,1.3,0.25,1);const wings=[];for(const s of[-1,1]){const w=grp(0,0,s*0.6,m);ball(1,lam(0x2a2a3a),0,0,s*1.5,w,1.1,0.12,1.6);wings.push([w,s])}const tl=boxm(2.4,0.05,0.05,lam(0x2a2a3a),-2.2,0,0,m);for(const s of[-1,1]){const h=boxm(0.6,0.1,0.15,lam(0x2a2a3a),1.3,0,s*0.5,m)}
+ for(let i=0;i<2;i++){const m=grp();INTERIOR.add(m);const top=new THREE.MeshLambertMaterial({color:0x26283a,side:THREE.DoubleSide}),bot=new THREE.MeshLambertMaterial({color:0xe8eef4,side:THREE.DoubleSide});
+  ball(1,top,0,0,0,m,1.3,0.28,0.9);ball(1,bot,0.1,-0.06,0,m,1.2,0.22,0.85);const wings=[];
+  for(const s2 of[-1,1]){const w=grp(0,0,s2*0.7,m);const A=[1.0,0,0],Bp=[0.6,0,s2*2.2],C=[-0.4,0,s2*3.6],D=[-1.0,0,0.2*s2];
+    mesh(tri(A,Bp,D),top,0,0.02,0,w);mesh(tri(Bp,C,D),top,0,0.02,0,w);mesh(tri(A,Bp,D),bot,0,-0.03,0,w);mesh(tri(Bp,C,D),bot,0,-0.03,0,w);wings.push([w,s2])}
+  for(const s2 of[-1,1]){const h=boxm(0.7,0.08,0.18,top,1.45,0,s2*0.45,m);h.rotation.y=-s2*0.25}cyl(0.04,0.02,2.6,top,-2.2,0,0,m,5).rotation.z=Math.PI/2;
   BIG.push({g:m,name:'オニイトマキエイ',fact:'マンタとも いうよ。おおきな ひれで そらを とぶように およぐ！',upd:(dt,t)=>{const a=-t*0.11+i*3;m.position.set(Math.cos(a)*6,4+i*7+Math.sin(t*0.3+i)*2,Math.sin(a)*6);m.rotation.y=-a+Math.PI/2;wings.forEach(([w,s])=>w.rotation.x=s*Math.sin(t*1.6+i)*0.45)}})}
  // sardine school (instanced)
- const N=MOBILE?160:260;const im=new THREE.InstancedMesh(new THREE.ConeGeometry(0.09,0.5,5),phong(0xd8e8f4,100),N);INTERIOR.add(im);const fs=[];for(let i=0;i<N;i++)fs.push({o:rand(0,6.28),r:rand(-1.4,1.4),h:rand(-1.4,1.4),sp:rand(0.9,1.1)});
+ const N=MOBILE?150:240;const im=new THREE.InstancedMesh(fishGeo(0.55,0.15,0.07,5),new THREE.MeshPhongMaterial({vertexColors:true,color:0xd8e8f4,shininess:100,side:THREE.DoubleSide}),N);INTERIOR.add(im);const fs=[];for(let i=0;i<N;i++)fs.push({o:rand(0,6.28),r:rand(-1.4,1.4),h:rand(-1.4,1.4),sp:rand(0.9,1.1)});
  const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();
- BIG.push({g:null,upd:(dt,t)=>{const ca=t*0.18;fs.forEach((f,i)=>{const a=ca*f.sp+f.o*0.25;const R=4.5+f.r+Math.sin(t*0.5+f.o)*0.6;const x=Math.cos(a)*R,z=Math.sin(a)*R,y=15+f.h+Math.sin(a*2+f.o)*0.8;e.set(0,-a,Math.PI/2);q.setFromEuler(e);m4.compose(new THREE.Vector3(x,y,z),q,new THREE.Vector3(1,1,1));im.setMatrixAt(i,m4)});im.instanceMatrix.needsUpdate=true}});
+ BIG.push({g:null,upd:(dt,t)=>{const ca=t*0.18;fs.forEach((f,i)=>{const a=ca*f.sp+f.o*0.25;const R=4.5+f.r+Math.sin(t*0.5+f.o)*0.6;const x=Math.cos(a)*R,z=Math.sin(a)*R,y=15+f.h+Math.sin(a*2+f.o)*0.8;e.set(0,-(a+Math.PI/2),0);q.setFromEuler(e);m4.compose(new THREE.Vector3(x,y,z),q,new THREE.Vector3(1,1,1));im.setMatrixAt(i,m4)});im.instanceMatrix.needsUpdate=true}});
  // sea turtles + reef fish
  for(let i=0;i<2;i++){const tu=grp();INTERIOR.add(tu);ball(0.8,lam(0x5a7a3a),0,0,0,tu,1.2,0.45,1);ball(0.3,lam(0x8a9a6a),1.1,0,0,tu);const fl=[];for(const s of[-1,1])for(const x of[0.5,-0.6]){const f=boxm(0.7,0.08,0.35,lam(0x8a9a6a),x,-0.1,s*0.9,tu);fl.push([f,s])}
   BIG.push({g:tu,upd:(dt,t)=>{const a=t*0.09+i*2.4;tu.position.set(Math.cos(a)*10,6+i*9+Math.sin(t*0.2)*1.5,Math.sin(a)*10);tu.rotation.y=-a-Math.PI/2;fl.forEach(([f,s])=>f.rotation.x=s*Math.sin(t*2)*0.5)}})}}
+{const ag=new THREE.CircleGeometry(0.55,3);const am=new THREE.MeshBasicMaterial({color:0x7fe0ff,transparent:true,opacity:0.55,depthWrite:false});for(let th=TH0+0.3;th<TH1-0.2;th+=0.45){const r=(RI+RO)/2;const a=mesh(ag,am,Math.cos(th)*r,yAt(th)+0.06,Math.sin(th)*r);a.rotation.order='YXZ';a.rotation.set(-Math.PI/2,0,0);a.rotation.y=-th;}}
 ANIM.push((dt,t)=>{if(INTERIOR.visible)for(const b of BIG)b.upd(dt,t)});PARENT=null;
 
 // ================= boy =================
@@ -235,7 +270,7 @@ const go={id:null,target:null,swiped:false,lock:false};let near=null,infoOpen=fa
 const marker=mesh(new THREE.RingGeometry(0.4,0.65,20),new THREE.MeshBasicMaterial({color:0xffd23b,transparent:true,opacity:0.9,depthWrite:false}),0,0.06,0);marker.rotation.x=-Math.PI/2;marker.visible=false;
 function swipe(dx,dy){if(go.lock||state==='esc')return;const fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),rx=-fz,rz=fx;let wx=rx*dx+fx*(-dy),wz=rz*dx+fz*(-dy);const l=Math.hypot(wx,wz)||1;
   if(state==='dive'){dive.turn=clamp(dx/120,-1,1);dive.pitch=clamp(-dy/160,-1,1);return}
-  go.target={x:B.x+wx/l*14,z:B.z+wz/l*14};marker.visible=true;go.swiped=true;$('hint').hidden=true}
+  go.target={x:B.x+wx/l*14,z:B.z+wz/l*14};marker.visible=true;go.swiped=true}
 canvas.addEventListener('pointerdown',e=>{audio();if(go.id===null){go.id=e.pointerId;go.sx=e.clientX;go.sy=e.clientY;go.swiped=false;go.lock=false}});
 addEventListener('pointermove',e=>{if(e.pointerId!==go.id)return;const dx=e.clientX-go.sx,dy=e.clientY-go.sy;if(Math.hypot(dx,dy)>26)swipe(dx,dy)});
 const endP=e=>{if(e.pointerId!==go.id)return;go.id=null;if(state==='dive'){dive.turn=0;dive.pitch=0;return}if(!go.swiped){go.target=null;marker.visible=false}};addEventListener('pointerup',endP);addEventListener('pointercancel',endP);
@@ -247,9 +282,8 @@ function walk(dt,t){let mx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||key
   else if(go.target){dx=go.target.x-B.x;dz=go.target.z-B.z;const d=Math.hypot(dx,dz);if(d<0.4){go.target=null;marker.visible=false}else m=Math.min(1,d/1.5+0.3)}
   const px=B.x,pz=B.z;if(m>0.05){const l=Math.hypot(dx,dz)||1;B.x+=dx/l*6.5*m*dt;B.z+=dz/l*6.5*m*dt;let d=Math.atan2(dx,dz)-B.h;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;B.h+=d*Math.min(1,dt*10);B.v=m}else B.v=0;
   if(state==='out'){// plaza + lobby corridor; the main building is solid
-    const r=Math.hypot(B.x,B.z);if(r<RO+6.5){const k=(RO+6.5)/r;B.x*=k;B.z*=k}
-    if(B.z<TZ0&&B.z>TZ1-2){B.x=clamp(B.x,-2.6,2.6)}else if(Math.hypot(B.x,B.z-20)>58){const a=Math.atan2(B.x,B.z-20);B.x=Math.sin(a)*58;B.z=20+Math.cos(a)*58}
-    if(B.z<TZ0-2&&B.z>TZ0-4&&!tunnelSaid){tunnelSaid=1;toast('アクアゲート！ さかなが あたまの うえを およいでる',2.4);bubble()}
+    if(B.z<TZ0){B.x=clamp(B.x,-2.6,2.6);B.z=Math.max(B.z,TZ1-0.5)}else{B.x=clamp(B.x,-48,48);B.z=clamp(B.z,TZ0-0.5,154)}
+    if(B.z<TZ0-3&&B.z>TZ0-6&&!tunnelSaid){tunnelSaid=1;toast('アクアゲート！ さかなが あたまの うえを およいでる',2.4);bubble()}
     if(B.z<TZ1+0.6&&Math.abs(B.x)<2.6){startEsc()}
     B.y=0}
   else if(state==='ramp'){let r=Math.hypot(B.x,B.z);let th=unwrap(Math.atan2(B.z,B.x),B.th);
@@ -258,8 +292,8 @@ function walk(dt,t){let mx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||key
   boy.g.position.set(B.x,B.y+(B.v>0?Math.abs(Math.sin(t*12))*0.08:0),B.z);boy.g.rotation.y=B.h;const s=B.v>0?Math.sin(t*12):0;boy.legs.forEach((l,i)=>l.rotation.x=(i?1:-1)*s*0.7);boy.arms.forEach((a,i)=>a.rotation.x=(i?-1:1)*s*0.6);
   marker.position.set(go.target?go.target.x:0,B.y+0.06,go.target?go.target.z:0)}
 let tunnelSaid=0;
-let escT=0;function startEsc(){state='esc';escT=0;go.target=null;marker.visible=false;toast('エスカレーターで いちばん うえへ！',2.2);chime()}
-function exitBuilding(){state='out';B.x=0;B.z=-(RO+9);B.y=0;B.h=Math.PI;camYaw=0;toast('ぜんぶ みられたかな？ また はいれるよ！',2.6);chime();setArea('ひろば')}
+let escT=0;function startEsc(){go.lock=true;state='esc';escT=0;go.target=null;marker.visible=false;toast('エスカレーターで いちばん うえへ！',2.2);chime()}
+function exitBuilding(){go.target=null;marker.visible=false;go.lock=true;state='out';B.x=0;B.z=TZ0+18;B.y=0;B.h=0;camYaw=Math.PI;toast('でぐち！ ぜんぶ みられたかな？ また はいれるよ！',2.6);chime();setArea('ひろば')}
 function setArea(a){if($('area').textContent!==a)$('area').textContent=a}
 // ---------- exhibits interaction ----------
 function nearest(){if(state!=='ramp')return null;let best=null,bd=1e9;for(const e of EX){const d=Math.abs(e.th-B.th);if(d<bd&&d<0.2){bd=d;best=e}}return best}
@@ -296,8 +330,8 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-las
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
   if(!started){camera.position.set(Math.sin(t*0.08)*80,34,30+Math.cos(t*0.08)*60);camera.lookAt(0,12,10);renderer.render(scene,camera);return}
   if(state==='out'||state==='ramp')walk(dt,t);
-  if(state==='esc'){escT+=dt/9;const k=Math.min(1,escT);const p=ESC_A.clone().lerp(ESC_B,k);B.x=p.x;B.y=p.y;B.z=p.z;B.h=Math.PI;boy.g.position.set(B.x,B.y,B.z);boy.g.rotation.y=B.h;boy.legs.forEach(l=>l.rotation.x=0);
-    if(k>=1){state='ramp';B.th=TH0+0.05;B.x=Math.cos(B.th)*(RI+RO)/2;B.z=Math.sin(B.th)*(RI+RO)/2;toast('いちばん うえ！ ここから ぐるぐる おりていくよ',2.6);setArea('にほんの もり')}}
+  if(state==='esc'){escT+=dt/11;const k=Math.min(1,escT);const p=ESC_A.clone().lerp(ESC_B,k);B.x=p.x;B.y=p.y;B.z=p.z;B.h=Math.PI;boy.g.position.set(B.x,B.y,B.z);boy.g.rotation.y=B.h;boy.legs.forEach(l=>l.rotation.x=0);
+    if(k>=1){state='ramp';B.th=TH0+0.05;B.x=Math.cos(B.th)*(RI+RO)/2;B.z=Math.sin(B.th)*(RI+RO)/2;toast('いちばん うえに ついた！ ここから スロープを ぐるぐる おりていくよ',2.8);setArea('にほんの もり')}}
   if(state==='dive')diveUpdate(dt,t);
   // ui
   if(state==='ramp'&&!infoOpen){near=nearest();nearTank=null;if(!near){// look into the big tank: whale shark / manta when close to the glass
@@ -306,10 +340,11 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-las
     $('act2').hidden=false;$('act2').textContent='もぐる！'}
   else if(state==='dive'){$('act').hidden=true;$('act2').hidden=false}
   else{$('act').hidden=true;$('act2').hidden=true}
+  {const left=EX.filter(e=>!seen.has(e.name)).length;const h=state==='out'?(B.z<TZ0?'まっすぐ すすむと エスカレーターだよ':'あかい いりぐちへ すすもう（スワイプで あるく）'):state==='esc'?'エスカレーターで いちばん うえへ…':state==='dive'?'スワイプで およぐよ・「もどる」で もどる':('スロープを おりて すいそうを みよう（のこり '+left+'）');if($('hint').textContent!==h){$('hint').textContent=h;$('hint').hidden=false}}
   // camera
   if(state==='out'){if(B.v>0){let d=(B.h+Math.PI)-camYaw;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;camYaw+=d*Math.min(1,dt*1.5)}const inLobby=B.z<TZ0+2&&B.z>TZ1-2;const dist=inLobby?5:8;
     camera.position.lerp(new THREE.Vector3(B.x+Math.sin(camYaw)*dist,B.y+(inLobby?2.6:4.2),B.z+Math.cos(camYaw)*dist),Math.min(1,dt*5));camera.lookAt(B.x,B.y+1.5,B.z)}
-  else if(state==='esc'){camera.position.lerp(new THREE.Vector3(B.x,B.y+3,B.z+5.5),Math.min(1,dt*4));camera.lookAt(B.x,B.y+2.2,B.z-6)}
+  else if(state==='esc'){const d=ESC_B.clone().sub(ESC_A).normalize();const up=new THREE.Vector3(0,1,0).addScaledVector(d,-d.y).normalize();const cp=new THREE.Vector3(B.x,B.y,B.z).addScaledVector(d,-3.6).addScaledVector(up,2.0);camera.position.lerp(cp,Math.min(1,dt*6));const la=new THREE.Vector3(B.x,B.y,B.z).addScaledVector(d,5).addScaledVector(up,1.4);camera.up.copy(up);camera.lookAt(la);camera.up.set(0,1,0)}
   else if(state==='ramp'&&lookAt&&lookAt.ex){const e=lookAt.ex;const r=RI+1.2;const cp=new THREE.Vector3(Math.cos(e.th)*r,e.y+2.3,Math.sin(e.th)*r);camera.position.lerp(cp,Math.min(1,dt*3));camera.lookAt(Math.cos(e.th)*(RO+3),e.y+0.7,Math.sin(e.th)*(RO+3))}
   else if(state==='ramp'&&lookAt&&lookAt.big){const bp=lookAt.big.g.position;const dir=new THREE.Vector3(bp.x-B.x,0,bp.z-B.z).normalize();const cp=new THREE.Vector3(B.x-dir.x*1.5,B.y+2,B.z-dir.z*1.5);camera.position.lerp(cp,Math.min(1,dt*3));camera.lookAt(bp)}
   else if(state==='ramp'){// stay inside the corridor: behind the boy along the spiral, looking ahead (down the ramp)
@@ -318,7 +353,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-las
   boy.g.visible=!(state==='ramp'&&lookAt&&lookAt.ex);INTERIOR.visible=state!=='out'||!started;
   renderer.render(scene,camera);
   frames++;fpsT+=dt;if(fpsT>3){const fps=frames/fpsT;if(fps<28&&PR>0.75){PR=Math.max(0.75,PR-0.1);renderer.setPixelRatio(PR);resize()}frames=0;fpsT=0}}
-$('startBtn').onclick=()=>{audio();$('title').hidden=true;started=true;B.x=0;B.z=78;B.h=Math.PI;camYaw=0;toast('かいゆうかんへ ようこそ！ アクアゲートから はいろう',2.6);setArea('ひろば');chime()};
+$('startBtn').onclick=()=>{audio();$('title').hidden=true;started=true;B.x=0;B.z=146;B.h=Math.PI;camYaw=0;toast('かいゆうかんへ ようこそ！ あかい いりぐちから はいろう',2.6);setArea('ひろば');chime()};
 // ---------- merge parts that never move (far fewer draw calls) ----------
 {const keep=new Set();for(const r of[boy.g,marker])r.traverse(o=>keep.add(o));const ms=[];scene.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!keep.has(o))ms.push(o)});
  ms.forEach(o=>o.updateMatrix());const snap=new Map(ms.map(o=>[o,[o.matrix.clone(),o.visible]]));const moved=new Set();
