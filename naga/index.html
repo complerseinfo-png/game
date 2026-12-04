@@ -42,6 +42,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="スパーランド">
@@ -445,36 +448,42 @@ const ANIM=[];// update functions
 const FW={};
 {const[x,z]=W(394,364);FW.x=x;FW.z=z;
   const tx=(675-394)*K,tz=(711-364)*K,tl=Math.hypot(tx,tz);FW.nx=tx/tl;FW.nz=tz/tl;// faces the park
-  FW.R=34;FW.H=38;FW.n=24;FW.ang=0;FW.w=Math.PI*2/55;
+  FW.R=41.5;FW.H=48.5;FW.n=32;FW.ang=0;FW.w=Math.PI*2/75;
   const g=grp(x,0,z);g.rotation.y=Math.atan2(FW.nx,FW.nz);FW.g=g;// local z = toward the park, wheel spins in local x-y plane
   const white=phong(0xffffff,80);
-  for(const s of[-1,1])for(const d of[-1,1])beam(new THREE.Vector3(d*13,0,s*5),new THREE.Vector3(0,FW.H,s*2.2),0.7,white,g);
-  cyl(1.4,1.4,6,white,0,FW.H,0,g,16).rotation.x=Math.PI/2;
+  // twin A-frame legs and a big hub
+  for(const s of[-1,1])for(const d of[-1,1])beam(new THREE.Vector3(d*17,0,s*6.5),new THREE.Vector3(0,FW.H,s*2.6),0.9,white,g);
+  for(const s of[-1,1]){beam(new THREE.Vector3(-11,FW.H*0.35,s*5.2),new THREE.Vector3(11,FW.H*0.35,s*5.2),0.35,white,g);beam(new THREE.Vector3(-5.5,FW.H*0.67,s*3.9),new THREE.Vector3(5.5,FW.H*0.67,s*3.9),0.3,white,g)}
+  cyl(2,2,7,white,0,FW.H,0,g,20).rotation.x=Math.PI/2;
   const wheel=grp(0,FW.H,0,g);FW.wheel=wheel;
-  const rainbow=[0xff4a4a,0xff9a2a,0xffd23b,0x6fdc6f,0x4fb3ff,0x7a5aff,0xff8ad8];
-  for(const s of[-1.4,1.4]){mesh(new THREE.TorusGeometry(FW.R,0.35,5,48),white,0,0,s,wheel);mesh(new THREE.TorusGeometry(FW.R*0.55,0.25,5,32),white,0,0,s,wheel)}
-  for(let i=0;i<FW.n;i++){const a=i/FW.n*Math.PI*2;const sp=boxm(0.22,FW.R,0.22,lam(rainbow[i%7]),Math.cos(a)*FW.R/2,Math.sin(a)*FW.R/2,0,wheel);sp.rotation.z=a-Math.PI/2}
-  // lights on the rim
-  FW.bulbs=[0,1,2].map(k=>{const bg=new THREE.Group();wheel.add(bg);const bm=basic([0xffe060,0xff8ad8,0x8fd8ff][k]);for(let i=k;i<60;i+=3){const a=i/60*Math.PI*2;ball(0.28,bm,Math.cos(a)*(FW.R+0.4),Math.sin(a)*(FW.R+0.4),1.6,bg)}return bg});
-  // gondolas (kept upright)
-  FW.gs=[];
-  for(let i=0;i<FW.n;i++){const gd=grp(0,0,0,g);const c=rainbow[i%7];const cm=lam(c);
-    boxm(2.8,0.25,2.8,cm,0,-1.5,0,gd);boxm(2.9,0.3,2.9,cm,0,1.3,0,gd);cone(2.1,0.7,cm,0,1.8,0,gd,4).rotation.y=Math.PI/4;
-    for(const[a,b]of[[1.35,1.35],[-1.35,1.35],[1.35,-1.35],[-1.35,-1.35]])boxm(0.16,2.6,0.16,cm,a,-0.1,b,gd);
-    for(const[a,b,ry]of[[0,1.4,0],[0,-1.4,0],[1.4,0,Math.PI/2],[-1.4,0,Math.PI/2]]){const lo=boxm(2.7,0.9,0.08,cm,a,-1.0,b,gd);lo.rotation.y=ry;const gl=mesh(new THREE.PlaneGeometry(2.6,1.5),new THREE.MeshLambertMaterial({color:0xdff4ff,transparent:true,opacity:0.18,side:THREE.DoubleSide,depthWrite:false}),a,0.3,b,gd);gl.rotation.y=ry}
-    for(const s of[-1,1])boxm(2.2,0.5,0.7,lam(0xfff4e0),0,-1.1,s*0.95,gd);
-    cyl(0.08,0.08,1.4,white,0,2.4,0,gd,6);
-    FW.gs.push(gd)}
+  for(const s of[-1.6,1.6]){mesh(new THREE.TorusGeometry(FW.R,0.45,6,64),white,0,0,s,wheel);mesh(new THREE.TorusGeometry(FW.R*0.6,0.3,5,48),white,0,0,s,wheel);mesh(new THREE.TorusGeometry(FW.R*0.25,0.3,5,32),white,0,0,s,wheel)}
+  // spokes: one instanced mesh with rainbow colours
+  {const n=FW.n*2;const im=new THREE.InstancedMesh(new THREE.BoxGeometry(0.24,FW.R,0.24),lam(0xffffff),n);const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),c=new THREE.Color();
+   for(let i=0;i<n;i++){const a=i/n*Math.PI*2;const sz=(i%2?1.4:-1.4);e.set(0,0,a-Math.PI/2);q.setFromEuler(e);m4.compose(new THREE.Vector3(Math.cos(a)*FW.R/2,Math.sin(a)*FW.R/2,sz),q,new THREE.Vector3(1,1,1));im.setMatrixAt(i,m4);c.setHSL(i/n,0.75,0.6);im.setColorAt(i,c)}
+   wheel.add(im)}
+  // aurora LED rim: instanced bulbs whose colours flow around the wheel
+  {const n=144;const im=new THREE.InstancedMesh(new THREE.SphereGeometry(0.34,6,4),basic(0xffffff),n);const m4=new THREE.Matrix4();for(let i=0;i<n;i++){const a=i/n*Math.PI*2;m4.makeTranslation(Math.cos(a)*(FW.R+0.6),Math.sin(a)*(FW.R+0.6),i%2?1.9:-1.9);im.setMatrixAt(i,m4)}wheel.add(im);FW.leds=im;
+   const c=new THREE.Color();FW.ledT=0;FW.paintLeds=(t)=>{for(let i=0;i<n;i++){const h=0.33+0.35*(0.5+0.5*Math.sin(i/n*Math.PI*6-t*1.6));c.setHSL(h%1,0.9,0.62);im.setColorAt(i,c)}im.instanceColor.needsUpdate=true};FW.paintLeds(0)}
+  // gondolas: instanced round pods (body + roof coloured per gondola, one shared glass)
+  FW.gs=[];for(let i=0;i<FW.n;i++)FW.gs.push(grp(0,0,0,g));
+  {const merge=(parts)=>{const pos=[],nor=[],idx=[];let vo=0;const v=new THREE.Vector3(),nm=new THREE.Matrix3();for(const[geo,m]of parts){const P=geo.attributes.position,N=geo.attributes.normal;nm.getNormalMatrix(m);for(let k=0;k<P.count;k++){v.fromBufferAttribute(P,k).applyMatrix4(m);pos.push(v.x,v.y,v.z);v.fromBufferAttribute(N,k).applyMatrix3(nm).normalize();nor.push(v.x,v.y,v.z)}const I=geo.index.array;for(let k=0;k<I.length;k++)idx.push(I[k]+vo);vo+=P.count}const g2=new THREE.BufferGeometry();g2.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g2.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g2.setIndex(idx);return g2};
+   const T=(x,y,z)=>new THREE.Matrix4().makeTranslation(x,y,z);
+   const body=merge([[new THREE.CylinderGeometry(1.55,1.35,1.0,14),T(0,-1.45,0)],[new THREE.ConeGeometry(1.75,0.9,14),T(0,1.35,0)],[new THREE.CylinderGeometry(1.6,1.6,0.25,14),T(0,0.85,0)],[new THREE.CylinderGeometry(0.09,0.09,1.6,6),T(0,2.4,0)]]);
+   const glass=new THREE.CylinderGeometry(1.5,1.5,1.9,14,1,true);glass.translate(0,-0.05,0);
+   FW.gBody=new THREE.InstancedMesh(body,lam(0xffffff),FW.n);FW.gGlass=new THREE.InstancedMesh(glass,new THREE.MeshLambertMaterial({color:0xdff4ff,transparent:true,opacity:0.22,side:THREE.DoubleSide,depthWrite:false}),FW.n);
+   const c=new THREE.Color();for(let i=0;i<FW.n;i++){c.setHSL(i/FW.n,0.7,0.58);FW.gBody.setColorAt(i,c)}FW.gBody.userData.noFade=1;FW.gGlass.userData.noFade=1;g.add(FW.gBody);g.add(FW.gGlass)}
   // boarding platform
-  const px=x+FW.nx*5,pz=z+FW.nz*5;FW.px=px;FW.pz=pz;
-  const pl=grp(px,0,pz);pl.rotation.y=g.rotation.y;boxm(12,0.6,5,lam(0xe8d8b8),0,0.3,0,pl);for(let i=0;i<3;i++)boxm(4,0.2,1,lam(0xd8c8a8),0,0.1,3+i*0.8-0.4,pl);
-  board('おおかんらんしゃ',0,5,2.4,8,'#ff5a8a',0,pl);cyl(0.15,0.15,4,lam(0xffffff),-3.3,2,2.4,pl);cyl(0.15,0.15,4,lam(0xffffff),3.3,2,2.4,pl);
-  blockW(x+FW.nx*-0.5,z+FW.nz*-0.5,4.5);
-  for(const d of[-1,1]){const lx=Math.cos(g.rotation.y)*13*d,lz=-Math.sin(g.rotation.y)*13*d;blockW(x+lx,z+lz,1.5)}
-  RIDES.push({name:'おおかんらんしゃ',x:px+FW.nx*3,z:pz+FW.nz*3,r:6,open:true,board:()=>rideFerris()});
+  const px=x+FW.nx*6,pz=z+FW.nz*6;FW.px=px;FW.pz=pz;
+  const pl=grp(px,0,pz);pl.rotation.y=g.rotation.y;boxm(14,0.6,5,lam(0xe8d8b8),0,0.3,0,pl);for(let i=0;i<3;i++)boxm(4,0.2,1,lam(0xd8c8a8),0,0.1,3+i*0.8-0.4,pl);
+  board('オーロラホイール',0,5,2.4,9,'#7a5aff',0,pl);cyl(0.15,0.15,4,lam(0xffffff),-3.6,2,2.4,pl);cyl(0.15,0.15,4,lam(0xffffff),3.6,2,2.4,pl);
+  blockW(x+FW.nx*-0.5,z+FW.nz*-0.5,5);
+  for(const d of[-1,1]){const lx=Math.cos(g.rotation.y)*17*d,lz=-Math.sin(g.rotation.y)*17*d;blockW(x+lx,z+lz,1.8)}
+  RIDES.push({name:'オーロラホイール',x:px+FW.nx*3,z:pz+FW.nz*3,r:6,open:true,board:()=>rideFerris()});
+  const m4=new THREE.Matrix4();
   ANIM.push((dt,t)=>{FW.ang+=FW.w*dt;FW.wheel.rotation.z=FW.ang;
-    for(let i=0;i<FW.n;i++){const a=i/FW.n*Math.PI*2+FW.ang;FW.gs[i].position.set(Math.cos(a)*FW.R,FW.H+Math.sin(a)*FW.R-2.6,0)}
-    const k=Math.floor(t*4);for(let i=0;i<3;i++)FW.bulbs[i].visible=((i+k)%3)!==0});
+    for(let i=0;i<FW.n;i++){const a=i/FW.n*Math.PI*2+FW.ang;const gx=Math.cos(a)*FW.R,gy=FW.H+Math.sin(a)*FW.R-2.6;FW.gs[i].position.set(gx,gy,0);m4.makeTranslation(gx,gy,0);FW.gBody.setMatrixAt(i,m4);FW.gGlass.setMatrixAt(i,m4)}
+    FW.gBody.instanceMatrix.needsUpdate=true;FW.gGlass.instanceMatrix.needsUpdate=true;
+    FW.ledT+=dt;if(FW.ledT>0.12){FW.ledT=0;FW.paintLeds(t||0)}});
 }
 // ---------- coasters (shared) ----------
 const _cx=new THREE.Vector3(),_cy=new THREE.Vector3(),_cm=new THREE.Matrix4();
@@ -1389,7 +1398,7 @@ function cycleRide(){const b=SC.bikes[0];return{name:'そらの サイクル',se
   done(r){return r.dist>=SC.L-0.5}}}
 
 // ================= boarding pads with a picture of each ride =================
-const ICON_OF={'ロックンロール':'cup','フライング カーペット':'pendulum','ピーターラビット コースター':'coaster','ながれる プール':'raft','ぐるぐる スライダー':'splash','トンネル スライダー':'splash','アクロバット':'loop','スター フライヤー':'swing','スペース ショット':'drop','ワイルド マウス':'coaster','ルーピング スター':'loop','コーク スクリュー':'loop','シャトル ループ':'loop','おおかんらんしゃ':'ferris','しろクジラ はくげい':'whale','スチールドラゴン2000':'coaster','アクロバット':'loop','あらし':'coaster','ほしの ブランコ':'swing','ウェーブ スウィンガー':'umbrella','ジャンボ かいぞくせん':'ship','くるくる ヘリコプター':'plane','フリー フォール':'drop','ワイルド マウス':'coaster','こども きゅうりゅう':'raft','ざぶーん シュート':'splash','おおきな フリスビー':'pendulum','そらの サイクル':'cycle','かんらんしゃ':'ferris','もくもくコースター':'coaster','まっかっか ファルコン':'loop','ワイルド マウス':'coaster','ほしの ブランコ':'swing','ウェーブ スウィンガー':'umbrella','ジャンボ かいぞくせん':'ship','くるくる タコ':'octopus','メリーゴーラウンド':'carousel','コーヒーカップ':'cup','くるくる ヘリコプター':'plane','フリー フォール':'drop','ミニきしゃ':'train','ちびっこ かんらんしゃ':'ferris','こども きゅうりゅう':'raft','おばけやしき':'ghost','ゴーカート':'kart','バンパーカー':'bumper','ざぶーん シュート':'splash','おおきな フリスビー':'pendulum','そらの サイクル':'cycle'};
+const ICON_OF={'ロックンロール':'cup','フライング カーペット':'pendulum','ピーターラビット コースター':'coaster','ながれる プール':'raft','ぐるぐる スライダー':'splash','トンネル スライダー':'splash','アクロバット':'loop','スター フライヤー':'swing','スペース ショット':'drop','ワイルド マウス':'coaster','ルーピング スター':'loop','コーク スクリュー':'loop','シャトル ループ':'loop','オーロラホイール':'ferris','しろクジラ はくげい':'whale','スチールドラゴン2000':'coaster','アクロバット':'loop','あらし':'coaster','ほしの ブランコ':'swing','ウェーブ スウィンガー':'umbrella','ジャンボ かいぞくせん':'ship','くるくる ヘリコプター':'plane','フリー フォール':'drop','ワイルド マウス':'coaster','こども きゅうりゅう':'raft','ざぶーん シュート':'splash','おおきな フリスビー':'pendulum','そらの サイクル':'cycle','かんらんしゃ':'ferris','もくもくコースター':'coaster','まっかっか ファルコン':'loop','ワイルド マウス':'coaster','ほしの ブランコ':'swing','ウェーブ スウィンガー':'umbrella','ジャンボ かいぞくせん':'ship','くるくる タコ':'octopus','メリーゴーラウンド':'carousel','コーヒーカップ':'cup','くるくる ヘリコプター':'plane','フリー フォール':'drop','ミニきしゃ':'train','ちびっこ かんらんしゃ':'ferris','こども きゅうりゅう':'raft','おばけやしき':'ghost','ゴーカート':'kart','バンパーカー':'bumper','ざぶーん シュート':'splash','おおきな フリスビー':'pendulum','そらの サイクル':'cycle'};
 function drawIcon(g,type,S){const c=S/2;g.lineCap='round';g.lineJoin='round';const ink='#2a2430';g.strokeStyle=ink;g.lineWidth=S*0.03;
   const circle=(x,y,r,f)=>{g.beginPath();g.arc(x,y,r,0,7);if(f){g.fillStyle=f;g.fill()}g.stroke()};const line=(pts)=>{g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()};const fillPoly=(pts,f)=>{g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=f;g.fill();g.stroke()};
   const k=S/256;const cols=['#ff4a4a','#ff9a2a','#ffd23b','#6fdc6f','#4fb3ff','#b36ad1'];
@@ -1501,7 +1510,7 @@ function rideFerris(){
   let best=0,bd=9;for(let i=0;i<FW.n;i++){let a=(i/FW.n*Math.PI*2+FW.ang)%(Math.PI*2);let d=Math.abs(a-Math.PI*1.5);if(d<bd){bd=d;best=i}}
   ride={kind:'ferris',g:best,start:FW.ang,top:false};mode='ride';rideView='in';rideYaw=0;ridePitch=-0.15;
   $('act').hidden=true;$('ridebar').hidden=false;$('rot').hidden=true;go.target=null;marker.visible=false;$('viewBtn').textContent='そとから みる';
-  boy.g.visible=false;chime();toast('かんらんしゃに のったよ！',2);FW.wSave=FW.w;
+  boy.g.visible=false;chime();toast('オーロラホイールに のったよ！',2);FW.wSave=FW.w;
   // our gondola gets a little passenger (the boy) when seen from outside
   const gd=FW.gs[best];ride.me=riderBoy();gd.add(ride.me.g);ride.me.g.position.set(0,-1.45,0.7);ride.me.g.scale.setScalar(0.9);ride.me.g.rotation.y=0;
 }
@@ -1550,7 +1559,7 @@ function updateRide(dt,t){
   if(ride.kind==='ferris'){
     const a=((ride.g/FW.n*Math.PI*2+FW.ang)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);
     const h=Math.sin(a);// -1 bottom, 1 top
-    if(!ride.top&&h>0.97){ride.top=true;toast('てっぺん！ たか〜い！',2.4);tone(880,.3,'sine',.06);tone(1175,.4,'sine',.06,0,.2)}
+    if(!ride.top&&h>0.97){ride.top=true;toast('てっぺん 90m！ ナガシマが ぜんぶ みえる！',2.6);tone(880,.3,'sine',.06);tone(1175,.4,'sine',.06,0,.2)}
     windOn(clamp((h+0.3)*0.06,0,0.08));musicVol=0.02;
     if(look.id===null){const tp=-0.15-Math.max(0,h)*0.5;ridePitch+=(tp-ridePitch)*Math.min(1,dt*0.8)}
     const done=FW.ang-ride.start>Math.PI*2-0.02;if(done)endRide(false);
@@ -1562,7 +1571,7 @@ const mapC=$('map'),mg=mapC.getContext('2d');
 let mapBase=null;function drawMap(){const w=mapC.width,h=mapC.height;if(!mapBase){mapBase=document.createElement('canvas');mapBase.width=w;mapBase.height=h;mapBase.getContext('2d').drawImage(GT,0,0,w,h)}mg.drawImage(mapBase,0,0);const sx=w/GW,sz=h/GD;
   mg.font=`800 15px ${FONT}`;mg.textAlign='center';
   for(const r of RIDES){const x=(r.x+GW/2)*sx,y=(r.z+GD/2)*sz;mg.fillStyle=r.open?'#ff3a6a':'#ffffff';mg.strokeStyle='#2a2430';mg.lineWidth=3;mg.beginPath();mg.arc(x,y,r.open?9:6,0,7);mg.fill();mg.stroke()}
-  {const x=(FW.x+GW/2)*sx,y=(FW.z+GD/2)*sz;mg.fillStyle='#2a2430';mg.fillText('かんらんしゃ',x,y-14)}
+  {const x=(FW.x+GW/2)*sx,y=(FW.z+GD/2)*sz;mg.fillStyle='#2a2430';mg.fillText('オーロラホイール',x,y-14)}
   const bx=(B.x+GW/2)*sx,by=(B.z+GD/2)*sz;mg.save();mg.translate(bx,by);mg.rotate(-B.head+Math.PI);mg.fillStyle='#ffd23b';mg.strokeStyle='#2a2430';mg.lineWidth=3;mg.beginPath();mg.moveTo(0,-12);mg.lineTo(9,9);mg.lineTo(-9,9);mg.closePath();mg.fill();mg.stroke();mg.restore()}
 
 mapC.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(mode!=='walk'||!started)return;openBigMap();return;const rc=mapC.getBoundingClientRect();const mx=(e.clientX-rc.left)/rc.width,my=(e.clientY-rc.top)/rc.height;
@@ -1592,7 +1601,7 @@ bmc.addEventListener('pointerdown',e=>{e.preventDefault();const rc=bmc.getBoundi
 $('bmclose').addEventListener('click',()=>{BM.hidden=true});
 
 // ================= area names =================
-const AREAS=[["ジャンボ かいすいプール",1495,681,400],["メインゲート", 1028, 796, 99], ["キッズタウン", 836, 389, 182], ["おおかんらんしゃ", 402, 364, 116], ["しろクジラ", 209, 508, 198], ["にしの ひろば", 321, 1033, 116], ["アクロバット", 868, 1219, 148], ["まんなか ひろば", 675, 711, 99], ["おはなばたけ", 988, 914, 74]];
+const AREAS=[["ジャンボ かいすいプール",1495,681,400],["メインゲート", 1028, 796, 99], ["キッズタウン", 836, 389, 182], ["オーロラホイール", 402, 364, 116], ["しろクジラ", 209, 508, 198], ["にしの ひろば", 321, 1033, 116], ["アクロバット", 868, 1219, 148], ["まんなか ひろば", 675, 711, 99], ["おはなばたけ", 988, 914, 74]];
 function areaName(){const ix=B.x/K+940,iy=B.z/K+700;let best='ながなが スパーランド',bd=1e9;for(const[n,x,y,r]of AREAS){const d=Math.hypot(ix-x,iy-y);if(d<r&&d<bd){bd=d;best=n}}return best}
 
 // ================= movement & collision =================
@@ -1667,6 +1676,18 @@ function restoreFade(keep,keepI){for(const[ob,orig]of faded)if(!keep.has(ob)){ob
   for(const[key,v]of hiddenInst)if(!keepI.has(key)){v.ob.setMatrixAt(v.id,v.m);v.ob.instanceMatrix.needsUpdate=true;hiddenInst.delete(key)}}
 
 // ================= merge everything that never moves (far fewer draw calls) =================
+const _VCM=new Map();function vcMat(m){const k=(m.isMeshBasicMaterial?'B':m.isMeshPhongMaterial?'P':'L')+(m.flatShading?'f':'')+m.side;if(!_VCM.has(k)){const o={vertexColors:true,side:m.side,flatShading:!!m.flatShading};_VCM.set(k,m.isMeshBasicMaterial?new THREE.MeshBasicMaterial(o):m.isMeshPhongMaterial?new THREE.MeshPhongMaterial(Object.assign(o,{shininess:60})):new THREE.MeshLambertMaterial(o))}return _VCM.get(k)}
+function mergeStatic(root){const parents=new Set();root.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.parent)parents.add(o.parent)});const nm=new THREE.Matrix3(),v=new THREE.Vector3();
+  for(const par of parents){const by=new Map();for(const o of par.children){if(!o.isMesh||o.isInstancedMesh||o.children.length)continue;const m=o.material;if(Array.isArray(m)||m.map||m.transparent||m.vertexColors||!o.geometry.attributes.normal||!(m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshBasicMaterial))continue;
+      const key=(m.isMeshBasicMaterial?'B':m.isMeshPhongMaterial?'P':'L')+(m.flatShading?'f':'')+m.side;if(!by.has(key))by.set(key,{m,list:[]});by.get(key).list.push(o)}
+    for(const{m,list}of by.values()){if(list.length<2)continue;let nv=0,ni=0;for(const o of list){const g=o.geometry;nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count}
+      const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),col=new Float32Array(nv*3),idx=nv>65000?new Uint32Array(ni):new Uint16Array(ni);let vo=0,io=0;
+      for(const o of list){const g=o.geometry,P=g.attributes.position,N=g.attributes.normal;o.updateMatrix();nm.getNormalMatrix(o.matrix);const cc=o.material.color;
+        for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(o.matrix);pos[(vo+i)*3]=v.x;pos[(vo+i)*3+1]=v.y;pos[(vo+i)*3+2]=v.z;v.fromBufferAttribute(N,i).applyMatrix3(nm).normalize();nor[(vo+i)*3]=v.x;nor[(vo+i)*3+1]=v.y;nor[(vo+i)*3+2]=v.z;col[(vo+i)*3]=cc.r;col[(vo+i)*3+1]=cc.g;col[(vo+i)*3+2]=cc.b}
+        if(g.index){const I=g.index.array;for(let i=0;i<I.length;i++)idx[io+i]=I[i]+vo;io+=I.length}else{for(let i=0;i<P.count;i++)idx[io+i]=vo+i;io+=P.count}vo+=P.count;par.remove(o)}
+      const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setIndex(new THREE.BufferAttribute(idx,1));geo.computeBoundingSphere();
+      par.add(new THREE.Mesh(geo,vcMat(m)))}}}
+window.mergeStatic=mergeStatic;
 function staticMerge(){
   // find out where each animation works, so far-away rides can rest until you come close
   {const ms=[];scene.traverse(o=>{if(o.isMesh)ms.push(o)});
@@ -1680,33 +1701,34 @@ function staticMerge(){
   const keep=new Set();for(const r of[boy.g,HH.I,marker,GK.me,HH.cart,outTrain])if(r)r.traverse(o=>keep.add(o));
   const groups=new Map();const CELL=45;
   scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||dyn.has(o)||keep.has(o)||o.userData.noFade)return;const m=o.material;
-    if(Array.isArray(m)||m.map||m.transparent||!(m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshBasicMaterial))return;
+    if(Array.isArray(m)||m.map||m.transparent||m.vertexColors||!(m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshBasicMaterial))return;
     if(!o.geometry.attributes.normal)return;
-    const p=_v.setFromMatrixPosition(o.matrixWorld);const key=m.type+m.color.getHexString()+(m.flatShading?'f':'')+m.side+(m.shininess||0)+':'+Math.floor(p.x/CELL)+','+Math.floor(p.z/CELL);
+    {const gg=o.geometry;if(!gg.boundingSphere)gg.computeBoundingSphere();const sc=_v.setFromMatrixScale(o.matrixWorld);if(gg.boundingSphere.radius*Math.max(sc.x,sc.y,sc.z)>9)return}
+    const p=_v.setFromMatrixPosition(o.matrixWorld);const key=(m.isMeshBasicMaterial?'B':m.isMeshPhongMaterial?'P':'L')+(m.flatShading?'f':'')+m.side+':'+Math.floor(p.x/CELL)+','+Math.floor(p.z/CELL);
     if(!groups.has(key))groups.set(key,{m,list:[]});groups.get(key).list.push(o)});
   let merged=0,removed=0;const nm=new THREE.Matrix3();
   for(const{m,list}of groups.values()){if(list.length<2)continue;let nv=0,ni=0;for(const o of list){const g=o.geometry;nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count}
-    const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),idx=nv>65000?new Uint32Array(ni):new Uint16Array(ni);let vo=0,io=0;
-    for(const o of list){const g=o.geometry,P=g.attributes.position,Nn=g.attributes.normal;nm.getNormalMatrix(o.matrixWorld);
-      for(let i=0;i<P.count;i++){_v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);pos[(vo+i)*3]=_v.x;pos[(vo+i)*3+1]=_v.y;pos[(vo+i)*3+2]=_v.z;_v.fromBufferAttribute(Nn,i).applyMatrix3(nm).normalize();nor[(vo+i)*3]=_v.x;nor[(vo+i)*3+1]=_v.y;nor[(vo+i)*3+2]=_v.z}
+    const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),col=new Float32Array(nv*3),idx=nv>65000?new Uint32Array(ni):new Uint16Array(ni);let vo=0,io=0;
+    for(const o of list){const g=o.geometry,P=g.attributes.position,Nn=g.attributes.normal;nm.getNormalMatrix(o.matrixWorld);const cc=o.material.color;
+      for(let i=0;i<P.count;i++){col[(vo+i)*3]=cc.r;col[(vo+i)*3+1]=cc.g;col[(vo+i)*3+2]=cc.b;_v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);pos[(vo+i)*3]=_v.x;pos[(vo+i)*3+1]=_v.y;pos[(vo+i)*3+2]=_v.z;_v.fromBufferAttribute(Nn,i).applyMatrix3(nm).normalize();nor[(vo+i)*3]=_v.x;nor[(vo+i)*3+1]=_v.y;nor[(vo+i)*3+2]=_v.z}
       if(g.index){const I=g.index.array;for(let i=0;i<I.length;i++)idx[io+i]=I[i]+vo;io+=I.length}else{for(let i=0;i<P.count;i++)idx[io+i]=vo+i;io+=P.count}
       vo+=P.count;o.parent.remove(o);removed++}
-    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));geo.setIndex(new THREE.BufferAttribute(idx,1));geo.computeBoundingSphere();
-    {const mm=new THREE.Mesh(geo,m);mm.matrixAutoUpdate=false;mm.updateMatrix();scene.add(mm)}merged++}
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setIndex(new THREE.BufferAttribute(idx,1));geo.computeBoundingSphere();
+    {const mm=new THREE.Mesh(geo,vcMat(m));mm.matrixAutoUpdate=false;mm.updateMatrix();scene.add(mm)}merged++}
   // moving groups: merge the parts that never move inside their group
   const parents=new Set();scene.traverse(o=>{if(o.isMesh&&o.parent&&o.parent!==scene&&!moves.has(o)&&!keep.has(o))parents.add(o.parent)});
   let gm=0,gr=0;
   for(const par of parents){const by=new Map();for(const o of par.children){if(!o.isMesh||o.isInstancedMesh||moves.has(o)||keep.has(o)||o.children.length)continue;const m=o.material;
       if(Array.isArray(m)||m.map||!o.geometry.attributes.normal||!(m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshBasicMaterial))continue;
-      const key=m.type+m.color.getHexString()+(m.flatShading?'f':'')+m.side+(m.transparent?'t'+m.opacity:'')+(m.shininess||0);if(!by.has(key))by.set(key,{m,list:[]});by.get(key).list.push(o)}
+      if(m.vertexColors)continue;const key=m.transparent?('T'+m.type+m.color.getHexString()+m.side+m.opacity):((m.isMeshBasicMaterial?'B':m.isMeshPhongMaterial?'P':'L')+(m.flatShading?'f':'')+m.side);if(!by.has(key))by.set(key,{m,list:[]});by.get(key).list.push(o)}
     for(const{m,list}of by.values()){if(list.length<2)continue;let nv=0,ni=0;for(const o of list){const g=o.geometry;nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count}
-      const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),idx=nv>65000?new Uint32Array(ni):new Uint16Array(ni);let vo=0,io=0;
-      for(const o of list){const g=o.geometry,P=g.attributes.position,Nn=g.attributes.normal;o.updateMatrix();nm.getNormalMatrix(o.matrix);
-        for(let i=0;i<P.count;i++){_v.fromBufferAttribute(P,i).applyMatrix4(o.matrix);pos[(vo+i)*3]=_v.x;pos[(vo+i)*3+1]=_v.y;pos[(vo+i)*3+2]=_v.z;_v.fromBufferAttribute(Nn,i).applyMatrix3(nm).normalize();nor[(vo+i)*3]=_v.x;nor[(vo+i)*3+1]=_v.y;nor[(vo+i)*3+2]=_v.z}
+      const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),col=new Float32Array(nv*3),idx=nv>65000?new Uint32Array(ni):new Uint16Array(ni);let vo=0,io=0;
+      for(const o of list){const g=o.geometry,P=g.attributes.position,Nn=g.attributes.normal;o.updateMatrix();nm.getNormalMatrix(o.matrix);const cc=o.material.color;
+        for(let i=0;i<P.count;i++){col[(vo+i)*3]=cc.r;col[(vo+i)*3+1]=cc.g;col[(vo+i)*3+2]=cc.b;_v.fromBufferAttribute(P,i).applyMatrix4(o.matrix);pos[(vo+i)*3]=_v.x;pos[(vo+i)*3+1]=_v.y;pos[(vo+i)*3+2]=_v.z;_v.fromBufferAttribute(Nn,i).applyMatrix3(nm).normalize();nor[(vo+i)*3]=_v.x;nor[(vo+i)*3+1]=_v.y;nor[(vo+i)*3+2]=_v.z}
         if(g.index){const I=g.index.array;for(let i=0;i<I.length;i++)idx[io+i]=I[i]+vo;io+=I.length}else{for(let i=0;i<P.count;i++)idx[io+i]=vo+i;io+=P.count}
         vo+=P.count;par.remove(o);gr++}
-      const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));geo.setIndex(new THREE.BufferAttribute(idx,1));geo.computeBoundingSphere();
-      const mm=new THREE.Mesh(geo,m);mm.matrixAutoUpdate=false;mm.updateMatrix();par.add(mm);gm++}}
+      const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));if(!m.transparent)geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setIndex(new THREE.BufferAttribute(idx,1));geo.computeBoundingSphere();
+      const mm=new THREE.Mesh(geo,m.transparent?m:vcMat(m));mm.matrixAutoUpdate=false;mm.updateMatrix();par.add(mm);gm++}}
   return[merged,removed,dyn.size,gm,gr]}
 
 // ================= loop =================
@@ -1741,7 +1763,7 @@ $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'おと OFF':'�
   // ---------- ようこそ ----------
   window.welcomeShow=()=>{const hx=-Math.sin(B.head),hz=-Math.cos(B.head);const fx=B.x-hx*-1,fz=B.z;const cx=B.x+Math.sin(B.head)*7,cz=B.z+Math.cos(B.head)*7;
     const kinds=['rabbit','bear','panda','penguin','lion','elephant','giraffe'];const cast=[];
-    kinds.forEach((k,i)=>{const P=mk(k,k==='giraffe'||k==='elephant'?1.5:1.7);scene.add(P.g);const a=B.head+(i-3)*0.42;const x=B.x+Math.sin(a)*5.5,z=B.z+Math.cos(a)*5.5;P.g.position.set(x,0,z);P.g.rotation.y=Math.atan2(B.x-x,B.z-z);cast.push({P,x,z,a,ph:i*0.7})});
+    kinds.forEach((k,i)=>{const P=mk(k,k==='giraffe'||k==='elephant'?1.5:1.7);scene.add(P.g);mergeStatic(P.g);const a=B.head+(i-3)*0.42;const x=B.x+Math.sin(a)*5.5,z=B.z+Math.cos(a)*5.5;P.g.position.set(x,0,z);P.g.rotation.y=Math.atan2(B.x-x,B.z-z);cast.push({P,x,z,a,ph:i*0.7})});
     const ban=new THREE.Sprite(new THREE.SpriteMaterial({map:signTex('ようこそ スパーランド！','#ff5a8a'),fog:false}));ban.scale.set(12,3,1);ban.position.set(cx,5.2,cz);scene.add(ban);
     const balloons=[];for(let i=0;i<22;i++){const g=grp(cx+rand(-6,6),rand(1.5,3),cz+rand(-6,6));ball(0.55,phong(pick(CC),80),0,0.6,0,g,1,1.2,1);cyl(0.015,0.015,1.4,lam(0xffffff),0,-0.5,0,g,3);balloons.push({g,v:rand(1.5,3),w:rand(0,6)})}
     fanfare();setTimeout(()=>{if(started)confetti(cx,9,cz,140,7)},400);toast('ようこそ！ ながなが スパーランドへ！',3);
@@ -1758,7 +1780,7 @@ $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'おと OFF':'�
   const RT=PATHS[0].p.map(([x,y])=>W(x,y));const CL=[0];for(let i=1;i<RT.length;i++)CL.push(CL[i-1]+Math.hypot(RT[i][0]-RT[i-1][0],RT[i][1]-RT[i-1][1]));const RL=CL[CL.length-1];
   const at=s=>{s=Math.max(0,Math.min(RL-0.01,s));let i=1;while(CL[i]<s)i++;const f=(s-CL[i-1])/(CL[i]-CL[i-1]);const[a,b]=RT[i-1],[c,d]=RT[i];return[a+(c-a)*f,b+(d-b)*f,Math.atan2(c-a,d-b)]};
   let PU=null,par={on:false,s:0,next:45,beat:0};const GAP=9;
-  const build=()=>{PU=[];const HS=[[2.1,3],[2.4,2.6],[2.6,4.4],[2.6,1.6],[2.6,4],[2.6,1.6],[2.4,4.9],[2.8,1.8],[2.6,1.6]];const unit=(fn)=>{const g=grp();g.visible=false;const u={g,acts:[]};fn(g,u);[u.hw,u.hl]=HS[PU.length]||[2.5,2.5];PU.push(u)};
+  const build=()=>{PU=[];const HS=[[2.1,3],[2.4,2.6],[2.6,4.4],[2.6,1.6],[2.6,4],[2.6,1.6],[2.4,4.9],[2.8,1.8],[2.6,1.6]];const unit=(fn)=>{const g=grp();g.visible=false;const u={g,acts:[]};fn(g,u);mergeStatic(g);[u.hw,u.hl]=HS[PU.length]||[2.5,2.5];PU.push(u)};
     const plat=(g,c,w=4.4,l=7)=>{boxm(w,0.9,l,lam(c),0,0.75,0,g);boxm(w+0.2,0.25,l+0.2,lam(0xffd23b),0,1.25,0,g);for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const wh=cyl(0.45,0.45,0.3,lam(0x2a2a32),a*(w/2-0.2),0.45,b*(l/2-1),g,10);wh.rotation.z=Math.PI/2}};
     const ride=(g,u,k,x,y,z,s=1.2,dance='wave')=>{const P=mk(k,s);g.add(P.g);P.g.position.set(x,y,z);u.acts.push({P,y,dance,ph:Math.random()*6})};
     // 0: lead car with the parade sign
