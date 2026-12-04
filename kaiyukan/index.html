@@ -79,6 +79,18 @@ const FONT="'M PLUS Rounded 1c',sans-serif";
 function sign(text,bg,w=8){const t=ctex(512,128,(g,W,H)=>{g.fillStyle=bg;g.beginPath();g.roundRect?g.roundRect(4,4,W-8,H-8,40):g.rect(4,4,W-8,H-8);g.fill();g.fillStyle='#fff';g.font=`800 ${text.length>8?50:64}px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText(text,W/2,H/2+4)});const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,fog:false}));s.scale.set(w,w/4,1);(PARENT||scene).add(s);return s}
 const ANIM=[];
 
+// ---------- glass: faint reflections, light streaks and brighter edges at grazing angles ----------
+const ENV=(()=>{const face=(top,bot,lights)=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');const gr=g.createLinearGradient(0,0,0,128);gr.addColorStop(0,top);gr.addColorStop(1,bot);g.fillStyle=gr;g.fillRect(0,0,128,128);
+   if(lights){g.fillStyle='rgba(255,255,255,0.9)';for(let i=0;i<5;i++)g.fillRect(10+i*24,18+(i%2)*8,12,5);g.fillStyle='rgba(255,255,255,0.35)';g.fillRect(0,70,128,6)}return c};
+  const side=face('#cfeeff','#2a5a8a',true);const t=new THREE.CubeTexture([side,side,face('#ffffff','#e8f6ff',false),face('#1a2a40','#0a1424',false),side,side]);t.needsUpdate=true;return t})();
+const streakCanvas=(()=>{const c=document.createElement('canvas');c.width=256;c.height=256;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,256,256);
+  g.save();g.translate(128,128);g.rotate(-0.6);for(const[x,w,a]of[[-70,26,0.35],[-36,8,0.25],[30,40,0.18],[78,10,0.3]]){const gr=g.createLinearGradient(x-w,0,x+w,0);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(0.5,`rgba(255,255,255,${a})`);gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(x-w,-200,w*2,400)}g.restore();
+  for(let i=0;i<14;i++){g.fillStyle='rgba(255,255,255,0.06)';g.beginPath();g.ellipse(Math.random()*256,Math.random()*256,10+Math.random()*16,5+Math.random()*8,Math.random()*3,0,7);g.fill()}return c})();
+function glassMat(tint=0x8fd4ff,base=0.14,rx=1,ry=1,glare=0xb0b0b0){const tx=new THREE.CanvasTexture(streakCanvas);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(rx,ry);
+  const m=new THREE.MeshPhongMaterial({color:tint,transparent:true,opacity:base,side:THREE.DoubleSide,depthWrite:false,shininess:160,specular:0xffffff,envMap:ENV,combine:THREE.MixOperation,reflectivity:0.18,emissive:glare,emissiveMap:tx});
+  m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <dithering_fragment>',`float fres=pow(1.0-abs(dot(normalize(-vViewPosition),normal)),3.0);gl_FragColor.a=clamp(gl_FragColor.a+fres*0.45+length(totalEmissiveRadiance)*0.45,0.0,0.85);gl_FragColor.rgb+=vec3(fres*0.2);
+#include <dithering_fragment>`)};return m}
+
 // ---------- fish shapes: spindle body + tail + fins + eyes (vertex coloured, so instances can be tinted) ----------
 function mergeGeos(list){const pos=[],nor=[],col=[];for(const[g0,c]of list){const g=g0.index?g0.toNonIndexed():g0;g.computeVertexNormals();const P=g.attributes.position,N=g.attributes.normal;for(let i=0;i<P.count;i++){pos.push(P.getX(i),P.getY(i),P.getZ(i));nor.push(N.getX(i),N.getY(i),N.getZ(i));col.push(c,c,c)}}
   const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));o.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));o.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return o}
@@ -121,7 +133,7 @@ const TZ0=104,TZ1=74;
  const door=boxm(6,5,0.4,basic(0x0a2a5a),0,2.5,(TZ0-TZ1)/2+0.05,lob);door.visible=false;
  boxm(16.4,0.6,TZ0-TZ1+0.4,lam(0x1f5ae0),0,8.3,0,lob);
  // glass arch over the walkway with water + fish outside it
- const arch=mesh(new THREE.CylinderGeometry(3.6,3.6,TZ0-TZ1-6,20,1,true,-Math.PI/2,Math.PI),new THREE.MeshPhongMaterial({color:0x7fd0ff,transparent:true,opacity:0.25,side:THREE.DoubleSide,shininess:100,depthWrite:false}),0,0.2,0,lob);arch.rotation.x=Math.PI/2;arch.rotation.y=Math.PI/2;
+ const arch=mesh(new THREE.CylinderGeometry(3.6,3.6,TZ0-TZ1-6,20,1,true,-Math.PI/2,Math.PI),glassMat(0x8fd4ff,0.1,3,6),0,0.2,0,lob);arch.rotation.x=Math.PI/2;arch.rotation.y=Math.PI/2;
  const water=mesh(new THREE.BoxGeometry(15.6,7.6,TZ0-TZ1-6),new THREE.MeshLambertMaterial({color:0x1f7fd8,transparent:true,opacity:0.35,side:THREE.BackSide,depthWrite:false}),0,3.9,0,lob);
  const fishIM=new THREE.InstancedMesh(fishGeo(0.8,0.42,0.16),FISHM,70);fishIM.rotation.z=0;lob.add(fishIM);const col=new THREE.Color();const fs=[];for(let i=0;i<70;i++){fs.push({a:rand(0.3,2.8),r:rand(4.4,6.5),z:rand(-12,12),s:rand(0.6,1.4)});fishIM.setColorAt(i,col.setHex(pick([0xffd23b,0xff8a2a,0x7fe0ff,0xffffff,0xff5a8a])))}
  const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();ANIM.push((dt,t)=>{fs.forEach((f,i)=>{f.z+=dt*f.s*2;if(f.z>12)f.z=-12;const y=Math.sin(f.a)*f.r*0.9+0.6+Math.sin(t*2+i)*0.2,x=Math.cos(f.a)*f.r;e.set(0,-Math.PI/2,Math.sin(t*3+i)*0.1);q.setFromEuler(e);m4.compose(new THREE.Vector3(x,y,f.z),q,new THREE.Vector3(1,1,1));fishIM.setMatrixAt(i,m4)});fishIM.instanceMatrix.needsUpdate=true});
@@ -134,7 +146,7 @@ const TZ0=104,TZ1=74;
 const ESC_A=new THREE.Vector3(0,0.2,TZ1),ESC_B=new THREE.Vector3(0,YTOP,RO+6.4);
 {const d=ESC_B.clone().sub(ESC_A);const L=d.length();const ang=Math.atan2(d.y,-d.z);const c=grp((ESC_A.x+ESC_B.x)/2,(ESC_A.y+ESC_B.y)/2,(ESC_A.z+ESC_B.z)/2);c.rotation.x=ang;
  // outside: blue glass tube with white ribs; inside: light walls
- boxm(6,5,L+2,new THREE.MeshPhongMaterial({color:0x5ab8f0,transparent:true,opacity:0.55,shininess:100}),0,2.1,0,c);
+ boxm(6,5,L+2,glassMat(0x5ab8f0,0.35,1,6),0,2.1,0,c);
  boxm(5.6,4.6,L+1.6,new THREE.MeshLambertMaterial({color:0xeef6ff,side:THREE.BackSide}),0,2.1,0,c);
  for(let k=-L/2;k<=L/2;k+=4){for(const sx of[-1,1])boxm(0.3,5.2,0.3,lam(0xffffff),sx*3.05,2.1,k,c);boxm(6.2,0.3,0.3,lam(0xffffff),0,4.65,k,c)}
  boxm(2.4,0.3,L,lam(0x9aa0aa),0,-0.2,0,c);for(let k=-L/2;k<L/2;k+=0.5)boxm(2.3,0.04,0.06,lam(0x5a5a62),0,-0.04,k,c);
@@ -152,8 +164,11 @@ const INTERIOR=new THREE.Group();scene.add(INTERIOR);PARENT=INTERIOR;
  for(let i=0;i<14;i++){const a=rand(0,6.28),r=rand(3,RT-2);ball(rand(0.8,2),lam(0x6a7a8a),Math.cos(a)*r,-1.8,Math.sin(a)*r,null,1,0.6,1)}
  const surf=mesh(new THREE.CircleGeometry(RT,40),new THREE.MeshPhongMaterial({color:0x8fd8ff,transparent:true,opacity:0.6,side:THREE.DoubleSide,shininess:100}),0,YTOP-2,0);surf.rotation.x=-Math.PI/2;
  for(let i=0;i<6;i++){const sh=mesh(new THREE.CylinderGeometry(0.8,2.4,YTOP,8,1,true),new THREE.MeshBasicMaterial({color:0xcff4ff,transparent:true,opacity:0.07,depthWrite:false,side:THREE.DoubleSide}),rand(-6,6),YTOP/2-2,rand(-6,6));sh.rotation.z=rand(-0.2,0.2)}}
-const glassM=new THREE.MeshPhongMaterial({color:0x5ab8f0,transparent:true,opacity:0.28,side:THREE.DoubleSide,shininess:120,depthWrite:false});
-const tankGlass=mesh(new THREE.CylinderGeometry(RT+0.15,RT+0.15,YTOP+0.5,48,1,true),glassM,0,(YTOP+0.5)/2-1.8,0);
+const glassM=glassMat(0x8fd4ff,0.12,1,1);
+const tankGlass=mesh(new THREE.CylinderGeometry(RT+0.15,RT+0.15,YTOP+0.5,48,1,true),glassMat(0x8fd4ff,0.06,8,3),0,(YTOP+0.5)/2-1.8,0);
+// metal seams between the big acrylic panels, and rims top and bottom
+{const sm=phong(0xc8d4e0,90);for(let i=0;i<24;i++){const a=i/24*Math.PI*2;const b=boxm(0.16,YTOP+0.5,0.2,sm,Math.cos(a)*(RT+0.28),(YTOP+0.5)/2-1.8,Math.sin(a)*(RT+0.28));b.rotation.y=-a}
+ for(const y of[-1.6,YTOP-1.4]){const r=mesh(new THREE.TorusGeometry(RT+0.3,0.18,6,48),sm,0,y,0);r.rotation.x=Math.PI/2}}
 // spiral ramp floor + rails + outer wall (as a ribbon)
 {const N=Math.ceil(TURNS*96);const pos=[],nor=[],idx=[],wpos=[],widx=[];
  for(let i=0;i<=N;i++){const th=TH0+(TH1-TH0)*i/N,y=yAt(th);const c=Math.cos(th),s=Math.sin(th);
@@ -170,13 +185,13 @@ const tankGlass=mesh(new THREE.CylinderGeometry(RT+0.15,RT+0.15,YTOP+0.5,48,1,tr
 // ---------- exhibits along the outer wall ----------
 const EX=[];
 function exhibit(th,name,area,fact,build,opt={}){const y=yAt(th);const c=Math.cos(th),s=Math.sin(th);
-  const g=grp(c*(RO+3),y,s*(RO+3));g.rotation.y=-th+Math.PI/2;// local +z points back toward the ramp (inward)
+  const g=grp(c*(RO+3),y,s*(RO+3));g.rotation.y=-th-Math.PI/2;// local +z points back toward the ramp (inward)
   const W=opt.w||5.6,H=opt.h||3.6,D=opt.d||5;const wc=opt.water===false?null:(opt.wc||0x2f8ee0);
   // tank box (inside faces), sandy floor, light, glass + water tint
   boxm(W,H+1.2,D,new THREE.MeshLambertMaterial({color:opt.back||0x1d5fa8,side:THREE.BackSide}),0,H/2+0.3,0,g);
   boxm(W,0.3,D,lam(opt.floor||0xe8d8a8),0,0.35,0,g);
   if(wc){const w=boxm(W-0.05,(opt.wh||H)-0.05,D-0.05,new THREE.MeshLambertMaterial({color:wc,transparent:true,opacity:0.22,depthWrite:false}),0,(opt.wh||H)/2+0.5,0,g)}
-  mesh(new THREE.PlaneGeometry(W,H),glassM,0,H/2+0.5,D/2+0.02,g);
+  mesh(new THREE.PlaneGeometry(W,H),glassMat(0x9fdcff,0.09,0.8,0.6,0xffffff),0,H/2+0.5,D/2+0.02,g);{const em=new THREE.MeshPhongMaterial({color:0xbfeaff,emissive:0x2a6a8a,shininess:120});for(const sx of[-1,1])boxm(0.06,H,0.08,em,sx*(W/2-0.03),H/2+0.5,D/2+0.03,g);for(const sy of[0,1])boxm(W,0.06,0.08,em,0,0.5+sy*H,D/2+0.03,g)}
   for(const sx of[-1,1])boxm(0.3,H+0.6,0.4,lam(0x0e1a34),sx*(W/2+0.1),H/2+0.4,D/2,g);boxm(W+0.6,0.4,0.4,lam(0x0e1a34),0,H+0.7,D/2,g);
   const lbl=sign(name,'#1f5ae0',3.6);lbl.position.set(c*(RO-0.2),y+4.9,s*(RO-0.2));lbl.material.fog=true;
   const inner=grp(0,0.5,0,g);const upd=build(inner,W,H,D);if(upd)ANIM.push((dt,t)=>{if(Math.abs(B.y-y)<9||state==='out')upd(dt,t)});
