@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="だいかんらんしゃ">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>だいかんらんしゃ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<style>
+:root{--ink:#1a2440;--font:'M PLUS Rounded 1c',system-ui,sans-serif}
+[hidden]{display:none!important}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;font-family:var(--font);color:var(--ink);touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.pill{border:3px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);font:800 15px var(--font);padding:6px 12px;box-shadow:0 3px 0 var(--ink)}
+.pill.on{background:#ffd23b}
+#top{position:fixed;top:max(8px,env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:6px;align-items:center;z-index:5;flex-wrap:wrap}
+#top .sp{flex:1}
+#hud{position:fixed;left:10px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:8px;z-index:5;pointer-events:none}
+.meter{background:rgba(20,30,60,.65);color:#fff;border-radius:14px;padding:4px 12px 6px;text-align:center;min-width:86px}
+.meter b{display:block;font-size:26px;line-height:1.1}.meter span{font-size:12px;opacity:.85}
+#rb{position:fixed;right:10px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:8px;z-index:5}
+#toast{position:fixed;left:50%;top:15%;transform:translateX(-50%);font:800 clamp(18px,4vw,28px) var(--font);background:rgba(255,255,255,.95);border:4px solid var(--ink);border-radius:20px;padding:6px 18px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:7;white-space:nowrap}
+#scope{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(circle at 50% 50%,transparent 0 34vmin,rgba(0,0,0,.92) 35vmin);display:none}
+#scope.on{display:block}
+.ov{position:fixed;inset:0;display:grid;place-items:center;background:rgba(20,40,80,.55);z-index:20;padding:14px}
+.card{background:#fffaf0;border:5px solid var(--ink);border-radius:28px;box-shadow:0 8px 0 var(--ink);padding:18px 22px;max-width:640px;width:100%;text-align:center}
+.card h1{margin:0;font-size:clamp(32px,8vw,54px);color:#e8402a;text-shadow:0 3px 0 #ffd0c0}
+.choice{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.big{font:800 22px var(--font);padding:10px 22px;border-radius:22px;border:4px solid var(--ink);background:#ffd23b;box-shadow:0 6px 0 var(--ink);min-width:200px}
+.big small{display:block;font-size:14px;font-weight:500}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#8fd0ff;font:800 26px var(--font);z-index:30}
+#end .card p{font-size:18px}
+</style></head><body>
+<canvas id="c"></canvas><div id="scope"></div>
+<div id="top"><button class="pill" id="mute">おと ON</button><button class="pill" id="full">ぜんがめん</button><div class="sp"></div>
+ <button class="pill" id="tDay">ひる</button><button class="pill" id="tEve">ゆうがた</button><button class="pill" id="tNight">よる</button></div>
+<div id="hud"><div class="meter"><b id="hgt">0</b><span>たかさ m</span></div><div class="meter"><b id="lap">0%</b><span>いっしゅう</span></div></div>
+<div id="rb"><button class="pill" id="zoom">そうがんきょう</button><button class="pill" id="view">そとから みる</button><button class="pill" id="fast">はやおくり</button></div>
+<div id="toast"></div>
+<div class="ov" id="title"><div class="card"><h1>だいかんらんしゃ</h1><p style="font-size:18px;font-weight:800">たかさ 112.5m！ おおさかの うみと まちを みわたそう</p>
+ <p>がめんを なぞると まわりを みられるよ。したも みられるよ！</p>
+ <div class="choice"><button class="big" id="goN">ふつうの ゴンドラ<small>いろつきの ゴンドラ</small></button><button class="big" id="goS" style="background:#bfeaff">シースルー ゴンドラ<small>ゆかまで ぜんぶ とうめい！</small></button></div></div></div>
+<div class="ov" id="end" hidden><div class="card"><h2 style="margin:0">いっしゅう おわり！</h2><p id="endP"></p><div class="choice"><button class="big" id="againN">ふつうで もういちど</button><button class="big" id="againS" style="background:#bfeaff">シースルーで もういちど</button></div></div></div>
+<div id="loading">よみこみちゅう…</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);const MOBILE=/Android|Silk|Mobile|Tablet|iPad|KF[A-Z]/i.test(navigator.userAgent);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
+let rs=7;const rnd=()=>{rs=(rs*16807)%2147483647;return(rs-1)/2147483646};const rr=(a,b)=>a+rnd()*(b-a);
+// ---------- audio ----------
+let ac=null,muted=false;function audio(){if(ac)return ac;try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}return ac}
+function tone(f,d,type='sine',vol=.06,slide=0,delay=0){if(muted||!audio())return;const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.linearRampToValueAtTime(f+slide,t+d);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.02)}
+function chime(){[523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',.06,0,i*.12))}
+document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend();else if(!muted)ac.resume()});
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'おと OFF':'おと ON'};
+$('full').onclick=()=>{const d=document.documentElement;try{if(!document.fullscreenElement)(d.requestFullscreen||d.webkitRequestFullscreen).call(d);else document.exitFullscreen()}catch(e){}};
+let toastT=0;function toast(t,d=2.2){$('toast').textContent=t;$('toast').style.opacity=1;toastT=d}
+// ---------- three ----------
+const canvas=$('c');const renderer=new THREE.WebGLRenderer({canvas,antialias:!MOBILE});let PR=Math.min(devicePixelRatio||1,MOBILE?1:1.5);renderer.setPixelRatio(PR);
+const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xbfe4ff,600,5200);
+const camera=new THREE.PerspectiveCamera(65,1,0.1,9000);
+function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}addEventListener('resize',resize);
+const hemi=new THREE.HemisphereLight(0xeaf6ff,0x4a6a8a,0.9);scene.add(hemi);const sun=new THREE.DirectionalLight(0xffffff,0.8);sun.position.set(-300,500,200);scene.add(sun);
+const lam=c=>new THREE.MeshLambertMaterial({color:c}),phong=(c,s=60)=>new THREE.MeshPhongMaterial({color:c,shininess:s}),basic=c=>new THREE.MeshBasicMaterial({color:c});
+function mesh(geo,mat,x=0,y=0,z=0,p){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);(p||scene).add(m);return m}
+function boxm(w,h,d,mat,x,y,z,p){return mesh(new THREE.BoxGeometry(w,h,d),mat,x,y,z,p)}
+function cyl(rt,rb,h,mat,x,y,z,p,seg=12){return mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat,x,y,z,p)}
+function grp(x=0,y=0,z=0,p){const g=new THREE.Group();g.position.set(x,y,z);(p||scene).add(g);return g}
+function ctex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);return new THREE.CanvasTexture(c)}
+const FONT="'M PLUS Rounded 1c',sans-serif";
+function label(text,bg,w,x,y,z){const t=ctex(512,128,(g,W,H)=>{g.fillStyle=bg;g.beginPath();g.roundRect?g.roundRect(4,4,W-8,H-8,40):g.rect(4,4,W-8,H-8);g.fill();g.fillStyle='#fff';let fs=58;g.font=`800 ${fs}px ${FONT}`;while(g.measureText(text).width>W-50&&fs>20){fs-=2;g.font=`800 ${fs}px ${FONT}`}g.textAlign='center';g.textBaseline='middle';g.fillText(text,W/2,H/2+4)});
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,fog:false,depthTest:false,transparent:true}));s.scale.set(w,w/4,1);s.position.set(x,y,z);s.renderOrder=10;scene.add(s);return s}
+const ANIM=[];
+// ---------- sky dome ----------
+const skyGeo=new THREE.SphereGeometry(8000,24,14);const skyCol=new Float32Array(skyGeo.attributes.position.count*3);skyGeo.setAttribute('color',new THREE.BufferAttribute(skyCol,3));
+const sky=mesh(skyGeo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false,depthWrite:false}));
+function paintSky(top,hor){const P=skyGeo.attributes.position,a=new THREE.Color(top),b=new THREE.Color(hor),c=new THREE.Color();for(let i=0;i<P.count;i++){const y=Math.max(0,P.getY(i)/8000);c.copy(b).lerp(a,Math.pow(y,0.5));skyCol[i*3]=c.r;skyCol[i*3+1]=c.g;skyCol[i*3+2]=c.b}skyGeo.attributes.color.needsUpdate=true}
+const sunSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:ctex(128,128,(g)=>{const r=g.createRadialGradient(64,64,4,64,64,64);r.addColorStop(0,'rgba(255,255,240,1)');r.addColorStop(0.3,'rgba(255,240,200,.8)');r.addColorStop(1,'rgba(255,220,180,0)');g.fillStyle=r;g.fillRect(0,0,128,128)}),fog:false,depthWrite:false,transparent:true}));sunSprite.scale.set(900,900,1);scene.add(sunSprite);
+// ---------- sea & land (the wheel stands at the origin on Tempozan harbour) ----------
+const seaT=ctex(256,256,(g,w,h)=>{g.fillStyle='#2f7fd0';g.fillRect(0,0,w,h);for(let i=0;i<90;i++){g.strokeStyle=`rgba(255,255,255,${rand(0.08,0.3)})`;g.lineWidth=rand(1,3);const x=rand(0,w),y=rand(0,h);g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+10,y-3,x+22,y);g.stroke()}});seaT.wrapS=seaT.wrapT=THREE.RepeatWrapping;seaT.repeat.set(160,160);
+const sea=mesh(new THREE.PlaneGeometry(20000,20000),new THREE.MeshPhongMaterial({map:seaT,shininess:90,specular:0x99bbdd}),0,-0.5,0);sea.rotation.x=-Math.PI/2;
+function land(pts,color,y=0.5){const s=new THREE.Shape();pts.forEach(([x,z],i)=>i?s.lineTo(x,-z):s.moveTo(x,-z));const m=mesh(new THREE.ShapeGeometry(s),lam(color),0,y,0);m.rotation.x=-Math.PI/2;return m}
+// Osaka city to the east, Sakurajima (USJ) to the north-west, Kobe coast far west, Sakai coast south
+land([[120,-6000],[9000,-6000],[9000,7000],[260,7000],[300,1500],[120,600],[60,200],[60,-120]],0x8aa07a);
+land([[-200,-260],[90,-260],[90,-1100],[-1400,-1300],[-1600,-600]],0x8aa87a);// USJ island
+land([[-9000,-1800],[-2600,-900],[-2200,-3000],[-9000,-6000]],0x6a8a6a);// Kobe coast
+land([[400,1800],[3000,2600],[2600,9000],[-1800,9000],[-1200,3200]],0x7a9a6a);// southern coast
+land([[-120,-120],[60,-120],[60,200],[-120,200]],0xd8d0c0,0.6);// Tempozan pier
+// mountains (Rokko north-west, Ikoma east)
+{const mm=new THREE.MeshLambertMaterial({color:0x5a7a8a,flatShading:true});for(let i=0;i<14;i++){const c=mesh(new THREE.ConeGeometry(rr(600,1100),rr(500,900),7),mm,rr(-7000,-1800),200,rr(-7000,-4000));}
+ for(let i=0;i<12;i++){mesh(new THREE.ConeGeometry(rr(700,1200),rr(500,800),7),mm,rr(7500,9500),200,rr(-3000,3500))}}
+// city: instanced buildings with window textures (lit at night)
+const winT=ctex(64,128,(g,w,h)=>{g.fillStyle='#8a96a8';g.fillRect(0,0,w,h);for(let y=4;y<h;y+=8)for(let x=4;x<w;x+=8){g.fillStyle=Math.random()<0.5?'#b8c8dc':'#6a7a90';g.fillRect(x,y,5,5)}});winT.wrapS=winT.wrapT=THREE.RepeatWrapping;
+const nightT=ctex(64,128,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);for(let y=4;y<h;y+=8)for(let x=4;x<w;x+=8){if(Math.random()<0.45){g.fillStyle=pick(['#fff2b0','#ffe080','#ffffff','#b0d8ff']);g.fillRect(x,y,5,5)}}});
+const cityMat=new THREE.MeshLambertMaterial({map:winT,emissive:0x000000,emissiveMap:nightT});
+{const N=MOBILE?1100:1800;const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),cityMat,N);const m4=new THREE.Matrix4(),col=new THREE.Color();let k=0;
+ for(let i=0;i<N*3&&k<N;i++){const x=rr(280,7500),z=rr(-5500,6500);const d=Math.hypot(x-3600,z-800);const h=clamp(rr(15,60)+Math.max(0,1-d/2200)*rr(30,190),12,240);if(x<400&&z>-200&&z<1300)continue;
+   const w=rr(25,70),dd=rr(25,70);m4.makeScale(w,h,dd);m4.setPosition(x,h/2,z);im.setMatrixAt(k,m4);im.setColorAt(k,col.setHSL(rr(0.55,0.65),rr(0.05,0.2),rr(0.6,0.9)));k++}im.count=k;scene.add(im)}
+// landmarks
+const LM=[];function landmark(name,x,y,z,col){LM.push({name,p:new THREE.Vector3(x,y,z),s:label(name,col,Math.max(80,Math.hypot(x,z)*0.05),x,y,z)})}
+// Abeno Harukas (tall stepped tower)
+{const g=grp(6800,0,2600);const mt=cityMat;for(const[w,h,y]of[[110,140,70],[90,120,200],[70,40,280]]){mesh(new THREE.BoxGeometry(w,h,w),mt,0,y,0,g)}landmark('あべのハルカス',6800,360,2600,'#3a6ae8')}
+// Osaka castle
+{const g=grp(5200,0,-600);boxm(80,30,80,lam(0x8a8a80),0,15,0,g);boxm(46,40,40,lam(0xffffff),0,50,0,g);const r=mesh(new THREE.ConeGeometry(40,24,4),lam(0x2a8a6a),0,82,0,g);r.rotation.y=Math.PI/4;landmark('おおさかじょう',5200,130,-600,'#2a8a6a')}
+// Kaiyukan right next to the wheel
+{const g=grp(-40,0,170);const mos=ctex(256,128,(gg,w,h)=>{gg.fillStyle='#1d4fb8';gg.fillRect(0,0,w,h);for(let y=0;y<h;y+=8)for(let x=0;x<w;x+=8){gg.fillStyle=y<32?(Math.random()<0.5?'#e8402a':'#ff8a2a'):(Math.random()<0.6?'#2a62d8':'#4a8af0');gg.fillRect(x+1,y+1,6,6)}});
+ mesh(new THREE.BoxGeometry(70,42,70),new THREE.MeshLambertMaterial({map:mos}),0,21,0,g);boxm(72,3,72,lam(0xe8402a),0,43,0,g);const py=mesh(new THREE.ConeGeometry(22,12,4),phong(0x9fd8ff,100),0,50,0,g);py.rotation.y=Math.PI/4;landmark('かいゆうかん',-40,80,170,'#1f5ae0')}
+// Tempozan Marketplace
+{boxm(120,16,60,lam(0xf4e8d8),80,8,60);boxm(124,3,64,lam(0xe8402a),80,17,60)}
+// USJ across the water: globe, a castle-ish building, coloured halls
+{const g=grp(-500,0,-700);const gl=mesh(new THREE.SphereGeometry(18,16,12),phong(0x3a7ae8,90),0,32,0,g);mesh(new THREE.TorusGeometry(24,1.5,6,32),lam(0xffd23b),0,32,0,g).rotation.x=1.2;cyl(3,6,14,lam(0x888888),0,7,0,g);
+ for(let i=0;i<16;i++)boxm(rr(30,70),rr(14,36),rr(30,70),lam(pick([0xe85a5a,0xf4c040,0x5ab85a,0xf0f0f0,0xa070d0])),rr(-300,300),10,rr(-300,250),g);
+ for(let i=0;i<5;i++){const t=cyl(4,6,rr(40,70),lam(0xd8d0c0),rr(150,250),25,rr(-250,-150),g);mesh(new THREE.ConeGeometry(8,18,8),lam(0x3a5ad8),t.position.x,t.position.y+t.geometry.parameters.height/2+8,t.position.z,g)}
+ landmark('ユニバーサル・スタジオ・ジャパン',-500,140,-700,'#e8402a')}
+// Akashi Kaikyo bridge far west (suspension bridge)
+{const z=-1200,x0=-7600;const wm=lam(0xe8eef4);for(const x of[x0-700,x0+700]){boxm(20,300,20,wm,x,150,z);boxm(20,300,20,wm,x,150,z+40)}boxm(3600,8,36,wm,x0,60,z+20);
+ const pts=[];for(let i=0;i<=40;i++){const t=i/40;const x=x0-1800+t*3600;let y;if(x<x0-700)y=60+(x-(x0-1800))/1100*240;else if(x>x0+700)y=300-(x-(x0+700))/1100*240;else{const u=(x-x0)/700;y=90+210*u*u}pts.push(new THREE.Vector3(x,y,z+20))}
+ for(const dz of[-18,18]){const c=new THREE.CatmullRomCurve3(pts.map(p=>p.clone().add(new THREE.Vector3(0,0,dz))));mesh(new THREE.TubeGeometry(c,40,3,4),wm)}landmark('あかし かいきょう おおはし',x0,380,z,'#7a5ad8')}
+// Kansai airport far south with planes taking off
+{boxm(1600,4,600,lam(0xb8bcc0),-600,2,7800);boxm(1500,1,60,lam(0x4a4a50),-600,4.6,7700);const term=boxm(500,30,100,phong(0xd8e0e8,80),-600,18,7980);landmark('かんさい こくさい くうこう',-600,140,7800,'#3aa0d8');
+ const plane=grp(0,0,0);const pm=lam(0xffffff);boxm(60,8,8,pm,0,0,0,plane);boxm(10,2,70,pm,0,0,0,plane);boxm(8,14,2,pm,-26,8,0,plane);let pt=0;ANIM.push(dt=>{pt=(pt+dt*0.03)%1;plane.position.set(-1400+pt*2600,5+Math.max(0,pt-0.3)*900,7700-Math.max(0,pt-0.3)*900);plane.rotation.z=pt>0.3?0.25:0})}
+// mountain names
+landmark('ろっこう さん',-4300,900,-5500,'#4a8a5a');landmark('いこま やま',8500,800,0,'#4a8a5a');
+// red truss bridge (Minato Ohashi) and ships including the Santa Maria
+{const g=grp(-400,0,700);const rm=lam(0xd8402a);boxm(900,8,30,rm,0,55,0,g);for(const x of[-200,200]){boxm(16,90,16,rm,x,45,-12,g);boxm(16,90,16,rm,x,45,12,g)}for(let i=-9;i<=9;i++){const b=boxm(6,60,6,rm,i*45,80,0,g);b.rotation.z=(i%2?0.4:-0.4)}landmark('みなと おおはし',-400,170,700,'#d8402a')}
+const ships=[];for(let i=0;i<6;i++){const s=grp(rr(-1500,-200),0,rr(-200,1200));const big=i===0;const sc=big?1:rr(0.4,0.8);s.scale.setScalar(sc);boxm(60,10,16,lam(big?0x8a5a3a:pick([0xffffff,0xe8402a,0x3a6ae8])),0,4,0,s);boxm(30,10,12,lam(0xffffff),-6,14,0,s);
+  if(big){for(const x of[-15,5,22]){cyl(0.8,0.8,40,lam(0x6a4a2a),x,25,0,s,6);boxm(2,14,20,lam(0xf8f0e0),x+1,30,0,s)}}ships.push({s,v:rr(6,14)*(Math.random()<0.5?1:-1),big})}
+landmark('サンタマリア（ふね）',ships[0].s.position.x,60,ships[0].s.position.z,'#8a5a3a');const smLabel=LM[LM.length-1];
+ANIM.push(dt=>{ships.forEach(o=>{o.s.position.x+=o.v*dt;if(o.s.position.x>-150)o.v=-Math.abs(o.v);if(o.s.position.x<-2200)o.v=Math.abs(o.v);o.s.rotation.y=o.v>0?0:Math.PI});smLabel.p.copy(ships[0].s.position).setY(60);smLabel.s.position.copy(smLabel.p)});
+// ---------- the giant wheel ----------
+const R=50,HUB=62.5,NG=60;// top = 112.5 m
+const wheel=grp(0,0,0);wheel.rotation.y=0.35;// local x-y plane is the wheel
+const white=phong(0xf4f6f8,80);
+{for(const s of[-1,1])for(const d of[-1,1]){const a=new THREE.Vector3(d*26,0,s*14),b=new THREE.Vector3(0,HUB,s*4);const dv=b.clone().sub(a);const l=cyl(1.6,2.2,dv.length(),white,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,wheel,10);l.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dv.normalize())}
+ cyl(4,4,12,white,0,HUB,0,wheel,20).rotation.x=Math.PI/2;boxm(70,12,40,lam(0xd8d0c0),0,6,20,wheel);// base building
+}
+const rotor=grp(0,HUB,0,wheel);
+for(const z of[-3,3]){mesh(new THREE.TorusGeometry(R,0.9,6,96),white,0,0,z,rotor);mesh(new THREE.TorusGeometry(R-3,0.6,6,96),white,0,0,z,rotor)}
+{const n=NG;const sp=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15,0.15,R,4),white,n*2);const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();
+ for(let i=0;i<n*2;i++){const a=i/(n*2)*Math.PI*2;const z=i%2?3:-3;e.set(0,0,a-Math.PI/2);q.setFromEuler(e);m4.compose(new THREE.Vector3(Math.cos(a)*R/2,Math.sin(a)*R/2,z),q,new THREE.Vector3(1,1,1));sp.setMatrixAt(i,m4)}rotor.add(sp);
+ for(let i=0;i<n;i++){const a=i/n*Math.PI*2;const t=boxm(0.5,0.5,6,white,Math.cos(a)*R,Math.sin(a)*R,0,rotor);}}
+// LED lights along the rim (they show tomorrow's weather at night, plus patterns)
+const LEDN=240;const leds=new THREE.InstancedMesh(new THREE.SphereGeometry(0.35,6,4),basic(0xffffff),LEDN);{const m4=new THREE.Matrix4();for(let i=0;i<LEDN;i++){const a=i/LEDN*Math.PI*2;m4.makeTranslation(Math.cos(a)*(R+1.2),Math.sin(a)*(R+1.2),i%2?3.6:-3.6);leds.setMatrixAt(i,m4)}}rotor.add(leds);
+// gondolas: capsules; 8 see-through ones
+const SEE=new Set([0,8,15,23,30,38,45,53]);const gonds=[];
+const capsule=(()=>{const g=new THREE.CylinderGeometry(2.4,2.4,3.6,14);return g})();
+const gMatCols=[0xff8aa8,0xffd23b,0x8ad06a,0x6ab8ff,0xb38ae8,0xff9a5a];
+const seeGlass=new THREE.MeshPhongMaterial({color:0xcfeeff,transparent:true,opacity:0.22,shininess:150,specular:0xffffff,side:THREE.DoubleSide,depthWrite:false});
+for(let i=0;i<NG;i++){const g=grp(0,0,0,wheel);const see=SEE.has(i);const c=see?0xdff4ff:gMatCols[i%gMatCols.length];
+  const body=mesh(new THREE.CylinderGeometry(2.4,2.4,1.1,16),see?seeGlass:lam(c),0,-1.6,0,g);mesh(new THREE.CylinderGeometry(2.45,2.45,2.4,16,1,true),seeGlass,0,0.1,0,g);
+  mesh(new THREE.SphereGeometry(2.45,16,6,0,Math.PI*2,0,Math.PI/2),see?seeGlass:lam(c),0,1.3,0,g);cyl(0.2,0.2,2.6,white,0,3.2,0,g,6);
+  for(let k=0;k<6;k++){const a=k/6*Math.PI*2;boxm(0.12,2.4,0.12,lam(0xffffff),Math.cos(a)*2.42,0.1,Math.sin(a)*2.42,g)}
+  g.scale.setScalar(0.72);gonds.push({g,see})}
+let ang=0,speed=Math.PI*2/150;// one lap in 2.5 minutes
+const m4b=new THREE.Matrix4();
+function placeGondolas(){rotor.rotation.z=ang;for(let i=0;i<NG;i++){const a=i/NG*Math.PI*2+ang-Math.PI/2;gonds[i].g.position.set(Math.cos(a)*R,HUB+Math.sin(a)*R-4.5,0)}}
+// ---------- time of day ----------
+let mode='day',weather=pick(['はれ','くもり','あめ']);const WCOL={はれ:0xff8a2a,くもり:0x4ad86a,あめ:0x3a8aff};
+function setMode(m){mode=m;['tDay','tEve','tNight'].forEach((id,i)=>$(id).classList.toggle('on',['day','eve','night'][i]===m));
+  if(m==='day'){paintSky(0x3a86e8,0xcfeaff);scene.fog.color.setHex(0xcfeaff);hemi.intensity=0.9;sun.intensity=0.8;sun.color.setHex(0xffffff);cityMat.emissive.setHex(0);white.emissive.setHex(0);sunSprite.position.set(-3000,3000,-1500);sunSprite.material.color.setHex(0xffffff)}
+  else if(m==='eve'){paintSky(0x5a5ac8,0xffa060);scene.fog.color.setHex(0xffb080);hemi.intensity=0.6;sun.intensity=0.7;sun.color.setHex(0xffa060);cityMat.emissive.setHex(0x553311);white.emissive.setHex(0x221100);sunSprite.position.set(-7000,500,-1500);sunSprite.material.color.setHex(0xffa060)}
+  else{paintSky(0x050a24,0x1a2a5a);scene.fog.color.setHex(0x0a1430);hemi.intensity=0.25;sun.intensity=0.1;cityMat.emissive.setHex(0xffffff);white.emissive.setHex(0x8899bb);sunSprite.position.set(3000,2500,-4000);sunSprite.material.color.setHex(0xbfd8ff);toast('よるの ライトアップ！ あしたの てんきは 「'+weather+'」',2.6)}
+  scene.background=null;tone(660,.12,'sine',.05)}
+$('tDay').onclick=()=>setMode('day');$('tEve').onclick=()=>setMode('eve');$('tNight').onclick=()=>setMode('night');
+const ledCol=new THREE.Color();let ledT=0;
+function paintLeds(t){for(let i=0;i<LEDN;i++){const a=i/LEDN;let c;
+    if(mode==='night'){const w=WCOL[weather];const wave=0.5+0.5*Math.sin(a*Math.PI*8-t*2);ledCol.setHex(w).multiplyScalar(0.35+0.65*wave);if(Math.floor(t/6)%2===1){ledCol.setHSL((a+t*0.05)%1,0.9,0.55)}}
+    else ledCol.setHex(0xdde6f0);leds.setColorAt(i,ledCol)}leds.instanceColor.needsUpdate=true}
+// ---------- the ride ----------
+const boy=(()=>{const g=new THREE.Group();const skin=lam(0xffd9b8);mesh(new THREE.BoxGeometry(0.5,0.6,0.35),lam(0xffd23b),0,0.3,0,g);mesh(new THREE.SphereGeometry(0.3,12,8),skin,0,0.85,0,g);mesh(new THREE.SphereGeometry(0.32,12,8,0,Math.PI*2,0,Math.PI/2),lam(0xe8402a),0,0.92,0,g);return g})();
+let state='title',myG=0,see=false,lapStart=0,look={yaw:0,pitch:-0.15,id:null,x:0,y:0},zoom=false,outside=false,topSaid=false,fast=1;
+canvas.addEventListener('pointerdown',e=>{audio();if(look.id===null){look.id=e.pointerId;look.x=e.clientX;look.y=e.clientY}});
+addEventListener('pointermove',e=>{if(e.pointerId!==look.id)return;const k=zoom?0.0015:0.005;look.yaw-=(e.clientX-look.x)*k;look.pitch=clamp(look.pitch-(e.clientY-look.y)*k,-1.45,1.0);look.x=e.clientX;look.y=e.clientY});
+addEventListener('pointerup',e=>{if(e.pointerId===look.id)look.id=null});addEventListener('pointercancel',e=>{if(e.pointerId===look.id)look.id=null});
+$('zoom').onclick=()=>{zoom=!zoom;$('zoom').classList.toggle('on',zoom);$('scope').classList.toggle('on',zoom);tone(880,.08)};
+$('view').onclick=()=>{outside=!outside;$('view').textContent=outside?'なかから みる':'そとから みる';boy.visible=outside};
+$('fast').onclick=()=>{fast=fast===1?5:1;$('fast').classList.toggle('on',fast>1)};
+function board(s){see=s;$('title').hidden=true;$('end').hidden=true;audio();
+  // pick a gondola of the right kind closest to the bottom
+  let best=0,bd=9;for(let i=0;i<NG;i++){if(gonds[i].see!==see)continue;let a=((i/NG*Math.PI*2+ang-Math.PI/2)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);const d=Math.abs(a-Math.PI*1.5);if(d<bd){bd=d;best=i}}
+  ang-=((best/NG*Math.PI*2+ang-Math.PI/2)-Math.PI*1.5);myG=best;lapStart=ang;state='ride';topSaid=false;look.yaw=0;look.pitch=see?-0.5:-0.15;
+  gonds[myG].g.add(boy);boy.position.set(0,-1.05,1.2);boy.visible=outside;chime();toast(see?'シースルー ゴンドラ！ したも まる みえ！':'しゅっぱつ！ ゆっくり のぼるよ',2.4)}
+$('goN').onclick=()=>board(false);$('goS').onclick=()=>board(true);$('againN').onclick=()=>board(false);$('againS').onclick=()=>board(true);
+// ---------- loop ----------
+let last=performance.now(),idleT=0;const _v=new THREE.Vector3(),_e=new THREE.Euler(0,0,0,'YXZ');
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-last)/1000);last=now;const t=now/1000;
+  ang+=speed*dt*(state==='ride'?fast:1);placeGondolas();for(const f of ANIM)f(dt,t);seaT.offset.x+=dt*0.002;
+  ledT+=dt;if(ledT>0.1){ledT=0;paintLeds(t)}
+  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
+  if(state==='ride'){wheel.updateMatrixWorld();const gp=gonds[myG].g.getWorldPosition(_v).clone();const h=gp.y+0.5;
+    $('hgt').textContent=Math.round(h);const lap=(ang-lapStart)/(Math.PI*2);$('lap').textContent=Math.min(100,Math.round(lap*100))+'%';
+    if(!topSaid&&lap>0.48){topSaid=true;toast('てっぺん 112.5m！ おおさかが ぜんぶ みえる！',3);chime()}
+    if(lap>=1){state='end';$('endP').textContent='あしたの てんきは 「'+weather+'」 だって！ よるに すると ライトの いろで わかるよ。';$('end').hidden=false;boy.visible=false}
+    if(outside){const out=new THREE.Vector3(Math.sin(wheel.rotation.y),0,Math.cos(wheel.rotation.y));camera.position.copy(gp).addScaledVector(out,26).add(new THREE.Vector3(Math.sin(look.yaw)*14,6,0));camera.lookAt(gp);camera.fov=50}
+    else{camera.position.copy(gp).add(new THREE.Vector3(0,0.2,0));_e.set(look.pitch,look.yaw+wheel.rotation.y,0);camera.quaternion.setFromEuler(_e);camera.fov=zoom?14:65}
+    camera.updateProjectionMatrix();
+    // name tags only for what you are looking at
+    const fw=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);for(const l of LM){const d=l.p.clone().sub(camera.position);const dist=d.length();d.normalize();l.s.visible=d.dot(fw)>(zoom?0.985:0.9)||outside;const sc=Math.max(6,dist*(zoom?0.035:0.14));l.s.scale.set(sc,sc/4,1)}}
+  else{idleT+=dt*0.04;camera.position.set(Math.sin(idleT)*260,90+Math.sin(idleT*0.7)*30,Math.cos(idleT)*260);camera.lookAt(0,60,0);camera.fov=60;camera.updateProjectionMatrix();for(const l of LM)l.s.visible=false}
+  renderer.render(scene,camera)}
+setMode('day');placeGondolas();paintLeds(0);resize();$('loading').hidden=true;requestAnimationFrame(frame);
+window.__W={get state(){return state},board,setMode,get ang(){return ang},set ang(v){ang=v},look};
+})();
+</script><script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('../sw.js').catch(()=>{}));</script>
+</body></html>
