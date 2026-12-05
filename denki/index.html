@@ -77,7 +77,7 @@ let msgT=0;function msg(t,sec=1.6,spk){const m=$('msg');m.textContent=t;m.hidden
 // ---------- renderer ----------
 const REN=new THREE.WebGLRenderer({canvas:$('c'),antialias:!MOBILE});REN.setPixelRatio(MOBILE?1:Math.min(devicePixelRatio||1,1.5));
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xf4f1ea);scene.fog=MOBILE?new THREE.Fog(0xf4f1ea,10,30):new THREE.Fog(0xf4f1ea,22,48);
-const cam=new THREE.PerspectiveCamera(70,1,0.05,MOBILE?32:50);const CULL=MOBILE?14:26;cam.rotation.order='YXZ';
+const cam=new THREE.PerspectiveCamera(70,1,0.05,MOBILE?32:50);const CULL=MOBILE?12:24;cam.rotation.order='YXZ';
 scene.add(new THREE.HemisphereLight(0xffffff,0xbdb6a8,0.95));{const d=new THREE.DirectionalLight(0xffffff,0.35);d.position.set(0.3,1,0.5);scene.add(d)}
 function resize(){REN.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
 // ---------- helpers ----------
@@ -186,11 +186,11 @@ let chT=0,chI=0;function updateChannels(dt){chT+=dt;if(chT<1/30)return;chT=0;chI
 const DARK=0x2a2e38,WHITE=0xf4f4f0,SILV=0xc8ccd2,GLASS=M(0x9ad0ff,{transparent:true,opacity:.35});
 const SCRN=M(0x101420);
 function fridge(p,x,y,z,ry,col){const g=sub(p,x,y,z,ry),W=0.82,H=1.85,D=0.7;
- box(g,W,H,0.05,col,0,0,-D/2+0.025);box(g,0.05,H,D,col,-W/2+0.025,0,0);box(g,0.05,H,D,col,W/2-0.025,0,0);box(g,W,0.06,D,col,0,H-0.06,0);box(g,W,0.1,D,col,0,0,0);
- box(g,W-0.1,H-0.2,0.02,M(0xf4faff,{emissive:0x8a96a8}),0,0.1,-D/2+0.06);[0.55,1.0,1.45].forEach(h=>box(g,W-0.1,0.02,D-0.12,0xdde8f4,0,h,0));
- box(g,0.18,0.2,0.16,0xe84a3a,-0.2,0.57,0);cyl(g,0.05,0.3,0x5ab85a,0.12,0.57,0.05,8);box(g,0.3,0.12,0.2,0xffd23b,0.05,1.02,0);sph(g,0.07,0xff9a2a,-0.22,1.08,0.05);cyl(g,0.06,0.25,WHITE,0.22,1.47,0,8);
+ const body=box(g,W,H,D-0.02,col,0,0,-0.01);const inn=sub(g,0,0,0,0);inn.visible=false;
+ box(inn,W-0.1,H-0.2,0.02,M(0xf4faff,{emissive:0x8a96a8}),0,0.1,D/2+0.005);[0.55,1.0,1.45].forEach(h=>box(inn,W-0.1,0.02,0.05,0xdde8f4,0,h,D/2+0.02));
+ box(inn,0.18,0.2,0.12,0xe84a3a,-0.2,0.57,D/2+0.07);cyl(inn,0.05,0.3,0x5ab85a,0.12,0.57,D/2+0.06,8);box(inn,0.3,0.12,0.1,0xffd23b,0.05,1.02,D/2+0.06);sph(inn,0.07,0xff9a2a,-0.22,1.08,D/2+0.08);cyl(inn,0.06,0.25,WHITE,0.22,1.47,D/2+0.07,8);
  const dp=sub(g,-W/2,0,D/2,0);box(dp,W,H-0.02,0.06,col,W/2,0.01,0.03);box(dp,0.04,0.7,0.04,SILV,W-0.1,0.8,0.08);box(dp,0.12,0.08,0.01,0x5ac8fa,W/2,1.55,0.065);
- let open=false;reg(g,'れいぞうこ',()=>{open=!open;tw(dp.rotation,'y',open?-1.9:0,0.5);if(open){tone(260,.25,'sine',.06,-60);msg('ひんやり〜',1.2);for(let i=0;i<10;i++)part(wp(g,rand(-.3,.3),rand(.3,1.6),.45),new V3(0,-0.2,0.6).applyAxisAngle(new V3(0,1,0),g.rotation.y+(p.rotation?p.rotation.y:0)),0xddeeff,1.4,0.45)}else SND.thud()});return g}
+ let open=false;reg(g,'れいぞうこ',()=>{open=!open;if(open)inn.visible=true;tw(dp.rotation,'y',open?-1.9:0,0.5,()=>{if(!open)inn.visible=false});if(open){tone(260,.25,'sine',.06,-60);msg('ひんやり〜',1.2);for(let i=0;i<10;i++)part(wp(g,rand(-.3,.3),rand(.3,1.6),.6),wdir(g,0,-0.2,0.6),0xddeeff,1.4,0.45)}else SND.thud()});return g}
 function washer(p,x,y,z,ry,col){const g=sub(p,x,y,z,ry);box(g,0.64,0.98,0.64,col,0,0,0);box(g,0.6,0.1,0.02,DARK,0,0.84,0.33);
  const ring=cyl(g,0.25,0.05,SILV,0,0,0,20);ring.rotation.x=PI/2;ring.position.set(0,0.48,0.33);
  const dT=ctex(64,64,(gg)=>{gg.fillStyle='#2a3a6a';gg.fillRect(0,0,64,64);['#ff5a5a','#ffd23b','#5ac8fa','#fff','#8ae85a'].forEach((c,i)=>{gg.fillStyle=c;gg.beginPath();gg.ellipse(18+(i*19)%34,14+i*9,11,7,i,0,TAU);gg.fill()})});
