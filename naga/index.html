@@ -1117,32 +1117,33 @@ const SL={};
     update(dt,r){SL.step(Math.min(dt,0.05));windOn(Math.min(0.15,Math.abs(SL.v)*0.006));r.tk=(r.tk||0)-dt;if(r.tk<=0&&Math.abs(SL.v)>2){r.tk=clamp(1.2/Math.abs(SL.v),0.04,0.3);noise(.04,.05,900,2)}},
     done(r){return SL.done&&r.t>3},onEnd(){SL.riding=false}})});
   floatSign('シャトル ループ',P(68,0).x,26,P(68,0).z,'#2a5ae8',10)}
-// ===== ウルトラツイスター (vertical lift, cliff drop, 3 heartline twists, backward return on a second track) =====
+// ===== ウルトラツイスター (Togo-style: tilt-back vertical lift, 85-degree drop, forward heartline roll on the upper level,
+//        tilting track at the far end, two backward heartline rolls on the lower level; a straight line seen from above) =====
 const UT={};
 {const O={x:-183.7,z:133.6},UX={x:0.963,z:-0.268},NX={x:0.268,z:0.963};
   const P=(u,y,o=0)=>new THREE.Vector3(O.x+UX.x*u+NX.x*o,y,O.z+UX.z*u+NX.z*o);
   const uOf=p=>(p.x-O.x)*UX.x+(p.z-O.z)*UX.z;
-  const HY=2.2,ez=f=>f-Math.sin(f*Math.PI*2)/(Math.PI*2),sm=f=>f*f*(3-2*f);
-  // ---- path A (forward): station -> vertical lift -> top -> cliff drop -> 3 heartline twists -> spike ----
-  const PA=[];
-  for(let u=-12;u<14;u+=2)PA.push(P(u,HY));
-  for(let k=0;k<=6;k++){const a=k/6*Math.PI/2;PA.push(P(14+4*Math.sin(a),HY+4-4*Math.cos(a)))}
-  for(let y=HY+6;y<24;y+=2)PA.push(P(18,y));
-  for(let k=0;k<=12;k++){const a=Math.PI-k/12*Math.PI;PA.push(P(21+3*Math.cos(a),24+3*Math.sin(a)))}
-  for(let y=22;y>7.5;y-=2)PA.push(P(24,y));
-  for(let k=0;k<=6;k++){const a=Math.PI+k/6*Math.PI/2;PA.push(P(28.5+4.5*Math.cos(a),7.5+4.5*Math.sin(a)))}
-  for(let u=31;u<80;u+=2)PA.push(P(u,3+0.5*Math.sin((u-31)/49*Math.PI)));
-  for(const[u,y]of[[80,3],[83,3.6],[86,5.2],[88.5,7.8],[90.6,11],[92.3,14.6],[93.7,18.4],[94.8,22.2],[95.6,26]])PA.push(P(u,y));
-  // ---- path B (backward return): splits off at u=76, runs back along a second lane with one twist and a camel hill, rejoins at the station ----
-  const PB=[];
-  for(let u=76;u>62;u-=1.4)PB.push(P(u,3,10*ez((76-u)/14)));
-  for(let u=62;u>20;u-=2){const hill=(u<36&&u>24)?4.5*Math.pow(Math.sin((u-24)/12*Math.PI),2):0;PB.push(P(u,3+hill,10))}
-  for(let u=20;u>6;u-=1.4)PB.push(P(u,HY+(3-HY)*sm((u-6)/14),10*ez((u-6)/14)));
-  for(let u=6;u>=-4;u-=2)PB.push(P(u,HY));
-  const rollA=u=>{if(u<34||u>66)return 0;const ph=(u-34)/32*3,i=Math.floor(ph),f=ph-i;return(i%2?-1:1)*Math.PI*2*ez(f)};
-  const rollB=u=>{if(u<42||u>54)return 0;return Math.PI*2*ez((54-u)/12)};
-  function track(pts,rollF){const curve=new THREE.CatmullRomCurve3(pts,false,'centripetal');const L=curve.getLength();const NS=Math.ceil(L/0.2);
-    const TP=[],TT=[],UP=[];let prev=new THREE.Vector3(0,1,0);const q=new THREE.Quaternion();
+  const HY=2.2,UPY=10.5,LOY=3.3,D2R=Math.PI/180,ez=f=>f-Math.sin(f*Math.PI*2)/(Math.PI*2),sm=f=>f*f*(3-2*f);
+  const TILT=Math.asin(0.6);// far-end tilt: the 10m section swings down 6m around its far end
+  const PIV={u:90,y:UPY};
+  // turtle in the (u,y) plane
+  function turtle(u,y,a){const pts=[[u,y]];const T={u,y,a};
+    T.fw=(len,ds=1)=>{const n=Math.max(1,Math.ceil(len/ds));for(let i=0;i<n;i++){T.u+=Math.cos(T.a)*len/n;T.y+=Math.sin(T.a)*len/n;pts.push([T.u,T.y])}return T};
+    T.arc=(R,to,ds=0.5)=>{const d=to-T.a,len=Math.abs(d)*R,n=Math.max(2,Math.ceil(len/ds));for(let i=0;i<n;i++){const am=T.a+d/n/2;T.u+=Math.cos(am)*len/n;T.y+=Math.sin(am)*len/n;T.a+=d/n;pts.push([T.u,T.y])}return T};
+    T.pts=pts;return T}
+  // ---- A: vertical lift (car lying on its back) -> crest -> 85-degree drop -> upper level -> far tilt section ----
+  const ta=turtle(4,HY,Math.PI/2);ta.fw(28,2).arc(3.5,-85*D2R);ta.fw((ta.y-(UPY+6*(1-Math.cos(85*D2R))))/Math.sin(85*D2R),1.5).arc(6,0);
+  {const n=Math.ceil((PIV.u-ta.u)/2);const u0=ta.u,y0=ta.y;for(let i=1;i<=n;i++)ta.pts.push([u0+(PIV.u-u0)*i/n,y0+(UPY-y0)*i/n])}
+  const PA=ta.pts.map(([u,y])=>P(u,y));
+  // ---- L: lower level, ridden backwards from the tilted section to the station (and forwards from the station to the lift) ----
+  const L0={u:PIV.u-5*Math.cos(TILT),y:PIV.y-5*Math.sin(TILT)};
+  const tl=turtle(L0.u,L0.y,Math.PI+TILT);tl.fw(5,1).arc(6,Math.PI);const LOY_=tl.y;
+  {const u0=tl.u;for(let u=Math.floor(u0)-1;u>=-10;u-=2){const k=u>14?0:u<6?1:sm((14-u)/8);tl.pts.push([u,tl.y+(HY-tl.y)*k])}}
+  const PL=tl.pts.map(([u,y])=>P(u,y));
+  const rollA=u=>(u<30||u>42)?0:Math.PI*2*ez((u-30)/12);
+  const rollL=u=>(u>=56&&u<=68)?-Math.PI*2*ez((68-u)/12):(u>=34&&u<=46)?Math.PI*2*ez((46-u)/12):0;
+  function track(pts,rollF,up0){const curve=new THREE.CatmullRomCurve3(pts,false,'centripetal');const L=curve.getLength();const NS=Math.ceil(L/0.2);
+    const TP=[],TT=[],UP=[];let prev=up0.clone();const q=new THREE.Quaternion();
     for(let i=0;i<=NS;i++){const p=curve.getPointAt(i/NS),t=curve.getTangentAt(i/NS);let up=new THREE.Vector3(0,1,0).addScaledVector(t,-t.y);
       if(up.length()<0.35)up.copy(prev).addScaledVector(t,-t.dot(prev));up.normalize();if(up.dot(prev)<0)up.negate();prev=up.clone();
       const r=rollF(uOf(p));const u2=up.clone();if(r){q.setFromAxisAngle(t,r);u2.applyQuaternion(q)}TP.push(p);TT.push(t);UP.push(u2)}
@@ -1150,114 +1151,120 @@ const UT={};
       o[0].lerpVectors(TP[i],TP[i+1],f);o[1].lerpVectors(TT[i],TT[i+1],f).normalize();o[2].lerpVectors(UP[i],UP[i+1],f).normalize();return o};
     const near=(v)=>{let b=0,bd=1e9;for(let i=0;i<=NS;i++){const d=TP[i].distanceTo(v);if(d<bd){bd=d;b=i}}return b/NS*L};
     return{curve,L,NS,TP,TT,UP,fr,near}}
-  const TA=track(PA,rollA),TB=track(PB,rollB);UT.TA=TA;UT.TB=TB;
-  // ---- track look: two white rails, red backbone, ties, coloured LED dots ----
-  const railM=phong(0xf6f6f6,90),spineM=phong(0xe0204a,70),tieM=lam(0x8a1030);
-  function drawTrack(T,s0,s1){const RS=Math.ceil((s1-s0)/0.5),ra=[],rb=[],sp=[];const f=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],sd=new THREE.Vector3();
-    for(let i=0;i<=RS;i++){T.fr(s0+(s1-s0)*i/RS,f);const[p,t,up]=f;sd.crossVectors(up,t).normalize();const b=p.clone().addScaledVector(up,-1.25);ra.push(b.clone().addScaledVector(sd,0.55));rb.push(b.clone().addScaledVector(sd,-0.55));sp.push(p.clone().addScaledVector(up,-1.72))}
-    mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ra),RS,0.13,6),railM);mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rb),RS,0.13,6),railM);mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp),RS,0.3,7),spineM);
-    const NT=Math.floor((s1-s0)/1.1);const ti=new THREE.InstancedMesh(new THREE.BoxGeometry(1.25,0.1,0.16),tieM,NT),vi=new THREE.InstancedMesh(new THREE.BoxGeometry(0.1,0.5,0.1),tieM,NT*2),led=new THREE.InstancedMesh(new THREE.SphereGeometry(0.09,5,4),basic(0xffffff),NT*2);
-    const m4=new THREE.Matrix4(),c=new THREE.Color();for(let i=0;i<NT;i++){T.fr(s0+i*1.1,f);const[p,t,up]=f;sd.crossVectors(up,t).normalize();m4.makeBasis(sd,up,t);m4.setPosition(p.clone().addScaledVector(up,-1.33));ti.setMatrixAt(i,m4);
-      for(const s of[-1,1]){m4.setPosition(p.clone().addScaledVector(sd,s*0.45).addScaledVector(up,-1.55));vi.setMatrixAt(i*2+(s>0?1:0),m4);m4.makeTranslation(...p.clone().addScaledVector(sd,s*0.72).addScaledVector(up,-1.25).toArray());led.setMatrixAt(i*2+(s>0?1:0),m4);led.setColorAt(i*2+(s>0?1:0),c.setHSL((i*0.07)%1,0.9,0.6));m4.makeBasis(sd,up,t)}}
-    scene.add(ti);scene.add(vi);scene.add(led);return led}
-  const ledA=drawTrack(TA,0,TA.L),ledB=drawTrack(TB,0,TB.near(P(7,HY,0)));
-  // ---- supports: white columns where the track is upright, rainbow hoops through the twist section ----
-  {const colM=lam(0xffd23b),f=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];const cols=[];
-   const sup=(T,s0,s1,step)=>{for(let s=s0;s<s1;s+=step){T.fr(s,f);const[p,t,up]=f;const u=uOf(p);if(up.y<0.85||Math.abs(t.y)>0.5)continue;if(u>33&&u<67&&T===TA)continue;if(T===TB&&u>41&&u<55)continue;if(u<7)continue;const b=p.clone().addScaledVector(up,-1.85);if(b.y>0.4)cols.push(b)}};
-   sup(TA,0,TA.L,4);sup(TB,0,TB.L,4);
-   const im=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.28,0.38,1,8),colM,cols.length);const m4=new THREE.Matrix4();cols.forEach((b,i)=>{m4.makeScale(1,b.y,1);m4.setPosition(b.x,b.y/2,b.z);im.setMatrixAt(i,m4)});scene.add(im);
-   const hoopG=new THREE.TorusGeometry(2.45,0.16,6,28);const hoops=[];
-   const hoop=(T,u0,u1,du,o)=>{for(let u=u0;u<=u1;u+=du){const s=T.near(P(u,3,o));T.fr(s,f);const[p,t]=f;const h=mesh(hoopG,lam(0xffffff),p.x,p.y,p.z);h.lookAt(p.clone().add(t));hoops.push(h);
-      for(const sd of[-1,1]){const lx=-t.z,lz=t.x,ll=Math.hypot(lx,lz)||1;const fx=p.x+lx/ll*sd*1.7,fz=p.z+lz/ll*sd*1.7;cyl(0.13,0.2,p.y-1.7,colM,fx,(p.y-1.7)/2,fz,null,6)}}};
-   hoop(TA,34,66,4,0);hoop(TB,42,54,4,10);
-   hoops.forEach((h,i)=>{h.material=lam(new THREE.Color().setHSL(i/hoops.length,0.85,0.58).getHex())});UT.hoops=hoops}
-  // ---- lift tower between the up-track and the drop, with a beacon and the name on top ----
-  {const tw=lam(0xf4f4f4),br=lam(0xd8dce4),b0=P(21,0);const posts=[];for(const du of[-0.8,0.8])for(const o of[-1.3,1.3]){const p=P(21+du,0,o);posts.push(p);cyl(0.22,0.26,26,tw,p.x,13,p.z,null,6)}
-   for(let h=2;h<25;h+=3){for(const[a,b]of[[0,1],[2,3],[0,2],[1,3]]){const A=posts[a].clone().setY(h),B2=posts[b].clone().setY(h+1.5);const d=B2.clone().sub(A);const m=cyl(0.07,0.07,d.length(),br,(A.x+B2.x)/2,(A.y+B2.y)/2,(A.z+B2.z)/2,null,4);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize())}}
-   for(const o of[-3.2,3.2]){const a=P(18,0,o*1.6),b=P(21,24,o*0.42),d=b.clone().sub(a);const m=cyl(0.25,0.25,d.length(),lam(0xffd23b),(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,null,6);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
-     const a2=P(24,0,o*1.6),d2=b.clone().sub(a2);const m2=cyl(0.25,0.25,d2.length(),lam(0xffd23b),(a2.x+b.x)/2,(a2.y+b.y)/2,(a2.z+b.z)/2,null,6);m2.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d2.normalize())}
-   UT.beacon=ball(0.55,basic(0xff3030),b0.x,29.2,b0.z);cyl(0.06,0.06,1.6,lam(0xffffff),b0.x,28.2,b0.z,null,5);
-   // lift chain on the vertical section
-   const f=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];const s0=TA.near(P(18,HY+4)),s1=TA.near(P(18,24));const n=Math.floor((s1-s0)/0.6);const im=new THREE.InstancedMesh(new THREE.BoxGeometry(0.3,0.12,0.4),lam(0x2a2a30),n);const m4=new THREE.Matrix4(),sd=new THREE.Vector3();
-   for(let i=0;i<n;i++){TA.fr(s0+i*0.6,f);const[p,t,up]=f;sd.crossVectors(up,t).normalize();m4.makeBasis(sd,up,t);m4.setPosition(p.clone().addScaledVector(up,-1.2));im.setMatrixAt(i,m4)}scene.add(im);UT.chain=im}
-  // ---- spike support (A-frame) ----
-  {const bm=lam(0xffd23b);for(const o of[-1,1]){for(const[ua,ub,yb]of[[86,93.5,18],[97,93.5,18]]){const a=P(ua,0,o*3.2),b=P(ub,yb,o*0.5),d=b.clone().sub(a);const m=cyl(0.3,0.3,d.length(),bm,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,null,6);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize())}}
-   const tp=P(96.2,27.6);ball(0.45,basic(0xff3030),tp.x,tp.y,tp.z);for(let h=4;h<17;h+=4){const k=h/18;const a=P(86+7.5*k,h,-3.2+2.7*k),b=P(86+7.5*k,h,3.2-2.7*k),d=b.clone().sub(a);const m=cyl(0.12,0.12,d.length(),lam(0xd8dce4),(a.x+b.x)/2,h,(a.z+b.z)/2,null,4);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize())}}
-  // ---- switch tracks (transfer tables) with hazard stripes ----
-  const hz=ctex(64,64,(g,w,h)=>{g.fillStyle='#ffd23b';g.fillRect(0,0,w,h);g.fillStyle='#222';for(let i=-2;i<4;i++){g.beginPath();g.moveTo(i*24,h);g.lineTo(i*24+12,h);g.lineTo(i*24+12+h,0);g.lineTo(i*24+h,0);g.fill()}},3,1);
-  const swM=new THREE.MeshLambertMaterial({map:hz});const SW=[];for(const[u,o]of[[74,3],[8,3]]){const p=P(u,0,o);const g=grp(p.x,0,p.z);g.rotation.y=Math.atan2(UX.x,UX.z);boxm(5,0.5,9,swM,0,0.25,0,g);const lamp=ball(0.3,basic(0x30ff60),2.6,1.2,-4.2,g);cyl(0.06,0.06,1,lam(0x555560),2.6,0.7,-4.2,g,5);SW.push(lamp)}UT.sw=SW;
-  // ---- station: platform, lightning roof, signs, queue fence ----
-  {const c=P(-4,0,0);const st=grp(c.x,0,c.z);st.rotation.y=Math.atan2(UX.x,UX.z)-Math.PI/2;// local +x = forward (u), local +z = park side? -> o
-   // st local axes: x = u direction, z = -o direction
-   for(const[x,z]of[[-8,-3.8],[0,-3.8],[8,-3.8],[-8,4.2],[0,4.2],[8,4.2]])cyl(0.3,0.3,6.4,lam(0xffffff),x,3.2,z,st,8);
-   boxm(19,0.5,9.6,lam(0x2a5ae8),0,6.6,0.2,st);
-   for(let i=0;i<9;i++){const b=boxm(2.1,0.35,0.5,lam(i%2?0xffd23b:0xffffff),-8+i*2,7.05,4.9,st);b.rotation.z=(i%2?0.25:-0.25)}
-   for(let i=0;i<9;i++){const b=boxm(2.1,0.35,0.5,lam(i%2?0xffd23b:0xffffff),-8+i*2,7.05,-4.5,st);b.rotation.z=(i%2?0.25:-0.25)}
-   boxm(17,1.0,2.6,lam(0xd8d0c0),0,0.5,-2.8,st);boxm(17,1.0,1.6,lam(0xd8d0c0),0,0.5,2.6,st);
-   for(let x=-7;x<=7;x+=1.4)boxm(0.08,1,0.08,lam(0xffd23b),x,1.5,-1.55,st);boxm(15,0.08,0.08,lam(0xffd23b),0,2,-1.55,st);
-   board('ウルトラツイスター',0,8.2,5.1,14,'#2a5ae8',0,st);board('ウルトラツイスター',0,8.2,-4.7,14,'#2a5ae8',0,st);
-   for(let x=-8;x<=8;x+=3.2)blockW(...(()=>{const p=P(-4+x,0,-2.8);return[p.x,p.z]})(),1.6);
-   // queue switchbacks and an entrance arch with a bolt
-   for(let r=0;r<3;r++){const z=-4.8-r*1.4;boxm(12,0.08,0.08,lam(0xc0c4cc),-1,0.9,z,st);for(let x=-7;x<=5;x+=2)cyl(0.05,0.05,0.9,lam(0xc0c4cc),x,0.45,z,st,4)}
-   const ar=grp(6,0,-8.6,st);for(const s of[-1,1])cyl(0.25,0.25,4.6,lam(0xffd23b),s*2.4,2.3,0,ar,8);boxm(5.6,0.9,0.4,lam(0x2a5ae8),0,4.8,0,ar);
+  const back=new THREE.Vector3(-UX.x,0,-UX.z);
+  const TA=track(PA,rollA,back),TL=track(PL,rollL,new THREE.Vector3(0,1,0));UT.TA=TA;UT.TL=TL;
+  // ---- track: two side rails at the riders' hip height (the wheels run beside the seats), ladder ties and a backbone underneath ----
+  const railM=phong(0xf2f2f2,90),spineM=phong(0xe0204a,70),tieM=lam(0xc8ccd4);
+  const RX=1.3,RY=-0.35;
+  function drawTrack(T,s0,s1){const RS=Math.max(2,Math.ceil((s1-s0)/0.5)),ra=[],rb=[],sp=[];const f=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],sd=new THREE.Vector3();
+    for(let i=0;i<=RS;i++){T.fr(s0+(s1-s0)*i/RS,f);const[p,t,up]=f;sd.crossVectors(up,t).normalize();const b=p.clone().addScaledVector(up,RY);ra.push(b.clone().addScaledVector(sd,RX));rb.push(b.clone().addScaledVector(sd,-RX));sp.push(p.clone().addScaledVector(up,-1.65))}
+    mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ra),RS,0.13,6),railM);mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rb),RS,0.13,6),railM);mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp),RS,0.28,7),spineM);
+    const NT=Math.max(1,Math.floor((s1-s0)/1.2));const ti=new THREE.InstancedMesh(new THREE.BoxGeometry(2.7,0.12,0.16),tieM,NT),vi=new THREE.InstancedMesh(new THREE.BoxGeometry(0.1,1.3,0.12),tieM,NT*2),led=new THREE.InstancedMesh(new THREE.SphereGeometry(0.09,5,4),basic(0xffffff),NT*2);
+    const m4=new THREE.Matrix4(),c=new THREE.Color();for(let i=0;i<NT;i++){T.fr(s0+i*1.2,f);const[p,t,up]=f;sd.crossVectors(up,t).normalize();m4.makeBasis(sd,up,t);m4.setPosition(p.clone().addScaledVector(up,-1.5));ti.setMatrixAt(i,m4);
+      for(const s of[-1,1]){m4.makeBasis(sd,up,t);m4.setPosition(p.clone().addScaledVector(sd,s*RX).addScaledVector(up,-0.95));vi.setMatrixAt(i*2+(s>0?1:0),m4);m4.makeTranslation(...p.clone().addScaledVector(sd,s*(RX+0.18)).addScaledVector(up,RY).toArray());led.setMatrixAt(i*2+(s>0?1:0),m4);led.setColorAt(i*2+(s>0?1:0),c.setHSL((i*0.07)%1,0.9,0.6))}}
+    scene.add(ti);scene.add(vi);scene.add(led)}
+  // a short piece of the same track built in local space (x side, y up, z forward), for the two moving sections
+  function pieceTrack(g,z0,z1){const rm=railM;for(const s of[-1,1]){const r=cyl(0.13,0.13,z1-z0,rm,s*RX,RY,(z0+z1)/2,g,6);r.rotation.x=Math.PI/2}const sp=cyl(0.28,0.28,z1-z0,spineM,0,-1.65,(z0+z1)/2,g,7);sp.rotation.x=Math.PI/2;
+    for(let z=z0+0.4;z<z1;z+=1.2){boxm(2.7,0.12,0.16,tieM,0,-1.5,z,g);for(const s of[-1,1])boxm(0.1,1.3,0.12,tieM,s*RX,-0.95,z,g)}}
+  const sA0=TA.near(P(4,HY+1.6)),sA1=TA.near(P(80,UPY));
+  drawTrack(TA,sA0,sA1);
+  const sL0=5,sLp1=TL.near(P(5.6,HY)),sLp0=TL.near(P(2.4,HY));
+  drawTrack(TL,sL0,sLp1);drawTrack(TL,sLp0,TL.L);
+  const basisAt=(u,y)=>{const g=grp();g.position.copy(P(u,y));g.rotation.y=Math.atan2(UX.x,UX.z);return g};
+  // lift-base tilt table: the car rolls on, the whole table tips back 90 degrees, then the car is hauled straight up
+  const liftTab=basisAt(4,HY);pieceTrack(liftTab,-1.6,1.6);boxm(3.4,0.25,3.4,lam(0x555560),0,-1.95,0,liftTab);
+  // far-end tilt section: 10m of track pivoting at its far end, pushed by a big hydraulic ram
+  const farTab=basisAt(PIV.u,PIV.y);pieceTrack(farTab,-10,0);boxm(3.2,0.3,10,lam(0x555560),0,-2.0,-5,farTab);
+  // ---- lift tower: lattice between the vertical lift and the drop, 35m with a beacon ----
+  {const tw=lam(0xf4f4f4),br=lam(0xd8dce4),top=36;const posts=[];for(const du of[-0.8,0.8])for(const o of[-2.0,2.0]){const p=P(7.5+du,0,o);posts.push(p);cyl(0.24,0.28,top,tw,p.x,top/2,p.z,null,6)}
+   for(let h=2;h<top-2;h+=3){for(const[a,b]of(h<8?[[0,1],[2,3]]:[[0,1],[2,3],[0,2],[1,3]])){const A=posts[a].clone().setY(h),B2=posts[b].clone().setY(h+1.5);const d=B2.clone().sub(A);const m=cyl(0.07,0.07,d.length(),br,(A.x+B2.x)/2,(A.y+B2.y)/2,(A.z+B2.z)/2,null,4);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize())}}
+   for(const o of[-1,1]){for(const ub of[1,13]){const a=P(ub,0,o*6),b=P(7.5,26,o*2.0),d=b.clone().sub(a);const m=cyl(0.25,0.25,d.length(),lam(0xffd23b),(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,null,6);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize())}}
+   const b0=P(7.5,0);UT.beacon=ball(0.55,basic(0xff3030),b0.x,top+1.4,b0.z);cyl(0.06,0.06,1.4,lam(0xffffff),b0.x,top+0.7,b0.z,null,5);
+   const f=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];const s0=sA0,s1=TA.near(P(4,29));const n=Math.floor((s1-s0)/0.6);const im=new THREE.InstancedMesh(new THREE.BoxGeometry(0.3,0.12,0.4),lam(0x2a2a30),n);const m4=new THREE.Matrix4(),sd=new THREE.Vector3();
+   for(let i=0;i<n;i++){TA.fr(s0+i*0.6,f);const[p,t,up]=f;sd.crossVectors(up,t).normalize();m4.makeBasis(sd,up,t);m4.setPosition(p.clone().addScaledVector(up,-1.25));im.setMatrixAt(i,m4)}scene.add(im)}
+  // ---- two-level structure: portal frames carry the upper level above the lower level ----
+  {const colM=lam(0xffd23b),beamM=lam(0xf0b020),strM=lam(0xd8dce4);const cols=[],beams=[],struts=[];const f=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
+   for(let u=18;u<=86;u+=4){const a=P(u,0,-3.4),b=P(u,0,3.4);cols.push([a,13.8],[b,13.8]);beams.push([P(u,13.8,0),6.8],[P(u,6.9,0),6.8]);
+     if(rollA(u)===0){TA.fr(TA.near(P(u,UPY)),f);struts.push([P(u,6.9,0),f[0].y-1.85-6.9])}
+     if(rollL(u)===0&&u<74){TL.fr(TL.near(P(u,LOY_)),f);struts.push([P(u,0,0),f[0].y-1.85])}}
+   for(let u=8;u<18;u+=4){TL.fr(TL.near(P(u,3)),f);struts.push([P(u,0,0),f[0].y-1.85])}
+   const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),ang=Math.atan2(UX.x,UX.z);
+   const ci=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3,0.36,1,8),colM,cols.length);cols.forEach(([p,h],i)=>{m4.makeScale(1,h,1);m4.setPosition(p.x,h/2,p.z);ci.setMatrixAt(i,m4)});scene.add(ci);
+   const bi=new THREE.InstancedMesh(new THREE.BoxGeometry(1,0.4,0.4),beamM,beams.length);q.setFromEuler(new THREE.Euler(0,ang+Math.PI/2,0));beams.forEach(([p,w],i)=>{m4.compose(p,q,new THREE.Vector3(w,1,1));bi.setMatrixAt(i,m4)});scene.add(bi);
+   const si=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2,0.24,1,6),strM,struts.length);struts.forEach(([p,h],i)=>{m4.makeScale(1,h,1);m4.setPosition(p.x,p.y+h/2,p.z);si.setMatrixAt(i,m4)});scene.add(si);
+   // pivot tower at the far end and the hydraulic ram
+   for(const o of[-1,1]){for(const du of[-3,3]){const a=P(PIV.u+du,0,o*3.4),b=P(PIV.u,PIV.y-2.2,o*2.2),d=b.clone().sub(a);const m=cyl(0.3,0.3,d.length(),colM,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,null,6);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize())}}
+   const pv=P(PIV.u,PIV.y-2.2);const ax=cyl(0.35,0.35,4.6,lam(0x555560),pv.x,pv.y,pv.z,null,10);ax.rotation.set(Math.PI/2,0,0);ax.rotation.y=0;ax.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(NX.x,0,NX.z));
+   UT.ramBase=P(83,0);UT.ram=cyl(0.32,0.32,1,lam(0xb8bcc4),0,0,0,null,8);UT.ramIn=cyl(0.5,0.5,3,lam(0x3a3a44),0,0,0,null,8);boxm(1.6,0.4,1.6,lam(0x555560),UT.ramBase.x,0.2,UT.ramBase.z)}
+  // ---- station (before the lift), queue, entrance with a bolt ----
+  {const c=P(-5,0,0);const st=grp(c.x,0,c.z);st.rotation.y=Math.atan2(UX.x,UX.z)-Math.PI/2;
+   for(const[x,z]of[[-6,-3.8],[0,-3.8],[6,-3.8],[-6,4.2],[0,4.2],[6,4.2]])cyl(0.3,0.3,6.4,lam(0xffffff),x,3.2,z,st,8);
+   boxm(14,0.5,9.6,lam(0x2a5ae8),0,6.6,0.2,st);
+   for(const zz of[4.9,-4.5])for(let i=0;i<7;i++){const b=boxm(2.1,0.35,0.5,lam(i%2?0xffd23b:0xffffff),-6+i*2,7.05,zz,st);b.rotation.z=(i%2?0.25:-0.25)}
+   boxm(13,1.0,2.4,lam(0xd8d0c0),0,0.5,-2.9,st);boxm(13,1.0,1.4,lam(0xd8d0c0),0,0.5,2.7,st);
+   for(let x=-6;x<=6;x+=1.5)boxm(0.08,1,0.08,lam(0xffd23b),x,1.5,-1.75,st);boxm(12,0.08,0.08,lam(0xffd23b),0,2,-1.75,st);
+   board('ウルトラツイスター',0,8.2,5.1,13,'#2a5ae8',0,st);board('ウルトラツイスター',0,8.2,-4.7,13,'#2a5ae8',0,st);
+   for(let x=-6;x<=6;x+=3)blockW(...(()=>{const p=P(-5+x,0,-2.9);return[p.x,p.z]})(),1.6);
+   for(let r=0;r<3;r++){const z=-4.8-r*1.4;boxm(10,0.08,0.08,lam(0xc0c4cc),-1,0.9,z,st);for(let x=-6;x<=4;x+=2)cyl(0.05,0.05,0.9,lam(0xc0c4cc),x,0.45,z,st,4)}
+   const ar=grp(5,0,-8.6,st);for(const s of[-1,1])cyl(0.25,0.25,4.6,lam(0xffd23b),s*2.4,2.3,0,ar,8);boxm(5.6,0.9,0.4,lam(0x2a5ae8),0,4.8,0,ar);
    const bolt=new THREE.Shape([[0,1],[0.5,1],[0.2,0.25],[0.55,0.25],[-0.15,-1],[0.05,-0.2],[-0.3,-0.2]].map(([x,y])=>new THREE.Vector2(x,y)));mesh(new THREE.ShapeGeometry(bolt),new THREE.MeshBasicMaterial({color:0xffe030,side:THREE.DoubleSide}),0,5.9,0.05,ar).scale.setScalar(0.9)}
-  // ---- tornado sculpture at the entrance (spinning rings) ----
-  {const p=P(2,0,-9);const g=grp(p.x,0,p.z);cyl(1.6,1.8,0.6,lam(0xb8b0a8),0,0.3,0,g,16);const rings=[];for(let i=0;i<9;i++){const r=mesh(new THREE.TorusGeometry(0.35+i*0.22,0.12,6,20),lam(new THREE.Color().setHSL(0.55+i*0.05,0.8,0.6).getHex()),Math.sin(i*0.9)*0.25,0.9+i*0.55,0,g);r.rotation.x=Math.PI/2;rings.push(r)}
-   blockW(p.x,p.z,2);UT.tornado=g;UT.rings=rings}
-  // ---- the car: 3 rows of 2, blue with a yellow bolt; the front-left seat is yours ----
-  const car=grp();{const body=lam(0x2a5ae8),trim=lam(0xffd23b),seatM=lam(0x2a2a32);
-    boxm(2.2,0.55,3.6,body,0,-0.95,0,car);boxm(2.24,0.12,3.64,trim,0,-0.65,0,car);
-    const nose=boxm(2.0,0.5,0.9,body,0,-0.85,2.1,car);nose.rotation.x=0.35;boxm(1.0,0.1,0.5,trim,0,-0.6,2.1,car);{const gb=mesh(new THREE.TorusGeometry(0.42,0.06,6,16,Math.PI),lam(0xffd23b),-0.48,-0.42,1.62,car);gb.rotation.x=-0.5;const gb2=gb.clone();gb2.position.x=0.48;car.add(gb2);const fin=boxm(0.12,0.5,0.9,trim,0,-0.45,2.0,car);fin.rotation.x=0.6}
-    for(const s of[-1,1]){boxm(0.12,0.4,2.6,trim,s*1.12,-0.92,0,car)}
-    for(const z of[-0.55,0.55])for(const s of[-1,1])boxm(0.5,0.25,0.5,lam(0x555560),s*0.9,-1.25,z*2,car);
+  // ---- the car: one 6-seat capsule (3 rows of 2), guide wheels beside the seats, shoulder harnesses ----
+  const car=grp();{const body=lam(0x2a5ae8),trim=lam(0xffd23b),seatM=lam(0x2a2a32),wheelM=lam(0x333338),metal=lam(0xb8bcc4);
+    ball(1,body,0,-0.85,0,car,1.08,0.5,2.1);boxm(2.1,0.12,3.4,trim,0,-0.62,0,car);ball(1,body,0,-0.55,1.75,car,0.9,0.45,0.55);
+    for(const z of[-1.2,0,1.2])for(const s of[-1,1]){boxm(0.32,0.16,0.3,metal,s*0.98,RY,z,car);const w=cyl(0.2,0.2,0.16,wheelM,s*1.08,RY,z,car,10);w.rotation.z=Math.PI/2;const w2=cyl(0.16,0.16,0.12,wheelM,s*(RX-0.02),RY-0.3,z,car,8)}
     const skin=[0xffd9b8,0xf0c8a0,0xe8b890],hair=[0x3a2a1a,0x7a4a2a,0x2a1a0a,0xffd23b],shirt=[0xff5a5a,0xffd23b,0x6ab8ff,0x8ad06a,0xff8ad8,0xffffff];UT.arms=[];
-    for(const z of[1.0,-0.1,-1.2])for(const x of[-0.48,0.48]){boxm(0.7,0.18,0.6,seatM,x,-0.62,z,car);boxm(0.7,1.0,0.14,seatM,x,-0.1,z-0.32,car);
-      for(const s of[-1,1]){const h=boxm(0.08,0.75,0.08,lam(0xc0c4cc),x+s*0.22,0.05,z-0.05,car);h.rotation.x=0.15}boxm(0.5,0.08,0.08,lam(0xffd23b),x,-0.3,z+0.25,car);
+    for(const z of[1.0,-0.1,-1.2])for(const x of[-0.48,0.48]){boxm(0.7,0.18,0.6,seatM,x,-0.62,z,car);boxm(0.7,1.1,0.14,seatM,x,-0.05,z-0.32,car);
+      const hn=mesh(new THREE.TorusGeometry(0.24,0.06,6,12,Math.PI),trim,x,0.28,z-0.05,car);hn.rotation.y=Math.PI/2;
+      for(const s of[-1,1]){const h=boxm(0.08,0.7,0.08,metal,x+s*0.24,-0.05,z+0.02,car);h.rotation.x=-0.1}
       if(z===1.0&&x<0)continue;boxm(0.42,0.5,0.3,lam(pick(shirt)),x,-0.25,z-0.12,car);ball(0.2,lam(pick(skin)),x,0.2,z-0.1,car);ball(0.21,lam(pick(hair)),x,0.3,z-0.13,car,1,0.7,1);
       for(const s of[-1,1]){const a=grp(x+s*0.27,-0.05,z-0.12,car);boxm(0.1,0.5,0.1,lam(pick(skin)),0,0.22,0,a);a.rotation.z=s*0.25;UT.arms.push([a,s])}}}
   UT.car=car;
   // ---- motion ----
-  const sStation=TA.near(P(-4,HY)),sBend=TA.near(P(14,HY)),sTop=TA.near(P(21,27)),sSw=TA.near(P(76,3)),sDrop=TA.near(P(24,16)),sRoll=TA.near(P(34,3)),sSpike=TA.near(P(84,3.5)),sBroll=TB.near(P(54,3,10)),sBhill=TB.near(P(30,7.5,10)),sBhome=TB.near(P(8,HY,0));
-  UT.tr='A';UT.s=sStation;UT.v=0;UT.ph='wait';UT.t=0;UT.excite=0;UT.done=false;
+  const sSt=TL.near(P(-4,HY)),sLift=TL.near(P(4,HY)),sTop=TA.near(P(7,40)),sDrop=TA.near(P(10,20)),sStop=TA.near(P(85,UPY)),sR2=TL.near(P(68,LOY_)),sR3=TL.near(P(46,LOY_)),sHome=TL.near(P(10,HY));
+  {let b=0,by=-1;for(let i=0;i<=TA.NS;i++)if(TA.TP[i].y>by){by=TA.TP[i].y;b=i}UT.sTop=b/TA.NS*TA.L}
+  UT.tr='L';UT.s=sSt;UT.v=0;UT.ph='wait';UT.t=0;UT.excite=0;UT.done=false;UT.lt=0;UT.ft=0;
   const F=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],xv=new THREE.Vector3(),yv=new THREE.Vector3(),tv=new THREE.Vector3(),m3=new THREE.Matrix4();
-  UT.place=()=>{const T=UT.tr==='A'?TA:TB;T.fr(UT.s,F);const[p,t,up]=F;tv.copy(t);if(UT.tr==='B')tv.negate();car.position.copy(p);xv.crossVectors(up,tv).normalize();yv.crossVectors(tv,xv);m3.makeBasis(xv,yv,tv);car.quaternion.setFromRotationMatrix(m3)};UT.place();
+  const tab0={l:liftTab.quaternion.clone(),f:farTab.quaternion.clone()},qx=new THREE.Quaternion(),XA=new THREE.Vector3(1,0,0);
+  const setTabs=()=>{qx.setFromAxisAngle(XA,-UT.lt*Math.PI/2);liftTab.quaternion.copy(tab0.l).multiply(qx);qx.setFromAxisAngle(XA,-UT.ft*TILT);farTab.quaternion.copy(tab0.f).multiply(qx);liftTab.updateMatrixWorld(true);farTab.updateMatrixWorld(true);
+    const top=farTab.localToWorld(new THREE.Vector3(0,-2.0,-6.5));const d=top.clone().sub(UT.ramBase);const L=d.length();const mid=UT.ramBase.clone().addScaledVector(d,0.5);const qq=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize());
+    UT.ram.position.copy(mid);UT.ram.quaternion.copy(qq);UT.ram.scale.set(1,L,1);UT.ramIn.position.copy(UT.ramBase).addScaledVector(d.clone().normalize(),1.5);UT.ramIn.quaternion.copy(qq)};
+  const onTab=new THREE.Matrix4(),tmpM=new THREE.Matrix4();
+  UT.place=()=>{if(UT.tr==='lt'||UT.tr==='ft'){const tab=UT.tr==='lt'?liftTab:farTab;tmpM.multiplyMatrices(tab.matrixWorld,onTab);tmpM.decompose(car.position,car.quaternion,new THREE.Vector3());return}
+    const T=UT.tr==='A'?TA:TL;T.fr(UT.s,F);const[p,t,up]=F;tv.copy(t);if(UT.tr==='L')tv.negate();car.position.copy(p);xv.crossVectors(up,tv).normalize();yv.crossVectors(tv,xv);m3.makeBasis(xv,yv,tv);car.quaternion.setFromRotationMatrix(m3)};
+  const grab=tab=>{tab.updateMatrixWorld(true);car.updateMatrix();onTab.copy(tab.matrixWorld).invert().multiply(car.matrix)};
+  setTabs();UT.place();
   const say=(k,m,d=1.6)=>{if(UT.riding&&!UT['_'+k]){UT['_'+k]=1;toast(m,d);tone(880,.25,'triangle',.04)}};
-  const ROLLMSG=['ツイスト 1かいめ！ ぐるり〜ん','2かいめ！ こんどは はんたい まわり！','3かいめ！ さいごの ツイスト！'];
-  UT.step=(dt)=>{UT.t+=dt;const r=UT.riding;
-    if(UT.ph==='wait'){UT.v=0;if(UT.t>(r?2.8:7)){UT.ph='go';UT.t=0;UT.done=false;for(const k in UT)if(k[0]==='_')delete UT[k];if(r){toast('しゅっぱ〜つ！',1.3);tone(660,.3,'square',.04)}}UT.place();return}
-    const T=UT.tr==='A'?TA:TB;T.fr(UT.s,F);const ty=(UT.tr==='A'?1:-1)*0;let gy=F[1].y;
-    if(UT.tr==='A'){
-      if(UT.ph==='go'){UT.v=UT.s<sBend-3?6:3;if(UT.s>sBend)say('lift','あおむけに なって… まっすぐ うえへ！',2);if(UT.s>sBend+12)say('l2','カタカタ… そらしか みえない！',2);
-        r&&(UT.ck=(UT.ck||0)-dt,UT.ck<=0&&UT.s>sBend&&(UT.ck=0.16,tone(200,.03,'square',.04)));
-        if(UT.s>=sTop+0.6){UT.ph='hold';UT.t=0;UT.v=0;say('top','てっぺん！ した みて… ドキドキ…',2)}}
-      else if(UT.ph==='hold'){UT.v=0;if(UT.t>1.6){UT.ph='run';UT.v=1.5}}
-      else{UT.v+=(-9.8*gy-0.0016*UT.v*Math.abs(UT.v)-0.04*Math.sign(UT.v))*dt;
-        if(UT.s>sDrop&&UT.s<sRoll&&UT.v>0)say('drop','ストーーーン！！ ほぼ まっすぐ した！',1.6);
-        const u=uOf(F[0]);if(UT.v>0&&u>29&&u<34)UT.v=Math.min(UT.v,Math.max(11,UT.v-30*dt));
-        if(UT.v>0&&u>34&&u<66){const i=Math.floor((u-34)/32*3);say('r'+i,ROLLMSG[i],1.3);if(!UT['_w'+i]){UT['_w'+i]=1;r&&tone(500,.7,'sawtooth',.025,500)}}
-        if(UT.s>sSpike&&UT.v>0)say('sp','のぼって… のぼって…',1.4);
-        if(UT.s>sSpike&&Math.abs(UT.v)<1.2)say('stop','とまった〜！？',1.2);
-        if(UT.v<0&&UT.s>sSw)say('back','うしろむきで もどるよ〜！',1.6);
-        if(UT.v<0&&UT.s<=sSw){UT.tr='B';UT.s=0;UT.v=-UT.v;say('sw','ガシャン！ レールが きりかわった！',1.6);r&&noise(.3,.12,300,1,0,'lowpass');SW_flash=1.2}}
-      if(UT.s>TA.L-1){UT.s=TA.L-1;UT.v=Math.min(UT.v,0)}}
-    else{UT.v+=(-9.8*gy-0.0016*UT.v*Math.abs(UT.v)-0.04)*dt;
-      if(UT.s<sBhome){if(UT.v<6)UT.v+=(6-UT.v)*dt*2}
-      else{const rem=TB.L-UT.s;UT.v=Math.max(0.5,Math.min(UT.v,Math.sqrt(2*4*Math.max(0,rem))));if(rem<0.15){UT.s=0;UT.tr='A';UT.s=sStation;UT.v=0;UT.ph='wait';UT.t=0;UT.done=true;if(r)toast('おかえり〜！ すごかったね！',2.2);UT.place();return}}
-      if(UT.s>sBroll-3&&UT.s<sBroll+12)say('br','うしろむき ツイスト〜！',1.4);if(UT.s>sBhill-4)say('bh','ふわっ！',1)}
-    UT.s+=UT.v*dt;UT.place();
-    const u=uOf(car.position);UT.excite=Math.max(UT.excite-dt*1.5,(UT.ph==='run'&&((u>24&&u<70)||UT.tr==='B'&&UT.v>6))?1:0)};
-  let SW_flash=0;
-  ANIM.push((dt,t)=>{const d=Math.min(dt,0.05);if(!UT.riding)UT.step(d);
-    UT.beacon.material.color.setHex(Math.sin(t*6)>0?0xff3030:0x601010);UT.tornado.rotation.y+=d*1.4;UT.rings.forEach((g,i)=>g.position.x=Math.sin(t*2+i*0.7)*0.35);
-    SW_flash=Math.max(0,SW_flash-d);UT.sw.forEach(l=>l.material.color.setHex(SW_flash>0&&Math.sin(t*20)>0?0xff3030:0x30ff60));
+  UT.step=(dt)=>{UT.t+=dt;const r=UT.riding;const ph=UT.ph;
+    if(ph==='wait'){UT.v=0;if(UT.t>(r?2.8:7)){UT.ph='out';UT.t=0;UT.done=false;for(const k in UT)if(k[0]==='_')delete UT[k];if(r){toast('しゅっぱ〜つ！ リフトへ すすむよ',1.6);tone(660,.3,'square',.04)}}}
+    else if(ph==='out'){UT.s-=3*dt;if(UT.s<=sLift){UT.s=sLift;UT.place();grab(liftTab);UT.tr='lt';UT.ph='tilt1';UT.t=0;say('t1','ガコン！ うしろに たおれて… あおむけ！',2);r&&noise(.4,.12,250,1,0,'lowpass')}}
+    else if(ph==='tilt1'){UT.lt=sm(Math.min(1,UT.t/2.2));if(UT.t>2.6){UT.tr='A';UT.s=0;UT.ph='lift';UT.t=0}}
+    else if(ph==='lift'){UT.s+=3*dt;if(UT.s>4)UT.lt=Math.max(0,UT.lt-dt*0.6);say('l','まっすぐ うえへ… たかさ 35m！',2);if(UT.s>14)say('l2','カタカタ… そらしか みえない！',2);
+      if(r){UT.ck=(UT.ck||0)-dt;if(UT.ck<=0){UT.ck=0.16;tone(200,.03,'square',.04)}}
+      if(UT.s>=UT.sTop+0.8){UT.ph='hold';UT.t=0;say('top','てっぺん！ 85ど の きゅうこうか… ドキドキ',2)}}
+    else if(ph==='hold'){UT.lt=Math.max(0,UT.lt-dt*0.6);if(UT.t>1.6){UT.ph='run';UT.v=1.5}}
+    else if(ph==='run'){TA.fr(UT.s,F);UT.lt=Math.max(0,UT.lt-dt*0.6);UT.v+=(-9.8*F[1].y-0.0016*UT.v*UT.v-0.04)*dt;const u=uOf(F[0]);
+      if(UT.s>sDrop)say('drop','ストーーーン！！',1.4);if(u>24&&u<30)UT.v=Math.min(UT.v,Math.max(13,UT.v-25*dt));
+      if(u>30&&u<42){say('r1','まえむき きりもみ 1かいてん！',1.6);if(!UT._w1){UT._w1=1;r&&tone(500,.7,'sawtooth',.025,500)}}
+      if(u>60){const rem=sStop-UT.s;UT.v=Math.max(0.3,Math.min(UT.v,Math.sqrt(2*3.2*Math.max(0,rem))));say('br','ブレーキ… キキーッ',1.2);if(rem<0.08){UT.s=sStop;UT.v=0;UT.place();grab(farTab);UT.tr='ft';UT.ph='stop';UT.t=0;say('st','とまった… つぎは なにが おきる？',1.6)}}
+      UT.s+=UT.v*dt}
+    else if(ph==='stop'){if(UT.t>1.2){UT.ph='tilt2';UT.t=0;say('t2','ガコン！ レールごと かたむいた〜！',2);r&&noise(.6,.12,200,1,0,'lowpass')}}
+    else if(ph==='tilt2'){UT.ft=sm(Math.min(1,UT.t/2.4));if(UT.t>2.8){UT.tr='L';UT.s=0;UT.v=0.3;UT.ph='back';UT.t=0;say('bk','うしろむきで したの レールへ！',1.8)}}
+    else if(ph==='back'){TL.fr(UT.s,F);UT.v+=(-9.8*F[1].y-0.0016*UT.v*UT.v-0.04)*dt;const u=uOf(F[0]);if(UT.s>8)UT.ft=Math.max(0,UT.ft-dt*0.4);
+      if(UT.s>sR2-2&&u>56)say('r2','うしろむき きりもみ 2かいめ！',1.5);if(UT.s>sR3-2&&u<46&&u>34)say('r3','3かいめ！ ぐるり〜ん',1.5);
+      if(UT.s<sHome){if(UT.v<6&&UT.s>12)UT.v+=(6-UT.v)*dt*2}
+      else{const rem=sSt-UT.s;UT.v=Math.max(0.4,Math.min(UT.v,Math.sqrt(2*3.5*Math.max(0,rem))));if(rem<0.1){UT.s=sSt;UT.v=0;UT.ph='wait';UT.t=0;UT.done=true;UT.ft=0;if(r)toast('おかえり〜！ すごかったね！',2.2)}}
+      UT.s+=UT.v*dt}
+    setTabs();UT.place();
+    const u=uOf(car.position);UT.excite=Math.max(UT.excite-dt*1.5,((UT.ph==='run'&&u>8&&u<44)||(UT.ph==='back'&&UT.v>5))?1:0)};
+  ANIM.push((dt,t)=>{const d=Math.min(dt,0.05);if(!UT.riding)UT.step(d);UT.beacon.material.color.setHex(Math.sin(t*6)>0?0xff3030:0x601010);
     UT.arms.forEach(([a,s],i)=>{a.rotation.z=s*(0.25+UT.excite*(2.5+0.2*Math.sin(t*9+i)))})});
   const pad=P(-2,0,-8);
   RIDES.push({name:'ウルトラツイスター',x:pad.x,z:pad.z,r:4.5,open:true,board:()=>startRide({name:'ウルトラツイスター',seat:()=>car,eye:new THREE.Vector3(-0.48,0.05,0.9),fwd:new THREE.Vector3(0,-0.25,1),me:new THREE.Vector3(-0.48,-0.92,1.0),meS:0.48,out:14,
-    onStart(r){UT.riding=true;UT.tr='A';UT.s=sStation;UT.v=0;UT.ph='wait';UT.t=0;UT.done=false;UT.place();toast('あんぜんバー よし！ 3、2、1…',2);[440,440,880].forEach((f,i)=>tone(f,.2,'square',.04,0,i*.7))},
+    onStart(r){UT.riding=true;UT.tr='L';UT.s=sSt;UT.v=0;UT.ph='wait';UT.t=0;UT.done=false;UT.lt=0;UT.ft=0;setTabs();UT.place();toast('かたの ハーネス よし！ 3、2、1…',2);[440,440,880].forEach((f,i)=>tone(f,.2,'square',.04,0,i*.7))},
     update(dt,r){UT.step(Math.min(dt,0.05));windOn(Math.min(0.15,Math.abs(UT.v)*0.007));r.tk=(r.tk||0)-dt;if(r.tk<=0&&Math.abs(UT.v)>3){r.tk=clamp(1.2/Math.abs(UT.v),0.04,0.3);noise(.04,.05,900,2)}
       if(r.me)r.me.arms.forEach((a,i)=>a.rotation.z=(i?-1:1)*(0.15+UT.excite*2.6))},
     done(r){return UT.done&&r.t>3},onEnd(){UT.riding=false}})});
-  floatSign('ウルトラツイスター',P(21,0).x,33,P(21,0).z,'#2a5ae8',11);floatSign('ツイスト！',P(50,0).x,9,P(50,0).z,'#e0204a',7);
+  floatSign('ウルトラツイスター',P(7.5,0).x,40,P(7.4,0).z,'#2a5ae8',11);
 }
 // star flyer: chairs climb a very tall tower while spinning
 {const[x,z]=W(598,809);const g=grp(x,0,z);const H=44;cyl(1.1,1.6,H,lam(0xf4f4f4),0,H/2,0,g,10);for(let i=0;i<9;i++)cyl(1.2,1.2,0.6,lam(0x3a7ae8),0,4+i*4.6,0,g,10);ball(1.6,basic(0xffe060),0,H+1,0,g);
