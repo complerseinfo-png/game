@@ -17,15 +17,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#f4f1ea;font-family:va
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .btn{position:fixed;z-index:5;border:3px solid var(--ink);border-radius:18px;background:#fff;color:var(--ink);font:800 17px var(--font);padding:8px 14px;box-shadow:0 4px 0 var(--ink)}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
-#run{right:14px;bottom:20px;width:96px;height:96px;border-radius:50%;background:#ffd23b;font-size:20px}
-#run.on{background:#ff8a5a;color:#fff}
+#rot{position:fixed;right:12px;bottom:12px;display:flex;gap:10px;z-index:5}#rot .rb{position:static;font-size:30px;width:66px;height:66px;padding:0}
+#hint{position:fixed;left:50%;top:68px;transform:translateX(-50%);z-index:4;pointer-events:none;background:rgba(255,255,255,.9);border:3px solid var(--ink);border-radius:14px;padding:4px 14px;font:800 17px var(--font);white-space:nowrap}
 #mapb{right:14px;top:max(10px,env(safe-area-inset-top));}
 #snd{right:110px;top:max(10px,env(safe-area-inset-top));}
 #mini{position:fixed;left:10px;top:max(10px,env(safe-area-inset-top));z-index:4;border:3px solid var(--ink);border-radius:12px;background:#fff;width:200px;height:130px;pointer-events:none}
-#joy{position:fixed;left:24px;bottom:24px;width:150px;height:150px;border-radius:50%;background:rgba(26,36,64,.14);border:3px solid rgba(26,36,64,.35);z-index:4;pointer-events:none}
-#knob{position:absolute;left:45px;top:45px;width:60px;height:60px;border-radius:50%;background:#fff;border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink)}
-#near{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:5;display:flex;gap:8px;align-items:center;background:#fff;border:3px solid var(--ink);border-radius:20px;padding:6px 8px 6px 16px;box-shadow:0 4px 0 var(--ink);font:800 20px var(--font);white-space:nowrap}
-#near button{border:3px solid var(--ink);border-radius:14px;background:#5ac8fa;color:#fff;font:800 20px var(--font);padding:6px 14px;-webkit-text-stroke:.5px var(--ink)}
+#act{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;font:800 clamp(20px,4.2vw,32px) var(--font);padding:10px 30px;border-radius:999px;border:5px solid var(--ink);background:#ffcc33;color:var(--ink);box-shadow:0 6px 0 var(--ink);white-space:nowrap}
+#act:active{transform:translateX(-50%) translateY(4px);box-shadow:0 2px 0 var(--ink)}
 #msg{position:fixed;left:50%;top:22%;transform:translate(-50%,-50%);z-index:6;pointer-events:none;background:#fff;border:4px solid var(--ink);border-radius:22px;padding:6px 22px;font:800 clamp(22px,5vw,40px) var(--font);box-shadow:0 5px 0 var(--ink);white-space:nowrap;transition:opacity .3s}
 #zone{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);z-index:4;pointer-events:none;background:rgba(255,255,255,.85);border:3px solid var(--ink);border-radius:14px;padding:3px 14px;font:800 17px var(--font);white-space:nowrap}
 #flash{position:fixed;inset:0;background:#fff;z-index:8;pointer-events:none;opacity:0;transition:opacity .4s}
@@ -43,17 +41,17 @@ html,body{margin:0;height:100%;overflow:hidden;background:#f4f1ea;font-family:va
 <canvas id="c"></canvas>
 <canvas id="mini" width="400" height="260"></canvas>
 <div id="zone" hidden></div>
-<div id="joy"><div id="knob"></div></div>
-<button class="btn" id="run">はしる</button>
+<div id="hint">スワイプした ほうへ はしるよ！ タッチで とまる</div>
+<div id="rot"><button class="btn rb" id="rotL">⟲</button><button class="btn rb" id="rotR">⟳</button></div>
 <button class="btn" id="mapb">マップ</button>
 <button class="btn" id="snd">おと ON</button>
-<div id="near" hidden><span id="nearT"></span><button id="nearB">さわる</button></div>
+<button id="act" hidden>さわる！</button>
 <div id="msg" hidden></div>
 <div id="flash"></div>
 <div id="photo" hidden><img id="photoI"></div>
 <div id="bigmap" hidden><canvas id="bm" width="1000" height="660"></canvas><p>いきたい ところを タッチすると ワープ！</p></div>
 <div id="start"><h1>でんきやさん たんけん</h1>
-<p>ひだりの まるで あるく ／ がめんを ゆびで うごかすと みまわす<br>でんきせいひんを タッチすると うごくよ！</p>
+<p>スワイプした ほうへ はしるよ！ タッチで とまる<br>でんきせいひんを タッチすると うごくよ！</p>
 <button class="btn" id="go" disabled>はいる！</button><div id="load">じゅんびちゅう…</div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -110,12 +108,12 @@ const PICK=[],ITEMS=[];
 function reg(g,name,fn){const rec={g,name,fn,pos:null};g.traverse(m=>{if(m.isMesh){m.userData.it=rec;PICK.push(m)}});ITEMS.push(rec);return rec}
 const SOL=[];function solid(x1,z1,x2,z2){SOL.push([Math.min(x1,x2),Math.min(z1,z2),Math.max(x1,x2),Math.max(z1,z2)])}
 function foot(x,z,w,d,ry){if(Math.abs(Math.sin(ry||0))>0.5){const t=w;w=d;d=t}solid(x-w/2,z-d/2,x+w/2,z+d/2)}
-function collide(p,r){for(const s of SOL){if(p.x>s[0]-r&&p.x<s[2]+r&&p.z>s[1]-r&&p.z<s[3]+r){const dl=p.x-(s[0]-r),dr=s[2]+r-p.x,du=p.z-(s[1]-r),dd=s[3]+r-p.z,m=Math.min(dl,dr,du,dd);if(m===dl)p.x=s[0]-r;else if(m===dr)p.x=s[2]+r;else if(m===du)p.z=s[1]-r;else p.z=s[3]+r}}}
+function collide(p,r,list){for(const s of (list||SOL)){if(p.x>s[0]-r&&p.x<s[2]+r&&p.z>s[1]-r&&p.z<s[3]+r){const dl=p.x-(s[0]-r),dr=s[2]+r-p.x,du=p.z-(s[1]-r),dd=s[3]+r-p.z,m=Math.min(dl,dr,du,dd);if(m===dl)p.x=s[0]-r;else if(m===dr)p.x=s[2]+r;else if(m===du)p.z=s[1]-r;else p.z=s[3]+r}}}
 // ---------- map geometry (photo is taken at an angle; undo the perspective) ----------
 const WID=80,DEP=52;
 function P(px,py){const t=py-690,L=193.4-0.141*t,R=972.45+0.195*t,u=(px-L)/(R-L),v=2315*Math.log(1+0.336*t/778)/517.7;return {x:u*WID,z:v*DEP}}
 function RC(x1,y1,x2,y2){const a=P(x1,y1),b=P(x2,y2),c=P(x1,y2),d=P(x2,y1);return {x1:(a.x+c.x)/2,x2:(b.x+d.x)/2,z1:(a.z+d.z)/2,z2:(b.z+c.z)/2}}
-const BZ1=P(500,685).z,BZ2=P(500,1275).z,NT=P(438,712),NB2=P(605,1220);
+let WALLN0=0;const BZ1=P(500,685).z,BZ2=P(500,1275).z,NT=P(438,712),NB2=P(605,1220);
 // zones (from the floor guide)
 const ZONES=[
  {n:'キッチン・おふろ・トイレ',c:'#8cc85a',r:[185,712,395,778],w:[290,790]},
@@ -156,13 +154,13 @@ ZONES.forEach(z=>{z.R=RC(...z.r);z.W=P(...z.w)});
  // notches
  box(scene,NT.x,WH,NT.z-BZ1,WM,NT.x/2,0,(NT.z+BZ1)/2);solid(0,BZ1,NT.x,NT.z);
  const lz=P(180,840);box(scene,lz.x,WH,lz.z-NT.z,WM,lz.x/2,0,(lz.z+NT.z)/2);solid(0,NT.z,lz.x*0.9,lz.z);
- box(scene,NB2.x,WH,BZ2-NB2.z,WM,NB2.x/2,0,(NB2.z+BZ2)/2);solid(0,NB2.z,NB2.x,BZ2);
+ box(scene,NB2.x,WH,BZ2-NB2.z,WM,NB2.x/2,0,(NB2.z+BZ2)/2);solid(0,NB2.z,NB2.x,BZ2);WALLN0=SOL.length;
  // pillars
  for(let i=1;i<6;i++)for(let j=1;j<4;j++){const x=i*WID/6,z=j*DEP/4;let ok=true;for(const s of SOL)if(x>s[0]-1&&x<s[2]+1&&z>s[1]-1&&z<s[3]+1)ok=false;if(ok){/* pillars placed later if free */}}
 })();
 // hanging signs
-function sign(x,z,text,col,w=4.2,ry=0){const t=label(text,col,'#fff',512,112,62);const m=new THREE.Mesh(GB,[M(col),M(col),M(col),M(col),basic(t),basic(t)]);m.scale.set(w,0.9,0.08);m.position.set(x,3.55,z);m.rotation.y=ry;scene.add(m);
- [-1,1].forEach(s=>box(scene,0.03,0.6,0.03,0x888888,x+Math.cos(ry)*s*w*0.4,4.0,z-Math.sin(ry)*s*w*0.4));return m}
+function sign(x,z,text,col,w=4.2,ry=0){const t=label(text,col,'#fff',512,112,62);const m=new THREE.Mesh(GB,[M(col),M(col),M(col),M(col),basic(t),basic(t)]);m.scale.set(w,0.8,0.08);m.position.set(x,4.0,z);m.rotation.y=ry;scene.add(m);
+ [-1,1].forEach(s=>box(scene,0.03,0.2,0.03,0x888888,x+Math.cos(ry)*s*w*0.4,4.4,z-Math.sin(ry)*s*w*0.4));return m}
 // ---------- shared screen textures ----------
 const CH=[],CHF=[];
 function channel(draw){const t=ctex(256,144,()=>{});CH.push(t);CHF.push(draw);return t}
@@ -213,7 +211,7 @@ function efan(p,x,y,z,ry){const g=sub(p,x,y,z,ry);cyl(g,0.2,0.04,WHITE,0,0,0);cy
 let seated=null;
 function mchair(p,x,y,z,ry,col){const g=sub(p,x,y,z,ry);box(g,0.8,0.4,0.9,col,0,0,0);box(g,0.62,0.12,0.7,0x3a3a44,0,0.4,0.02);const bk=sub(g,0,0.45,-0.35,0);bk.rotation.x=-0.35;box(bk,0.66,1.05,0.25,col,0,0,0);box(bk,0.56,0.9,0.03,0x3a3a44,0,0.1,0.13);
  [-1,1].forEach(s=>box(g,0.12,0.32,0.8,col,s*0.37,0.4,0.03));const ft=sub(g,0,0.35,0.45,0);ft.rotation.x=0.5;box(ft,0.5,0.15,0.45,col,0,-0.4,0.1);
- reg(g,'マッサージチェア',()=>{if(seated)return;const fw=wdir(g,0,0,1),pos=wp(g,0,0,0.25);seated={t:4.5,g,x:g.position.x};player.x=pos.x;player.z=pos.z;player.yaw=Math.atan2(-fw.x,-fw.z);player.pitch=-0.05;SND.motor(4.5);msg('ぶるぶる〜 きもちいい〜',2,true)});return g}
+ reg(g,'マッサージチェア',()=>{if(seated)return;const fw=wdir(g,0,0,1),pos=wp(g,0,0,0.08);seated={t:4.5,g,x:g.position.x};go.target=null;player.x=pos.x;player.z=pos.z;player.head=Math.atan2(fw.x,fw.z);camYaw=player.head;camAutoT=6;SND.motor(4.5);msg('ぶるぶる〜 きもちいい〜',2,true)});return g}
 function toilet(p,x,y,z,ry){const g=sub(p,x,y,z,ry);cyl(g,0.17,0.38,WHITE,0,0,0.06,16,0.8);cyl(g,0.21,0.06,WHITE,0,0.38,0.08,16);box(g,0.42,0.36,0.18,WHITE,0,0.42,-0.2);box(g,0.42,0.06,0.2,0xe8e8e8,0,0.78,-0.2);
  const w=cyl(g,0.15,0.01,M(0x7ac8ff,{emissive:0x2a4a6a}),0,0.42,0.08,16);const lid=sub(g,0,0.45,-0.1,0);const lm=cyl(lid,0.2,0.03,0xf8f8f8,0,0,0.19,16);lm.scale.z=0.24;
  let st=0;reg(g,'トイレ',()=>{if(st===0){st=1;tw(lid.rotation,'x',-1.55,0.6);tone(400,.5,'sine',.03,200);msg('ふたが ウィーン',1.2)}else if(st===1){st=2;SND.water(2.5);msg('ジャー！',1.2,true);ani(dt=>{w.rotation.y+=dt*12;return st===2});after(2.5,()=>{st=0;tw(lid.rotation,'x',0,0.6)})}});return g}
@@ -453,47 +451,70 @@ function mergeStatic(){scene.updateMatrixWorld(true);const GL=new Set([GB,GS,...
    for(let i=0;i<I.count;i++)idx[oi+i]=I.getX(i)+ov;ov+=A.count;oi+=I.count});
   const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(pos,3));bg.setAttribute('normal',new THREE.BufferAttribute(nor,3));bg.setAttribute('uv',new THREE.BufferAttribute(uv,2));bg.setIndex(new THREE.BufferAttribute(idx,1));bg.computeBoundingSphere();scene.add(new THREE.Mesh(bg,mat))}}
 let cullT=0;function cullItems(){for(const r of ITEMS){if(!r.pos||r.dyn)r.pos=r.g.getWorldPosition(new V3());const dx=r.pos.x-player.x,dz=r.pos.z-player.z;r.g.visible=dx*dx+dz*dz<CULL*CULL}}
-// ---------- player & controls ----------
-const S0=P(905,1100);const player={x:S0.x,z:S0.z,yaw:0.35,pitch:0};let running=false,shake=0,step=0;
-const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
-let joy=null,look=null,jv={x:0,y:0};const cv=$('c');
-cv.addEventListener('pointerdown',e=>{ac();if(!joy&&e.clientX<innerWidth*0.42&&e.clientY>innerHeight*0.5){joy={id:e.pointerId,x:e.clientX,y:e.clientY};$('joy').style.left=(e.clientX-75)+'px';$('joy').style.top=(e.clientY-75)+'px';$('joy').style.bottom='auto'}
- else if(!look)look={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now()}});
-addEventListener('pointermove',e=>{if(joy&&e.pointerId===joy.id){let dx=e.clientX-joy.x,dy=e.clientY-joy.y;const l=Math.hypot(dx,dy),m=60;if(l>m){dx*=m/l;dy*=m/l}jv.x=dx/m;jv.y=dy/m;$('knob').style.transform=`translate(${dx}px,${dy}px)`}
- else if(look&&e.pointerId===look.id){const dx=e.clientX-look.x,dy=e.clientY-look.y;look.x=e.clientX;look.y=e.clientY;if(!seated){player.yaw-=dx*0.006;player.pitch=clamp(player.pitch-dy*0.004,-0.9,0.7)}}});
-function endPtr(e){if(joy&&e.pointerId===joy.id){joy=null;jv.x=jv.y=0;$('knob').style.transform='';const j=$('joy');j.style.left='24px';j.style.top='';j.style.bottom='24px'}
- else if(look&&e.pointerId===look.id){if(Math.hypot(e.clientX-look.sx,e.clientY-look.sy)<12&&performance.now()-look.t<400)tapAt(e.clientX,e.clientY);look=null}}
-addEventListener('pointerup',endPtr);addEventListener('pointercancel',endPtr);
+// ---------- the boy (third person; same controls as the park game) ----------
+const S0=P(905,1100);const player={x:S0.x,z:S0.z,head:PI,v:0,px:S0.x,pz:S0.z};let shake=0;
+let camYaw=0,camPitch=0.36,camDist=5.4,camAutoT=0,rotDir=0;
+function makeBoy(){const g=new THREE.Group();scene.add(g);const root=sub(g,0,0,0,0);root.scale.setScalar(0.62);const skin=0xffd9b8;const P2={g,legs:[],arms:[]};
+ const shm=new THREE.Mesh(new THREE.CircleGeometry(0.3,16),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:0.2,depthWrite:false}));shm.rotation.x=-PI/2;shm.position.y=0.02;g.add(shm);
+ const BL=(r,c,x,y,z,p,sx=1,sy=1,sz=1)=>{const m=sph(p,1,c,x,y,z);m.scale.set(r*sx,r*sy,r*sz);return m};
+ for(const s of[-1,1]){const l=sub(root,s*0.15,0.6,0,0);cyl(l,0.1,0.42,skin,0,-0.49,0,8);BL(0.13,0xff4a3a,0,-0.52,0.06,l,1,0.65,1.4);box(l,0.24,0.2,0.26,0x2a5ac8,0,-0.12,0);P2.legs.push(l)}
+ box(root,0.56,0.3,0.36,0x2a5ac8,0,0.53,0);BL(0.32,0xffd23b,0,0.98,0,root,1,1.05,0.8);const tr=new THREE.Mesh(new THREE.TorusGeometry(0.16,0.04,6,12),M(0xff4a3a));tr.position.set(0,1.18,0.2);root.add(tr);
+ for(const s of[-1,1]){const a=sub(root,s*0.33,1.15,0,0);cyl(a,0.08,0.4,0xffd23b,0,-0.35,0,8);BL(0.09,skin,0,-0.38,0,a);a.rotation.z=s*0.15;P2.arms.push(a)}
+ const hd=sub(root,0,1.62,0,0);BL(0.38,skin,0,0,0,hd);BL(0.4,0x3a2a1a,0,0.1,-0.06,hd,1,0.85,1);BL(0.41,0xe8402a,0,0.16,0,hd,1,0.6,1);box(hd,0.5,0.05,0.35,0xe8402a,0,0.095,0.4);
+ for(const s of[-1,1]){BL(0.05,0x2a2226,s*0.13,0,0.34,hd,1,1.2,0.6);BL(0.06,0xffa0b4,s*0.22,-0.1,0.3,hd,1,0.6,0.4);BL(0.08,skin,s*0.38,0,0,hd)}
+ const mo=new THREE.Mesh(new THREE.TorusGeometry(0.07,0.015,4,10,PI),M(0x8a2a2a));mo.position.set(0,-0.12,0.35);mo.rotation.z=PI;hd.add(mo);return P2}
+let boy=null;
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true});addEventListener('keyup',e=>{keys[e.code]=false});
+const go={id:null,target:null,stuck:0};const cv=$('c');
+function swipeRun(dx,dy){if(seated)return;const fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),rx=-fz,rz=fx;let wx=rx*dx+fx*(-dy),wz=rz*dx+fz*(-dy);const l=Math.hypot(wx,wz)||1;wx/=l;wz/=l;go.target={x:player.x+wx*30,z:player.z+wz*30};go.stuck=0;$('hint').hidden=true;go.swiped=true}
+cv.addEventListener('pointerdown',e=>{ac();if(go.id===null){go.id=e.pointerId;go.sx=e.clientX;go.sy=e.clientY;go.swiped=false}try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(e.pointerId===go.id){const dx=e.clientX-go.sx,dy=e.clientY-go.sy;if(Math.hypot(dx,dy)>30)swipeRun(dx,dy)}});
+function endPtr(e){if(e.pointerId===go.id){go.id=null;if(!go.swiped){go.target=null;tapAt(e.clientX,e.clientY)}}}
+cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
+for(const[id,d]of[['rotL',1],['rotR',-1]]){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();rotDir=d;ac()});for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>{rotDir=0})}
 const RAY=new THREE.Raycaster();
-function tapAt(x,y){RAY.setFromCamera({x:x/innerWidth*2-1,y:-(y/innerHeight)*2+1},cam);RAY.far=9;const h=RAY.intersectObjects(PICK,false)[0];if(h&&h.object.userData.it){fire(h.object.userData.it)}}
+function tapAt(x,y){RAY.setFromCamera({x:x/innerWidth*2-1,y:-(y/innerHeight)*2+1},cam);RAY.far=16;const h=RAY.intersectObjects(PICK,false).find(h=>h.object.visible);if(h&&h.object.userData.it){fire(h.object.userData.it)}}
 function fire(rec){rec.fn();const p=rec.g.getWorldPosition(new V3());for(let i=0;i<3;i++)part(p.clone().add(new V3(rand(-.2,.2),0.4,rand(-.2,.2))),new V3(rand(-1,1),1.5,rand(-1,1)),0xffffff,0.6,0.18,3,starT)}
-$('run').onclick=()=>{running=!running;$('run').classList.toggle('on',running);tone(running?700:500,.08,'triangle',.05)};
 $('snd').onclick=()=>{muted=!muted;$('snd').textContent=muted?'おと OFF':'おと ON';if(muted)try{speechSynthesis.cancel()}catch(e){}};
-let nearRec=null;$('nearB').onclick=()=>{if(nearRec)fire(nearRec)};
-function updateNear(){let best=null,bd=3.2;const fx=-Math.sin(player.yaw),fz=-Math.cos(player.yaw);for(const r of ITEMS){if(!r.pos||r.dyn){r.pos=r.g.getWorldPosition(new V3());}const dx=r.pos.x-player.x,dz=r.pos.z-player.z,d=Math.hypot(dx,dz);if(d<bd&&(dx*fx+dz*fz)/(d+1e-6)>0.35){bd=d;best=r}}
- nearRec=best;$('near').hidden=!best;if(best)$('nearT').textContent=best.name}
+let nearRec=null;$('act').onclick=()=>{if(nearRec)fire(nearRec)};
+function updateNear(){let best=null,bd=2.6;const fx=Math.sin(player.head),fz=Math.cos(player.head);for(const r of ITEMS){if(!r.pos||r.dyn){r.pos=r.g.getWorldPosition(new V3());}const dx=r.pos.x-player.x,dz=r.pos.z-player.z,d=Math.hypot(dx,dz);if(d<bd&&(dx*fx+dz*fz)/(d+1e-6)>0.2){bd=d;best=r}}
+ nearRec=best;$('act').hidden=!best;if(best)$('act').textContent=best.name+'を さわる！'}
+function updateWalk(dt,t){let mx=0,my=0;if(keys.ArrowLeft||keys.KeyA)mx=-1;if(keys.ArrowRight||keys.KeyD)mx=1;if(keys.ArrowUp||keys.KeyW)my=-1;if(keys.ArrowDown||keys.KeyS)my=1;
+ let m=Math.min(1,Math.hypot(mx,my));player.px=player.x;player.pz=player.z;let dx,dz;
+ if(m>0.1){go.target=null;const fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),rx=-fz,rz=fx;dx=fx*(-my)+rx*mx;dz=fz*(-my)+rz*mx}
+ else if(go.target){dx=go.target.x-player.x;dz=go.target.z-player.z;const d=Math.hypot(dx,dz);if(d<0.4){go.target=null;m=0}else m=Math.min(1.1,d/1.5+0.25)}
+ if(m>0.1){const dl=Math.hypot(dx,dz)||1,sp=5.2*m;player.x+=dx/dl*sp*dt;player.z+=dz/dl*sp*dt;const want=Math.atan2(dx,dz);let d=want-player.head;while(d>PI)d-=TAU;while(d<-PI)d+=TAU;player.head+=d*Math.min(1,dt*10);player.v=m;
+  if(Math.floor(t*4)!==Math.floor((t-dt)*4))tone(rand(160,200),.05,'sine',.03)}else player.v=0;
+ collide(player,0.3);
+ if(go.target&&m>0.1){const moved=Math.hypot(player.x-player.px,player.z-player.pz);if(moved<5.2*m*dt*0.25){go.stuck+=dt;if(go.stuck>0.6)go.target=null}else go.stuck=0}
+ boy.g.position.set(player.x,player.v>0?Math.abs(Math.sin(t*12))*0.06:0,player.z);boy.g.rotation.y=player.head;const s=player.v>0?Math.sin(t*12):0;boy.legs.forEach((l,i)=>l.rotation.x=(i?1:-1)*s*0.7);boy.arms.forEach((a,i)=>a.rotation.x=(i?-1:1)*s*0.6)}
+const _cv=new V3();let WALLN=0;
+function updateCamera(dt){if(rotDir){camYaw+=rotDir*dt*1.8;camAutoT=2.5}
+ if(camAutoT>0)camAutoT-=dt;else if(player.v>0){let d=(player.head+PI)-camYaw;while(d>PI)d-=TAU;while(d<-PI)d+=TAU;camYaw+=d*Math.min(1,dt*1.2)}
+ const cp={x:player.x+Math.sin(camYaw)*camDist*Math.cos(camPitch),z:player.z+Math.cos(camYaw)*camDist*Math.cos(camPitch)};cp.x=clamp(cp.x,0.5,WID-0.5);cp.z=clamp(cp.z,BZ1+0.5,BZ2-0.5);collide(cp,0.3,SOL.slice(0,WALLN));
+ cam.position.lerp(_cv.set(cp.x,0.9+camDist*Math.sin(camPitch),cp.z),Math.min(1,dt*6));if(shake>0){shake-=dt;cam.position.x+=rand(-.03,.03);cam.position.y+=rand(-.03,.03)}cam.lookAt(player.x,1.0,player.z)}
+function snapCam(){cam.position.set(player.x+Math.sin(camYaw)*camDist*Math.cos(camPitch),0.9+camDist*Math.sin(camPitch),player.z+Math.cos(camYaw)*camDist*Math.cos(camPitch));cam.lookAt(player.x,1.0,player.z)}
 // ---------- maps ----------
 function drawMap(g,W,H,big){const sx=W/WID,sz=H/(BZ2-BZ1);g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#ece6d8';g.fillRect(0,0,W,H);g.fillStyle='#bbb';g.fillRect(0,0,NT.x*sx,(NT.z-BZ1)*sz);const lz=P(180,840);g.fillRect(0,0,lz.x*sx,(lz.z-BZ1)*sz);g.fillRect(0,(NB2.z-BZ1)*sz,NB2.x*sx,H);
  ZONES.forEach(z=>{const rs=z.sub?z.sub.map(r=>RC(...r)):[z.R];g.fillStyle=z.c;rs.forEach(R=>g.fillRect(R.x1*sx,(R.z1-BZ1)*sz,(R.x2-R.x1)*sx,(R.z2-R.z1)*sz))});
  if(big){g.fillStyle='#1a2440';g.textAlign='center';g.textBaseline='middle';ZONES.forEach(z=>{const R=z.R;let f=22;g.font=`800 ${f}px ${FONT}`;const w=(R.x2-R.x1)*sx;while(g.measureText(z.n).width>w*1.05&&f>11){f-=1;g.font=`800 ${f}px ${FONT}`}g.fillStyle='#fff';g.strokeStyle='#1a2440';g.lineWidth=4;const tx=(R.x1+R.x2)/2*sx,ty=((R.z1+R.z2)/2-BZ1)*sz;
   if(z.n.length>8&&w<120){const h=z.n.length/2|0;g.strokeText(z.n.slice(0,h),tx,ty-f*0.6);g.fillText(z.n.slice(0,h),tx,ty-f*0.6);g.strokeText(z.n.slice(h),tx,ty+f*0.6);g.fillText(z.n.slice(h),tx,ty+f*0.6)}else{g.strokeText(z.n,tx,ty);g.fillText(z.n,tx,ty)}})}
- const px=player.x*sx,pz=(player.z-BZ1)*sz;g.save();g.translate(px,pz);g.rotate(-player.yaw);g.fillStyle='#e8402a';g.strokeStyle='#fff';g.lineWidth=big?4:3;const s=big?18:13;g.beginPath();g.moveTo(0,-s);g.lineTo(s*0.7,s*0.7);g.lineTo(0,s*0.35);g.lineTo(-s*0.7,s*0.7);g.closePath();g.fill();g.stroke();g.restore()}
+ const px=player.x*sx,pz=(player.z-BZ1)*sz;g.save();g.translate(px,pz);g.rotate(PI-player.head);g.fillStyle='#e8402a';g.strokeStyle='#fff';g.lineWidth=big?4:3;const s=big?18:13;g.beginPath();g.moveTo(0,-s);g.lineTo(s*0.7,s*0.7);g.lineTo(0,s*0.35);g.lineTo(-s*0.7,s*0.7);g.closePath();g.fill();g.stroke();g.restore()}
 const mini=$('mini').getContext('2d');let miniT=0;
 $('mapb').onclick=()=>{$('bigmap').hidden=false;drawMap($('bm').getContext('2d'),1000,660,true);tone(600,.06)};
 $('bm').onclick=e=>{const r=e.target.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*WID,z=(e.clientY-r.top)/r.height*(BZ2-BZ1)+BZ1;let best=null,bd=1e9;
  ZONES.forEach(zz=>{const R=zz.R,dx=Math.max(R.x1-x,0,x-R.x2),dz=Math.max(R.z1-z,0,z-R.z2),d=dx+dz;if(d<bd){bd=d;best=zz}});
- if(best&&bd<3){const c={x:(best.R.x1+best.R.x2)/2,z:(best.R.z1+best.R.z2)/2};player.x=best.W.x;player.z=best.W.z;collide(player,0.3);player.yaw=Math.atan2(-(c.x-player.x),-(c.z-player.z));player.pitch=-0.1;$('bigmap').hidden=true;SND.beam();msg(best.n+' に ワープ！',1.6,best.n+' に わーぷ')}else $('bigmap').hidden=true};
+ if(best&&bd<3){const c={x:(best.R.x1+best.R.x2)/2,z:(best.R.z1+best.R.z2)/2};player.x=best.W.x;player.z=best.W.z;collide(player,0.3);go.target=null;player.head=Math.atan2(c.x-player.x,c.z-player.z);camYaw=player.head+PI;snapCam();$('bigmap').hidden=true;SND.beam();msg(best.n+' に ワープ！',1.6,best.n+' に わーぷ')}else $('bigmap').hidden=true};
 $('bigmap').onclick=e=>{if(e.target.id==='bigmap')$('bigmap').hidden=true};
 function zoneAt(x,z){for(const zz of ZONES){const R=zz.R;if(x>R.x1-1&&x<R.x2+1&&z>R.z1-1&&z<R.z2+1)return zz}return null}
 // ---------- main loop ----------
 let last=performance.now(),nearT=0,snap=false,curZone=null;const FW=new V3();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)/1000);last=now;
- // movement
- let mx=jv.x,mz=jv.y;if(keys['w']||keys['arrowup'])mz=-1;if(keys['s']||keys['arrowdown'])mz=1;if(keys['a'])mx=-1;if(keys['d'])mx=1;if(keys['arrowleft'])player.yaw+=dt*2;if(keys['arrowright'])player.yaw-=dt*2;
- if(seated){seated.t-=dt;shake=0.5;seated.g.position.x=seated.x+Math.sin(seated.t*50)*0.01;if(seated.t<=0){seated.g.position.x=seated.x;const fw=wdir(seated.g,0,0,1);player.x+=fw.x*1.0;player.z+=fw.z*1.0;seated=null}}
- else{const sp=(running||keys['shift']?6.5:3.2)*Math.min(1,Math.hypot(mx,mz));if(sp>0.01){const a=Math.atan2(mx,mz),s=Math.sin(player.yaw),c=Math.cos(player.yaw);const vx=Math.sin(a),vz=Math.cos(a);player.x+=(vx*c+vz*s)*sp*dt;player.z+=(-vx*s+vz*c)*sp*dt;step+=sp*dt*2.2;collide(player,0.3)}}
- shake=Math.max(0,shake-dt);const sh=shake>0?0.03:0;
- cam.position.set(player.x+rand(-sh,sh),1.05+Math.sin(step)*0.03+rand(-sh,sh),player.z+rand(-sh,sh));cam.rotation.set(player.pitch,player.yaw,0);
+ const t=now/1000;
+ if(seated){seated.t-=dt;shake=0.3;seated.g.position.x=seated.x+Math.sin(seated.t*50)*0.01;boy.g.position.set(player.x,0.4+Math.sin(seated.t*40)*0.01,player.z);boy.g.rotation.y=player.head;boy.legs.forEach(l=>l.rotation.x=-1.4);boy.arms.forEach(a=>a.rotation.x=0);player.v=0;
+  if(seated.t<=0){seated.g.position.x=seated.x;const fw=wdir(seated.g,0,0,1);player.x+=fw.x*1.1;player.z+=fw.z*1.1;boy.legs.forEach(l=>l.rotation.x=0);seated=null}}
+ else updateWalk(dt,t);
+ updateCamera(dt);
  for(let i=ANI.length-1;i>=0;i--)if(ANI[i](dt)===false)ANI.splice(i,1);
  updateVacs(dt);updateChannels(dt);cullT-=dt;if(cullT<=0){cullT=0.25;cullItems()}
  // security cams look at player
@@ -509,7 +530,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)
  REN.render(scene,cam);
  if(snap){snap=false;try{$('photoI').src=REN.domElement.toDataURL('image/jpeg',0.7);$('photo').hidden=false;const f=$('flash');f.style.transition='none';f.style.opacity=1;requestAnimationFrame(()=>{f.style.transition='opacity .5s';f.style.opacity=0});SND.shutter();msg('パシャ！',1,'ぱしゃ');clearTimeout(window._ph);window._ph=setTimeout(()=>$('photo').hidden=true,3500)}catch(e){}}
 }
-build();mergeStatic();VACS.forEach(v=>ITEMS.forEach(r=>{if(r.g===v.g)r.dyn=true}));
+build();WALLN=WALLN0;mergeStatic();boy=makeBoy();camYaw=player.head+PI;snapCam();VACS.forEach(v=>ITEMS.forEach(r=>{if(r.g===v.g)r.dyn=true}));
 window.__G={player,ITEMS,ZONES,P,SOL,fire,tapAt,cam,scene,REN};
 $('go').disabled=false;$('load').textContent='';
 $('go').onclick=()=>{ac();$('start').hidden=true;msg('いらっしゃいませ！',1.6,'いらっしゃいませ！ でんきやさんへ ようこそ');tone(784,.15,'triangle',.06);tone(1047,.2,'triangle',.06,0,.15)};
