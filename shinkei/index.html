@@ -51,9 +51,17 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:var(--font);color:var
 #res img{width:52px;height:52px;object-fit:contain}
 .shake{animation:scr .08s 6}
 @keyframes scr{25%{transform:translate(-5px,3px)}75%{transform:translate(5px,-3px)}}
+#zgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px;margin-top:6px;max-height:58vh;overflow:auto;padding:4px}
+.zc{border:3px solid var(--ink);border-radius:12px;background:#fff;padding:2px;font:800 11px var(--font);color:var(--ink);box-shadow:0 3px 0 var(--ink);aspect-ratio:1/1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+.zc img{width:100%;height:72%;object-fit:contain}.zc.no{background:#5a6a5a;color:#cfd8cf;font-size:26px;box-shadow:0 3px 0 #2a3a2a}
+.zh{margin:10px 0 0;font-size:18px;text-align:left}
+#zkb{background:#ffe8a0;margin-top:10px}
+.stars{font-size:40px;color:#ffc820;-webkit-text-stroke:2px var(--ink);letter-spacing:4px}
+.stars i{color:#ddd;font-style:normal}
+#zk{z-index:27}#hint{background:#ffe14a}#hint:disabled{opacity:.4}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:rgba(154,216,122,.9);font:800 26px var(--font);z-index:30}
 </style></head><body>
-<div id="bar"><button class="pill" id="menu">メニュー</button><button class="pill" id="mute">おと ON</button><div class="sp"></div><div id="scores"></div></div>
+<div id="bar"><button class="pill" id="menu">メニュー</button><button class="pill" id="mute">おと ON</button><button class="pill" id="hint" hidden>ヒント 3</button><div class="sp"></div><div id="scores"></div></div>
 <div id="board"></div>
 <canvas id="fx"></canvas>
 <div class="ov" id="title"><div class="cardui"><h1>いきもの しんけいすいじゃく</h1>
@@ -62,7 +70,8 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:var(--font);color:var
  <div class="row" id="pl"><button class="big sel" data-p="1">ひとりで</button><button class="big" data-p="2">ふたりで<small>こうたいで</small></button></div>
  <div class="row" id="md"><button class="big sel" data-m="ikimono" style="font-size:22px">いきもの</button><button class="big" data-m="norimono" style="font-size:22px">のりもの</button></div>
  <div class="row" id="th"><button class="big sel" data-t="all">ぜんぶ</button><button class="big" data-t="fight" style="background:#ffb0a0">けんか いっぱい</button><button class="big" data-t="animal">どうぶつ</button><button class="big" data-t="bug">むし</button><button class="big" data-t="sea">うみ</button></div>
- <button class="big go" id="start">はじめる！</button></div></div>
+ <button class="big go" id="start">はじめる！</button><br><button class="big" id="zkb">📖 ずかん</button></div></div>
+<div class="ov" id="zk" hidden><div class="cardui"><h1 style="font-size:32px">📖 いきもの ずかん</h1><p id="zcount" style="margin:4px 0"></p><div id="zgrid"></div><button class="big go" id="zclose">とじる</button></div></div>
 <div class="ov" id="end" hidden><div class="cardui"><h1 id="endT">ぜんぶ そろった！</h1><div id="res"></div><div class="row"><button class="big go" id="again">もういちど</button><button class="big" id="toMenu" style="margin-top:12px">メニュー</button></div></div></div>
 <div id="loading" hidden>いきものを よんでいるよ…</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -582,9 +591,20 @@ function celebrate(k){const sp=SP[k];if(sp[1]==='vehicle'){const others=found.fi
     const others=found.filter(o=>o!==k&&SP[o][3]);const opp=others.length&&Math.random()<0.55?pick(others):k;say(sp[0]);fight(k,opp);return}
   banner(k);say(sp[0]);if(VOICE[k])setTimeout(()=>say(VOICE[k]),1500);setTimeout(()=>B_[sp[2]](k),300)}
 // ---------- game ----------
+let ZK={};try{ZK=JSON.parse(localStorage.getItem('memZukan')||'{}')}catch(e){}
+function saveZK(){try{localStorage.setItem('memZukan',JSON.stringify(ZK))}catch(e){}}
+function tagBan(t,cls='tag'){const d=document.createElement('div');d.className='ban '+cls;d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1700)}
+function zkCount(){const all=KEYS.concat(VKEYS);return [all.filter(k=>ZK[k]).length,all.length]}
+function zkLabel(){const[a,b]=zkCount();$('zkb').textContent=`📖 ずかん ${a} / ${b}`}
+function openZK(){const g=$('zgrid');g.innerHTML='';const[a,b]=zkCount();$('zcount').textContent=`みつけた いきもの・のりもの ${a} / ${b}　（さわると うごくよ）`;
+  const groups=[['どうぶつ',k=>SP[k][1]==='animal'],['むし',k=>SP[k][1]==='bug'],['うみ',k=>SP[k][1]==='sea'],['のりもの',k=>SP[k][1]==='vehicle']];
+  const todo=[];for(const[n,f]of groups){const ks=KEYS.concat(VKEYS).filter(f);const h=document.createElement('h3');h.className='zh';h.textContent=`${n}　${ks.filter(k=>ZK[k]).length} / ${ks.length}`;h.style.gridColumn='1/-1';g.appendChild(h);
+    for(const k of ks){const b=document.createElement('button');if(ZK[k]){b.className='zc';b.innerHTML=`<img alt=""><span>${SP[k][0]}</span>`;todo.push([b.firstChild,k]);b.onclick=()=>{$('zk').hidden=true;$('title').hidden=true;$('end').hidden=true;zkShow=true;celebrate(k)}}else{b.className='zc no';b.textContent='？'}g.appendChild(b)}}
+  $('zk').hidden=false;let i=0;(function step(){if($('zk').hidden)return;const t1=performance.now();while(i<todo.length&&performance.now()-t1<40){const[im,k]=todo[i++];im.src=thumb(k)}if(i<todo.length)setTimeout(step,0)})()}
+let zkShow=false;
 let pairs=10,players=1,theme='all',cards=[],open=[],lock=false,turn=0,scores=[0,0],moves=0,t0=0,found=[];
 function sel(group,attr,cb){$(group).querySelectorAll('button').forEach(b=>b.onclick=()=>{$(group).querySelectorAll('button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');cb(b.getAttribute(attr));tone(600,.05)})}
-let mode='ikimono';sel('md','data-m',v=>{mode=v;$('th').hidden=v!=='ikimono'});sel('lv','data-n',v=>pairs=+v);sel('pl','data-p',v=>players=+v);sel('th','data-t',v=>theme=v);
+let combo=0,hints=3,newFound=[];let mode='ikimono';sel('md','data-m',v=>{mode=v;$('th').hidden=v!=='ikimono'});sel('lv','data-n',v=>pairs=+v);sel('pl','data-p',v=>players=+v);sel('th','data-t',v=>theme=v);
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function pickSpecies(){let pool;if(mode==='norimono')return shuffle(VKEYS.slice()).slice(0,pairs);
   if(theme==='fight')pool=shuffle(FIGHTERS.slice());
@@ -592,7 +612,7 @@ function pickSpecies(){let pool;if(mode==='norimono')return shuffle(VKEYS.slice(
   else{const f=shuffle(KEYS.filter(k=>SP[k][1]===theme&&SP[k][3]));const r=shuffle(KEYS.filter(k=>SP[k][1]===theme&&!SP[k][3]));pool=f.slice(0,Math.ceil(pairs*0.45)).concat(r,f.slice(Math.ceil(pairs*0.45)))}
   pool=pool.slice(0,pairs);while(pool.length<pairs){const extra=shuffle(KEYS.filter(k=>!pool.includes(k)))[0];pool.push(extra)}return shuffle(pool)}
 function newGame(){audio();$('title').hidden=true;$('end').hidden=true;$('loading').hidden=false;
-  setTimeout(()=>{const sp=pickSpecies();sp.forEach(thumb);const deck=shuffle(sp.concat(sp));cards=[];open=[];lock=false;turn=0;scores=[0,0];moves=0;found=[];t0=performance.now();
+  setTimeout(()=>{const sp=pickSpecies();sp.forEach(thumb);const deck=shuffle(sp.concat(sp));cards=[];open=[];lock=false;turn=0;scores=[0,0];moves=0;found=[];t0=performance.now();combo=0;hints=3;newFound=[];zkShow=false;$('hint').hidden=false;$('hint').disabled=false;$('hint').textContent='ヒント 3';
    const bd=$('board');bd.innerHTML='';deck.forEach(k=>{const d=document.createElement('div');d.className='card';d.innerHTML=`<div class="b"></div><div class="f">${SP[k][3]?'<span class="tag">けんか</span>':''}<img src="${thumb(k)}" alt=""><div class="n">${SP[k][0]}</div></div>`;
      const o={k,d,done:false};d.addEventListener('click',()=>flip(o));bd.appendChild(d);cards.push(o)});layout();drawScores();$('loading').hidden=true},30)}
 function layout(){if(!cards.length)return;const n=cards.length;const aw=innerWidth-12,ah=innerHeight-62-8;let best=null;
@@ -602,22 +622,28 @@ function drawScores(){const s=$('scores');if(players===1)s.innerHTML=`<span clas
   else s.innerHTML=`<span class="score p1 ${turn===0?'turn':''}">あか ${scores[0]}</span> <span class="score p2 ${turn===1?'turn':''}">あお ${scores[1]}</span>`;s.style.display='flex';s.style.gap='6px'}
 function flip(o){if(performance.now()-lastHit<500)return;if(lock||o.done||open.includes(o))return;audio();o.d.classList.add('open');SND.flip();open.push(o);
   if(open.length<2)return;moves++;lock=true;const[a,b]=open;
-  if(a.k===b.k){setTimeout(()=>{a.done=b.done=true;a.d.classList.add('done');b.d.classList.add('done');SND.match();scores[turn]++;found.push(a.k);open=[];lock=false;drawScores();celebrate(a.k);
+  if(a.k===b.k){setTimeout(()=>{a.done=b.done=true;a.d.classList.add('done');b.d.classList.add('done');SND.match();scores[turn]++;found.push(a.k);open=[];lock=false;drawScores();celebrate(a.k);combo++;
+      if(!ZK[a.k]){ZK[a.k]=1;saveZK();newFound.push(a.k);setTimeout(()=>{tagBan('NEW！ ずかんに とうろく！');[880,1175,1568].forEach((f,i)=>tone(f,.15,'triangle',.05,0,i*.08))},900)}
+      else if(combo>=2)setTimeout(()=>{tagBan(combo+' れんぞく！');[660,880,1100].slice(0,Math.min(3,combo)).forEach((f,i)=>tone(f,.12,'square',.035,0,i*.07))},900);
       if(found.length===pairs)setTimeout(finish,SP[a.k][3]?10500:4500)},350)}
-  else setTimeout(()=>{a.d.classList.add('miss');b.d.classList.add('miss');SND.miss();setTimeout(()=>{a.d.classList.remove('open','miss');b.d.classList.remove('open','miss');open=[];lock=false;if(players===2)turn=1-turn;drawScores()},450)},800);
+  else combo=0;setTimeout(()=>{a.d.classList.add('miss');b.d.classList.add('miss');SND.miss();setTimeout(()=>{a.d.classList.remove('open','miss');b.d.classList.remove('open','miss');open=[];lock=false;if(players===2)turn=1-turn;drawScores()},450)},800);
   drawScores()}
 function parade(){found.forEach((k,i)=>{const c=make(k),sz=2.2;let on=false;act((a,dt)=>{a.t+=dt;if(a.t<i*0.45)return;if(!on){on=true;place(c,sz,-HW-2,0,4,1)}c.g.position.x+=4*dt;anim(c,a.t,{walk:1,sp:12,fly:true});if(c.wings.length)c.g.position.y=1+Math.sin(a.t*3)*0.3;if(c.g.position.x>HW+3){remove(c);return false}})})}
 function finish(){const sec=Math.round((performance.now()-t0)/1000);SND.win();parade();
   const key=`mem3_${pairs}_${theme}`;let best=0;try{best=+localStorage.getItem(key)||0}catch(e){}
   let html;if(players===1){const nb=!best||moves<best;if(nb)try{localStorage.setItem(key,moves)}catch(e){}
-    html=`${pairs}くみ ぜんぶ そろえた！<br>めくった かいすう <b style="font-size:28px">${moves}</b> かい（${sec}びょう）<br>${nb?'<b style="color:#e8402a">さいこう きろく！</b>':`さいこう きろく ${best} かい`}`}
+    const st=moves<=pairs*1.6?3:moves<=pairs*2.3?2:1;html=`<div class="stars">${'★'.repeat(st)}<i>${'★'.repeat(3-st)}</i></div>${pairs}くみ ぜんぶ そろえた！<br>めくった かいすう <b style="font-size:28px">${moves}</b> かい（${sec}びょう）<br>${nb?'<b style="color:#e8402a">さいこう きろく！</b>':`さいこう きろく ${best} かい`}`}
   else{const w=scores[0]===scores[1]?'ひきわけ！':scores[0]>scores[1]?'あかの かち！':'あおの かち！';html=`<b style="font-size:30px">${w}</b><br>あか ${scores[0]} ― あお ${scores[1]}`}
-  html+=`<div style="margin-top:6px">${found.map(k=>`<img src="${thumb(k)}" alt="">`).join('')}</div>`;$('res').innerHTML=html;setTimeout(()=>$('end').hidden=false,1800)}
-$('start').onclick=newGame;$('again').onclick=newGame;$('toMenu').onclick=()=>{$('end').hidden=true;$('title').hidden=false};$('menu').onclick=()=>{$('title').hidden=false};
+  if(newFound.length)html+=`<div style="margin-top:4px;color:#e8402a;font-weight:800">ずかんに ${newFound.length} しゅるい ふえたよ！（${zkCount()[0]} / ${zkCount()[1]}）</div>`;html+=`<div style="margin-top:6px">${found.map(k=>`<img src="${thumb(k)}" alt="">`).join('')}</div>`;$('res').innerHTML=html;setTimeout(()=>$('end').hidden=false,1800)}
+$('hint').onclick=()=>{if(lock||open.length||hints<=0||!cards.length)return;hints--;$('hint').textContent='ヒント '+hints;$('hint').disabled=hints<=0;lock=true;tone(1200,.3,'sine',.05,600);
+  const hid=cards.filter(o=>!o.done);hid.forEach(o=>o.d.classList.add('open'));setTimeout(()=>{hid.forEach(o=>o.d.classList.remove('open'));lock=false},1300)};
+$('zkb').onclick=openZK;$('zclose').onclick=()=>{$('zk').hidden=true;if(zkShow){zkShow=false}};
+$('start').onclick=newGame;$('again').onclick=newGame;$('toMenu').onclick=()=>{$('end').hidden=true;$('title').hidden=false;zkLabel()};$('menu').onclick=()=>{$('title').hidden=false;zkLabel()};zkLabel();
+let zkT=0;setInterval(()=>{if(zkShow&&$('zk').hidden){zkT+=0.8;if((zkT>2&&!ACT.length)||zkT>15){zkShow=false;zkT=0;$('title').hidden=false;openZK()}}else zkT=0},800);
 // on the title screen a random creature sometimes wanders by
-setInterval(()=>{if(!$('title').hidden&&!ACT.length){const k=pick(mode==='norimono'?VKEYS:KEYS);if(SP[k][1]==='vehicle'){B_[SP[k][2]](k);return}const a=SP[k][2];(a==='swim'||a==='spider'||a==='fly'||a==='bugs'||a==='ants'?B_[a]:B_.walk)(k)}},6000);
+setInterval(()=>{if(!$('title').hidden&&$('zk').hidden&&!ACT.length){const k=pick(mode==='norimono'?VKEYS:KEYS);if(SP[k][1]==='vehicle'){B_[SP[k][2]](k);return}const a=SP[k][2];(a==='swim'||a==='spider'||a==='fly'||a==='bugs'||a==='ants'?B_[a]:B_.walk)(k)}},6000);
 resize();
-window.__CAM=cam;window.__M={get cards(){return cards},flip,fight,race,react,LIVE,VKEYS,B_,celebrate,SP,KEYS,thumb,get found(){return found}};
+window.__CAM=cam;window.__M={get cards(){return cards},flip,fight,race,react,LIVE,VKEYS,B_,celebrate,SP,KEYS,thumb,get found(){return found},get lock(){return lock},get open(){return open.length},ACT};
 })();
 </script><script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('../sw.js').catch(()=>{}));</script>
 </body></html>
