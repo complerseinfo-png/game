@@ -1233,6 +1233,7 @@ const UT={};
     const T=UT.tr==='A'?TA:TL;T.fr(UT.s,F);const[p,t,up]=F;tv.copy(t);if(UT.tr==='L')tv.negate();car.position.copy(p);xv.crossVectors(up,tv).normalize();yv.crossVectors(tv,xv);m3.makeBasis(xv,yv,tv);car.quaternion.setFromRotationMatrix(m3)};
   const grab=tab=>{tab.updateMatrixWorld(true);car.updateMatrix();onTab.copy(tab.matrixWorld).invert().multiply(car.matrix)};
   setTabs();UT.place();
+  for(const r of[car,liftTab,farTab,UT.ram,UT.ramIn])r.traverse(o=>o.userData.noFade=1);// moving parts must never be merged into static geometry
   const say=(k,m,d=1.6)=>{if(UT.riding&&!UT['_'+k]){UT['_'+k]=1;toast(m,d);tone(880,.25,'triangle',.04)}};
   UT.step=(dt)=>{UT.t+=dt;const r=UT.riding;const ph=UT.ph;
     if(ph==='wait'){UT.v=0;if(UT.t>(r?2.8:7)){UT.ph='out';UT.t=0;UT.done=false;for(const k in UT)if(k[0]==='_')delete UT[k];if(r){toast('しゅっぱ〜つ！ リフトへ すすむよ',1.6);tone(660,.3,'square',.04)}}}
