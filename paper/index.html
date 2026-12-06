@@ -122,10 +122,10 @@ function paperCanvas(d,w=128,h=128){const c=document.createElement('canvas');c.w
 // ================= save =================
 const SAVE=(()=>{try{return JSON.parse(localStorage.getItem('paperSave')||'{}')}catch(e){return{}}})();SAVE.stage=SAVE.stage||1;SAVE.stars=SAVE.stars||0;SAVE.design=SAVE.design||0;SAVE.best=SAVE.best||{};
 function save(){try{localStorage.setItem('paperSave',JSON.stringify(SAVE))}catch(e){}}
-let paperMat=null;function setDesign(i){SAVE.design=i;save();const t=new THREE.CanvasTexture(paperCanvas(DESIGNS[i]));t.wrapS=t.wrapT=THREE.RepeatWrapping;if(!paperMat)paperMat=new THREE.MeshLambertMaterial({map:t,vertexColors:true,side:THREE.DoubleSide});else{paperMat.map.dispose();paperMat.map=t;paperMat.needsUpdate=true}}
+let paperMat=null;function setDesign(i){SAVE.design=i;save();const t=new THREE.CanvasTexture(paperCanvas(DESIGNS[i]));t.wrapS=t.wrapT=THREE.RepeatWrapping;if(!paperMat)paperMat=new THREE.MeshLambertMaterial({map:t,vertexColors:true,side:THREE.DoubleSide});else{paperMat.map.dispose();paperMat.map=t;paperMat.needsUpdate=true;if(typeof tail!=='undefined'){tail.material.map=t;tail.material.needsUpdate=true}}}
 setDesign(SAVE.design);
 // ================= stage =================
-const W=1.7,STEP=0.45;// paper width, spacing of paper points
+const W=2.6,STEP=0.45;// paper width, spacing of paper points
 let stage=null,stageG=null;
 const ROLL0=1.3,CORE=0.45;
 function genStage(n){if(stageG)scene.remove(stageG);stageG=grp();
@@ -164,7 +164,7 @@ function genStage(n){if(stageG)scene.remove(stageG);stageG=grp();
     const bl=grp(0,0,0.35,head);for(let i=0;i<4;i++){const b=mesh(new THREE.BoxGeometry(0.35,1.1,0.06),lam(0xffffff),0,0.55,0,bl);b.position.set(Math.sin(i*1.57)*0.55,Math.cos(i*1.57)*0.55,0);b.rotation.z=-i*1.57}F.bl=bl;
     const streaks=[];const sm=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.6});for(let i=0;i<10;i++){const s=mesh(new THREE.BoxGeometry(0.05,0.05,1.4),sm,0,0,0,stageG);s.userData.o=[rand(-F.r,F.r),rand(0,14),rand(0.6,2.2)];streaks.push(s)}F.streaks=streaks}
   // the roll on its holder
-  const holder=grp(0,BASE,-1.2,stageG);for(const s of[-1,1]){cyl(0.12,0.12,2.2,lam(0xc8ccd4),s*1.15,1.1,0,holder,8)}const bar=cyl(0.07,0.07,2.6,lam(0xc8ccd4),0,ROLL0+0.15,0,holder,8);bar.rotation.z=Math.PI/2;
+  const holder=grp(-2.3,BASE,-1.0,stageG);holder.rotation.y=-Math.PI/2;for(const s of[-1,1]){cyl(0.12,0.12,2.2,lam(0xc8ccd4),s*1.15,1.1,0,holder,8)}const bar=cyl(0.07,0.07,2.6,lam(0xc8ccd4),0,ROLL0+0.15,0,holder,8);bar.rotation.z=Math.PI/2;
   stage.roll=grp(0,ROLL0+0.15,0,holder);stage.rollM=cyl(1,1,2,lam(0xffffff),0,0,0,stage.roll,24);stage.rollM.rotation.z=Math.PI/2;const core=cyl(CORE,CORE,2.05,lam(0xc89a60),0,0,0,stage.roll,16);core.rotation.z=Math.PI/2;
   const sideTex=ctex(64,64,(c,w,h)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);c.strokeStyle='rgba(0,0,0,.12)';for(let r=8;r<32;r+=3){c.beginPath();c.arc(32,32,r,0,7);c.stroke()}});stage.rollM.material=[lam(0xffffff),new THREE.MeshLambertMaterial({map:sideTex}),new THREE.MeshLambertMaterial({map:sideTex})];
   stage.holder=holder;
@@ -201,8 +201,8 @@ function buildPaper(){dirty=false;if(paperMesh){scene.remove(paperMesh);paperMes
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
   paperMesh=new THREE.Mesh(g,paperMat);scene.add(paperMesh)}
 // the strip hanging from the roll down to the first point
-const tail=mesh(new THREE.PlaneGeometry(W*0.98,1),paperMat,0,0,0);
-function updTail(){const r=stage.rollM.scale.x;const top=new THREE.Vector3(0,BASE+ROLL0+0.15,-1.2-r);const p0=new THREE.Vector3(P[0].x,BASE+0.03,P[0].z);const d=p0.clone().sub(top);tail.position.copy(top).add(p0).multiplyScalar(0.5);tail.scale.y=d.length();tail.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize())}
+const tail=mesh(new THREE.PlaneGeometry(W*0.6,1),new THREE.MeshLambertMaterial({map:paperMat.map,side:THREE.DoubleSide}),0,0,0);
+function updTail(){const r=stage.rollM.scale.x;const top=new THREE.Vector3(-2.3+r,BASE+ROLL0+0.15,-1.0);const p0=new THREE.Vector3(P[0].x,BASE+0.03,P[0].z);const d=p0.clone().sub(top);tail.position.copy(top).add(p0).multiplyScalar(0.5);tail.scale.y=d.length();tail.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize())}
 // surface query: the highest supporting surface at or below y
 function support(x,z,y){let best=-1e9,slope=null;
   for(const I of stage.islands){let inside;if(I.rect){const c=Math.cos(-I.rect.rot),s=Math.sin(-I.rect.rot),dx=x-I.x,dz=z-I.z;const lx=dx*c-dz*s,lz=dx*s+dz*c;inside=Math.abs(lx)<I.rect.hw&&Math.abs(lz)<I.rect.hd}else inside=Math.hypot(x-I.x,z-I.z)<I.r-0.1;if(inside&&BASE<=y+0.35&&BASE>best){best=BASE;slope=null}}
@@ -220,7 +220,7 @@ function placeBall(){ballG.position.set(B.x,B.y,B.z)}
 const PARTS=[];const partM=new THREE.MeshBasicMaterial({color:0xffffff});
 function splash(x,z,n=16){for(let i=0;i<n;i++){const m=ball(rand(0.06,0.14),partM,x,0.1,z);const a=rand(0,6.28),s=rand(1.5,4);PARTS.push({m,vx:Math.cos(a)*s,vz:Math.sin(a)*s,vy:rand(3,7),t:1})}const ring=mesh(new THREE.RingGeometry(0.3,0.5,24),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.8}),x,0.05,z);ring.rotation.x=-Math.PI/2;PARTS.push({ring,t:1})}
 function confetti(x,y,z){const cs=[0xff5a8a,0xffd23b,0x5ab0ff,0x7ae070,0xffffff];for(let i=0;i<50;i++){const m=mesh(new THREE.PlaneGeometry(0.18,0.12),new THREE.MeshBasicMaterial({color:pick(cs),side:THREE.DoubleSide}),x,y,z);const a=rand(0,6.28),s=rand(1,5);PARTS.push({m,vx:Math.cos(a)*s,vz:Math.sin(a)*s,vy:rand(5,10),t:2.5,spin:rand(3,9)})}}
-function updParts(dt){for(let i=PARTS.length-1;i>=0;i--){const p=PARTS[i];p.t-=dt;if(p.ring){p.ring.scale.multiplyScalar(1+dt*3);p.ring.material.opacity=Math.max(0,p.t*0.8)}else{p.vy-=14*dt;p.m.position.x+=p.vx*dt;p.m.position.y+=p.vy*dt;p.m.position.z+=p.vz*dt;if(p.spin){p.m.rotation.x+=p.spin*dt;p.m.rotation.y+=p.spin*dt*0.7;p.vy=Math.max(p.vy,-2.5)}}
+function updParts(dt){for(let i=PARTS.length-1;i>=0;i--){const p=PARTS[i];p.t-=dt;if(p.ring){p.ring.scale.multiplyScalar(1+dt*3);p.ring.material.opacity=Math.max(0,p.t*0.8)}else{p.vy-=14*dt;p.m.position.x+=p.vx*dt;p.m.position.y+=p.vy*dt;p.m.position.z+=p.vz*dt;if(p.fade){p.m.material.opacity=Math.max(0,p.t*1.8);p.vy-=-12*dt}if(p.spin){p.m.rotation.x+=p.spin*dt;p.m.rotation.y+=p.spin*dt*0.7;p.vy=Math.max(p.vy,-2.5)}}
   if(p.t<=0){scene.remove(p.ring||p.m);PARTS.splice(i,1)}}}
 // ================= modes / input =================
 let mode='title';// title | pull | roll | clear
@@ -231,7 +231,7 @@ let finger=null,target=null,rewinding=false;
 function screenToWorld(cx,cy){ndc.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(ndc,camera);return ray.ray.intersectPlane(plane,hit)?hit.clone():null}
 let pendX=0,pendZ=0,sw=null;
 function toWorld(sx,sy){const fx=Math.sin(camA),fz=Math.cos(camA),rx=-fz,rz=fx;return[rx*sx-fx*sy,rz*sx-fz*sy]}
-function push(dx,dy,dtMs){const L=Math.hypot(dx,dy);if(L<12)return;const speed=L/Math.max(16,dtMs)*1000;const power=clamp(1.3+speed/1000,1.3,3.4);const[wx,wz]=toWorld(dx/L,dy/L);pendX+=wx*power;pendZ+=wz*power}
+function push(dx,dy,dtMs){const L=Math.hypot(dx,dy);if(L<12)return;const speed=L/Math.max(16,dtMs)*1000;const power=clamp(1.6+speed/420,1.6,7.5);if(mode==='roll'&&power>5){toast(pick(['ころころ〜！','びゅーん！','いけ〜！']),0.8);noise(.35,.1,700,1,'bandpass',2600);B.boost=0.6}const[wx,wz]=toWorld(dx/L,dy/L);pendX+=wx*power;pendZ+=wz*power}
 canvas.addEventListener('pointerdown',e=>{audio();try{canvas.setPointerCapture(e.pointerId)}catch(_){}
   if(mode==='pull'){finger={id:e.pointerId,x:e.clientX,y:e.clientY};$('hint').hidden=true}
   else if(mode==='roll'){sw={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now()}}});
@@ -243,10 +243,10 @@ const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(mode==='roll'&
 const rewB=$('rew');rewB.addEventListener('pointerdown',e=>{e.stopPropagation();audio();rewinding=true});for(const ev of['pointerup','pointerleave','pointercancel'])rewB.addEventListener(ev,()=>rewinding=false);
 $('roll').onclick=()=>{if(mode!=='pull')return;startRoll()};
 $('redo').onclick=()=>{if(mode!=='roll')return;startPull(false)};
-function startPull(fresh){mode='pull';$('rew').hidden=false;$('roll').hidden=false;$('redo').hidden=true;$('roll').classList.toggle('pulse',reached);$('hint').hidden=false;$('hint').textContent=fresh?'ゆびで なぞると かみが のびるよ！ ゴールまで つなごう':'つづきを のばそう！ ⏪で まきもどせるよ';
-  B.x=0;B.z=1;B.y=BASE+R;B.vx=B.vz=B.vy=0;placeBall();stage.stars.forEach(s=>{s.got=false;s.g.visible=true});updStars()}
+function startPull(fresh){mode='pull';resize();$('rew').hidden=false;$('roll').hidden=false;$('redo').hidden=true;$('roll').classList.toggle('pulse',reached);$('hint').hidden=false;$('hint').textContent=fresh?'ゆびで なぞると かみが のびるよ！ ゴールまで つなごう':'つづきを のばそう！ ⏪で まきもどせるよ';
+  B.x=0;B.z=0.5;B.y=BASE+R;B.vx=B.vz=B.vy=0;placeBall();stage.stars.forEach(s=>{s.got=false;s.g.visible=true});updStars()}
 function startRoll(){mode='roll';finger=null;rewinding=false;$('rew').hidden=true;$('roll').hidden=true;$('redo').hidden=false;$('hint').hidden=false;$('hint').textContent='スワイプで ボールを ころがそう！ おちないでね';setTimeout(()=>{if(mode==='roll')$('hint').hidden=true},3500);
-  B.x=0;B.z=1;B.y=BASE+R;B.vx=B.vz=B.vy=0;B.safe={x:0,z:1,y:BASE};B.fall=0;camA=Math.PI;stage.stars.forEach(s=>{s.got=false;s.g.visible=true});updStars();toast('よーい どん！',1.2);chime()}
+  B.x=0;B.z=0.5;B.y=BASE+R;B.vx=B.vz=B.vy=0;B.safe={x:0,z:0.5,y:BASE};B.fall=0;{const q=P[Math.min(P.length-1,10)];camA=P.length>3?Math.atan2(q.x-B.x,q.z-B.z):Math.PI}camera.position.set(B.x-Math.sin(camA)*6.5,BASE+4.6,B.z-Math.cos(camA)*6.5);stage.stars.forEach(s=>{s.got=false;s.g.visible=true});updStars();toast('よーい どん！',1.2);chime()}
 // ================= update =================
 function updPull(dt){let moved=0;
   if(rewinding&&P.length>1){const n=Math.min(P.length-1,Math.ceil(26*dt/STEP));P.splice(P.length-n,n);dirty=true;moved=-n;const l=P[P.length-1];head.x=l.x;head.z=l.z;if(P.length>1){const q=P[P.length-2];head.a=Math.atan2(l.x-q.x,l.z-q.z)}else head.a=Math.PI;reached=false;$('roll').classList.remove('pulse')}
@@ -262,7 +262,7 @@ function updPull(dt){let moved=0;
   // camera: high and looking down, following the paper end
   const l=P[P.length-1];camT.x+=(l.x-camT.x)*Math.min(1,dt*2.5);camT.z+=(l.z-camT.z)*Math.min(1,dt*2.5);camT.y=BASE+Math.min(4,l.h);
   camera.position.set(camT.x,camT.y+20,camT.z+12);camera.lookAt(camT.x,camT.y,camT.z-1)}
-function updRoll(dt){const MAXV=7.5;
+function updRoll(dt){const MAXV=13;
   if(pendX||pendZ){const air=B.ground?1:0.45;const vl=Math.hypot(B.vx,B.vz);const against=vl>0.5&&(pendX*B.vx+pendZ*B.vz)<0?1.35:1;const ox=B.vx,oz=B.vz;B.vx+=pendX*air*against;B.vz+=pendZ*air*against;
     if(against>1){const ux=ox/vl,uz=oz/vl,al=B.vx*ux+B.vz*uz;if(al<0){B.vx-=al*ux;B.vz-=al*uz}}pendX=pendZ=0;const v=Math.hypot(B.vx,B.vz);if(v>MAXV){B.vx*=MAXV/v;B.vz*=MAXV/v}}
   let kx=0,kz=0;if(keys.ArrowLeft)kx--;if(keys.ArrowRight)kx++;if(keys.ArrowUp)kz--;if(keys.ArrowDown)kz++;if(kx||kz){[kx,kz]=toWorld(kx,kz);B.vx+=kx*6*dt;B.vz+=kz*6*dt}
@@ -270,7 +270,7 @@ function updRoll(dt){const MAXV=7.5;
   for(const F of stage.fans){const along=(B.x-F.x)*F.dx+(B.z-F.z)*F.dz,side=Math.abs((B.x-F.x)*F.dz-(B.z-F.z)*F.dx);if(side<F.r&&along>-7&&along<F.r){B.vx+=F.dx*3.2*dt;B.vz+=F.dz*3.2*dt;if(!F.said){F.said=1;toast('かぜだ〜！ とばされる！',1.2)}}}
   const sp=support(B.x,B.z,B.y-R);
   if(sp&&B.y-R<=sp.y+0.05&&B.vy<=0.5){B.y=sp.y+R;B.vy=0;if(!B.ground&&B.fall>0.15){noise(.1,.08,600,1)}B.ground=true;B.fall=0;if(sp.slope){B.vx-=sp.slope.gx*9.8*0.7*dt;B.vz-=sp.slope.gz*9.8*0.7*dt}
-    const f=Math.pow(0.42,dt);B.vx*=f;B.vz*=f;B.safeT-=dt;if(B.safeT<=0&&Math.hypot(B.vx,B.vz)<5){B.safeT=0.3;B.safe={x:B.x,z:B.z,y:sp.y}}}
+    const f=Math.pow(0.8,dt);B.vx*=f;B.vz*=f;B.safeT-=dt;if(B.safeT<=0&&Math.hypot(B.vx,B.vz)<9){B.safeT=0.3;B.safe={x:B.x,z:B.z,y:sp.y}}}
   else{B.ground=false;B.vy-=18*dt;B.fall+=dt}
   B.x+=B.vx*dt;B.z+=B.vz*dt;B.y+=B.vy*dt;
   const v=Math.hypot(B.vx,B.vz);loop('roll',1800,0.6);setLoop('roll',B.ground&&v>0.3?Math.min(0.08,v*0.012):0,1200+v*150);
@@ -281,6 +281,10 @@ function updRoll(dt){const MAXV=7.5;
   for(const S of stage.stars)if(!S.got&&Math.hypot(S.x-B.x,S.z-B.z)<1.1&&B.y>BASE-0.2){S.got=true;S.g.visible=false;updStars();tone(1320,.12,'square',.05);tone(1760,.2,'square',.05,0,.08);toast('ほし ゲット！ ⭐',1);confettiSmall(S.x,BASE+1,S.z)}
   // goal
   const g=stage.goal;if(Math.hypot(B.x-g.x,B.z-g.z)<2.3&&B.ground&&B.y<BASE+R+0.2)win();
+  B.boost=Math.max(0,(B.boost||0)-dt);
+  if(B.ground&&v>4.5){B.tr=(B.tr||0)-dt;if(B.tr<=0){B.tr=0.04;const m=ball(rand(0.08,0.16),new THREE.MeshBasicMaterial({color:pick([0xffffff,0xfff0a0,0xbfe8ff]),transparent:true,opacity:0.8}),B.x+rand(-.2,.2),B.y-R*0.6,B.z+rand(-.2,.2));PARTS.push({m,vx:-B.vx*0.1+rand(-.5,.5),vz:-B.vz*0.1+rand(-.5,.5),vy:rand(0.5,2),t:0.45,fade:1})}}
+  if(B.ground&&v>1){B.tk=(B.tk||0)-dt*v;if(B.tk<=0){B.tk=2.2;tone(rand(180,260),.05,'triangle',.03+Math.min(.04,v*.004))}}
+  {const fv=(camera.aspect<1?72:55)+Math.min(12,Math.max(0,v-4)*1.4);if(Math.abs(camera.fov-fv)>0.2){camera.fov+=(fv-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix()}}
   placeBall();
   // camera behind the ball, turning with its motion
   if(v>1.2&&B.ground){let d=Math.atan2(B.vx,B.vz)-camA;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;camA+=d*Math.min(1,dt*1.6*Math.min(1,v/5))}
@@ -312,7 +316,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-las
   if(mode==='roll')updRoll(dt);
   if(mode==='title'){const a=T*0.08;camera.position.set(Math.sin(a)*24,14,Math.cos(a)*24-8);camera.lookAt(0,BASE,-8)}
   if(mode==='clear'){const g=stage.goal;const a=T*0.4;camera.position.set(g.x+Math.sin(a)*8,BASE+5,g.z+Math.cos(a)*8);camera.lookAt(g.x,BASE+1,g.z)}
-  if(dirty)buildPaper();if(stage)updTail();
+  if(dirty)buildPaper();if(stage){updTail();const hv=mode!=='roll';stage.holder.visible=hv;tail.visible=hv}
   {const s=mode==='roll'||mode==='clear'?support(B.x,B.z,B.y-R+0.01):null;const sy=s?s.y+0.01:0.02;shadow.position.set(B.x,sy,B.z);const h=Math.max(0,B.y-R-sy);shadow.scale.setScalar(1/(1+h*0.4));shadow.material.opacity=0.3/(1+h*0.5)}
   updParts(dt);renderer.render(scene,camera)}
 placeBall();requestAnimationFrame(frame);
