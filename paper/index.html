@@ -42,11 +42,11 @@ button.pill{cursor:pointer}button.pill:active{transform:translateY(2px);box-shad
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="top"><span class="pill" id="stg">ステージ 1</span><span class="pill" id="st">⭐ 0/3</span><span class="sp"></span><span class="pill" id="meter">🧻<span id="mbar"><span id="mfill" style="display:block"></span></span></span><button class="pill" id="mute">おと ON</button></div>
-<div id="hint">ゆびで なぞると かみが のびるよ！</div>
+<div id="hint">ロールを スワイプで ぽいっと なげよう！</div>
 <div id="toast" style="opacity:0"></div>
 <div id="bot"><button class="pill big" id="rew">⏪ まきもどす</button><button class="pill big go" id="roll">🏐 ころがす！</button><button class="pill big" id="redo" hidden>🧻 のばしなおす</button></div>
 <div class="ov" id="title"><div class="card"><h1>ぐちゃぐちゃ ペーパー</h1>
-<p>トイレットペーパーを ゴォーッと のばして はしを つくろう！</p><p>ボールを スワイプで ころがして ゴールへ！</p>
+<p>トイレットペーパーを ぽいっと なげて ゴォーッと はしを つくろう！</p><p>ボールを スワイプで ころがして ゴールへ！</p>
 <div id="designs"></div>
 <p id="tot"></p>
 <button class="pill big go" id="cont">つづきから</button> <button class="pill big" id="newg">はじめから</button>
@@ -98,7 +98,7 @@ mesh(new THREE.PlaneGeometry(400,400),lam(0xf4f8fb),0,-2,0).rotation.x=-Math.PI/
 }
 // floating rubber ducks (decoration)
 const DUCKS=[];function duck(x,z,s=1){const g=grp(x,0,z);g.scale.setScalar(s);const y=lam(0xffd23b);ball(1,y,0,0.5,0,g,1.3,0.8,1);ball(0.65,y,0.75,1.3,0,g);const bk=ball(0.35,lam(0xff8a2a),1.3,1.2,0,g,1,0.45,0.8);for(const sd of[-1,1]){ball(0.12,basic(0x111111),1.1,1.45,sd*0.32,g)}ball(0.5,y,-1.1,0.9,0,g,0.6,0.5,0.8);g.rotation.y=rand(0,6);DUCKS.push({g,ph:rand(0,6)});return g}
-for(let i=0;i<14;i++){const a=rand(0,Math.PI*2),r=rand(20,80);duck(Math.cos(a)*r,Math.sin(a)*r,rand(1,2.4))}
+for(let i=0;i<14;i++){const a=rand(0,Math.PI*2),r=rand(62,86);duck(Math.cos(a)*r,Math.sin(a)*r,rand(1,2.4))}
 // bubbles
 const bubTex=ctex(64,64,(g)=>{const r=g.createRadialGradient(26,24,4,32,32,30);r.addColorStop(0,'rgba(255,255,255,.9)');r.addColorStop(.5,'rgba(220,240,255,.25)');r.addColorStop(.9,'rgba(255,255,255,.7)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.beginPath();g.arc(32,32,30,0,7);g.fill()});
 const BUBS=[];for(let i=0;i<(MOBILE?18:34);i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:bubTex,transparent:true,depthWrite:false}));const r=rand(.3,1.1);s.scale.set(r,r,1);s.position.set(rand(-60,60),rand(0,14),rand(-70,20));scene.add(s);BUBS.push(s)}
@@ -168,7 +168,7 @@ function genStage(n){if(stageG)scene.remove(stageG);stageG=grp();
   stage.roll=grp(0,ROLL0+0.15,0,holder);stage.rollM=cyl(1,1,2,lam(0xffffff),0,0,0,stage.roll,24);stage.rollM.rotation.z=Math.PI/2;const core=cyl(CORE,CORE,2.05,lam(0xc89a60),0,0,0,stage.roll,16);core.rotation.z=Math.PI/2;
   const sideTex=ctex(64,64,(c,w,h)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);c.strokeStyle='rgba(0,0,0,.12)';for(let r=8;r<32;r+=3){c.beginPath();c.arc(32,32,r,0,7);c.stroke()}});stage.rollM.material=[lam(0xffffff),new THREE.MeshLambertMaterial({map:sideTex}),new THREE.MeshLambertMaterial({map:sideTex})];
   stage.holder=holder;
-  resetPaper();
+  resetPaper();placeRoll();
   $('stg').textContent='ステージ '+n;updStars()}
 function duckBase(g){const y=lam(0xffd23b);ball(1.4,y,0,0.5,0,g,1.3,0.7,1);ball(0.8,y,0.9,1.6,0,g);ball(0.35,lam(0xff8a2a),1.6,1.5,0,g,1,0.45,0.8);for(const s of[-1,1])ball(0.12,basic(0x111111),1.35,1.8,s*0.38,g);cyl(0.15,0.15,2.4,lam(0x888890),-0.3,2.2,0,g,6)}
 function updStars(){const g=stage.stars.filter(s=>s.got).length;$('st').textContent='⭐ '+g+'/3'}
@@ -176,7 +176,7 @@ function updStars(){const g=stage.stars.filter(s=>s.got).length;$('st').textCont
 let P=[];// {x,z,h,wet}
 let paperMesh=null,dirty=true;
 const head={x:0,z:-2.3,a:Math.PI};// a: heading, forward=(sin a, cos a); start heading -z
-function resetPaper(){P=[{x:0,z:-2.4,h:0,wet:false}];head.x=0;head.z=-2.4;head.a=Math.PI;dirty=true;reached=false;updMeter()}
+function resetPaper(){P=[{x:0,z:-2.4,h:0,wet:false}];if(typeof RL!=='undefined'){RL.x=0;RL.z=-2.4;RL.vx=RL.vz=0;RL.hop=0}head.x=0;head.z=-2.4;head.a=Math.PI;dirty=true;reached=false;updMeter()}
 let reached=false;
 function inShower(x,z){return stage.showers.some(s=>Math.hypot(s.x-x,s.z-z)<s.r)}
 function addPoint(x,z){const n=P.length;let need=0;
@@ -233,35 +233,51 @@ let pendX=0,pendZ=0,sw=null;
 function toWorld(sx,sy){const fx=Math.sin(camA),fz=Math.cos(camA),rx=-fz,rz=fx;return[rx*sx-fx*sy,rz*sx-fz*sy]}
 function push(dx,dy,dtMs){const L=Math.hypot(dx,dy);if(L<12)return;const speed=L/Math.max(16,dtMs)*1000;const power=clamp(1.6+speed/420,1.6,7.5);if(mode==='roll'&&power>5){toast(pick(['ころころ〜！','びゅーん！','いけ〜！']),0.8);noise(.35,.1,700,1,'bandpass',2600);B.boost=0.6}const[wx,wz]=toWorld(dx/L,dy/L);pendX+=wx*power;pendZ+=wz*power}
 canvas.addEventListener('pointerdown',e=>{audio();try{canvas.setPointerCapture(e.pointerId)}catch(_){}
-  if(mode==='pull'){finger={id:e.pointerId,x:e.clientX,y:e.clientY};$('hint').hidden=true}
-  else if(mode==='roll'){sw={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now()}}});
+  if(mode==='pull'||mode==='roll'){sw={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now()}}});
 canvas.addEventListener('pointermove',e=>{if(finger&&e.pointerId===finger.id){finger.x=e.clientX;finger.y=e.clientY}
-  if(sw&&e.pointerId===sw.id){const dx=e.clientX-sw.x,dy=e.clientY-sw.y;if(Math.hypot(dx,dy)>70){const now=performance.now();push(dx,dy,now-sw.t);sw={id:sw.id,x:e.clientX,y:e.clientY,t:now}}}});
-function up(e){if(finger&&e.pointerId===finger.id)finger=null;if(sw&&e.pointerId===sw.id){push(e.clientX-sw.x,e.clientY-sw.y,performance.now()-sw.t);sw=null}}
+  if(sw&&e.pointerId===sw.id){const dx=e.clientX-sw.x,dy=e.clientY-sw.y;if(Math.hypot(dx,dy)>70){const now=performance.now();if(mode==='pull'){if(Math.hypot(dx,dy)>110){throwRoll(dx,dy,now-sw.t);sw={id:sw.id,x:e.clientX,y:e.clientY,t:now}}return}push(dx,dy,now-sw.t);sw={id:sw.id,x:e.clientX,y:e.clientY,t:now}}}});
+function up(e){if(finger&&e.pointerId===finger.id)finger=null;if(sw&&e.pointerId===sw.id){if(mode==='pull')throwRoll(e.clientX-sw.x,e.clientY-sw.y,performance.now()-sw.t);else push(e.clientX-sw.x,e.clientY-sw.y,performance.now()-sw.t);sw=null}}
 canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',e=>{finger=null;sw=null});
 const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(mode==='roll'&&!e.repeat){const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.code];if(k){const[wx,wz]=toWorld(k[0],k[1]);pendX+=wx*2.2;pendZ+=wz*2.2}}});addEventListener('keyup',e=>keys[e.code]=false);
 const rewB=$('rew');rewB.addEventListener('pointerdown',e=>{e.stopPropagation();audio();rewinding=true});for(const ev of['pointerup','pointerleave','pointercancel'])rewB.addEventListener(ev,()=>rewinding=false);
 $('roll').onclick=()=>{if(mode!=='pull')return;startRoll()};
 $('redo').onclick=()=>{if(mode!=='roll')return;startPull(false)};
-function startPull(fresh){mode='pull';resize();$('rew').hidden=false;$('roll').hidden=false;$('redo').hidden=true;$('roll').classList.toggle('pulse',reached);$('hint').hidden=false;$('hint').textContent=fresh?'ゆびで なぞると かみが のびるよ！ ゴールまで つなごう':'つづきを のばそう！ ⏪で まきもどせるよ';
+function startPull(fresh){mode='pull';resize();$('rew').hidden=false;$('roll').hidden=false;$('redo').hidden=true;$('roll').classList.toggle('pulse',reached);$('hint').hidden=false;$('hint').textContent=fresh?'ロールを スワイプで ぽいっと なげよう！ ゴールまで つなごう':'つづきを なげよう！ ⏪で まきもどせるよ';
   B.x=0;B.z=0.5;B.y=BASE+R;B.vx=B.vz=B.vy=0;placeBall();stage.stars.forEach(s=>{s.got=false;s.g.visible=true});updStars()}
 function startRoll(){mode='roll';finger=null;rewinding=false;$('rew').hidden=true;$('roll').hidden=true;$('redo').hidden=false;$('hint').hidden=false;$('hint').textContent='スワイプで ボールを ころがそう！ おちないでね';setTimeout(()=>{if(mode==='roll')$('hint').hidden=true},3500);
   B.x=0;B.z=0.5;B.y=BASE+R;B.vx=B.vz=B.vy=0;B.safe={x:0,z:0.5,y:BASE};B.fall=0;{const q=P[Math.min(P.length-1,10)];camA=P.length>3?Math.atan2(q.x-B.x,q.z-B.z):Math.PI}camera.position.set(B.x-Math.sin(camA)*6.5,BASE+4.6,B.z-Math.cos(camA)*6.5);stage.stars.forEach(s=>{s.got=false;s.g.visible=true});updStars();toast('よーい どん！',1.2);chime()}
 // ================= update =================
+// the free roll that you toss: it rolls away and leaves paper behind it
+const RL={x:0,z:-2.4,vx:0,vz:0,drift:0,dT:0,spin:0,hop:0};
+const rollG=grp();const rollBody=cyl(1,1,2,lam(0xffffff),0,0,0,rollG,24);rollBody.rotation.z=Math.PI/2;
+{const sideTex=ctex(64,64,(c,w,h)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);c.strokeStyle='rgba(0,0,0,.12)';for(let r=8;r<32;r+=3){c.beginPath();c.arc(32,32,r,0,7);c.stroke()}});rollBody.material=[lam(0xffffff),new THREE.MeshLambertMaterial({map:sideTex}),new THREE.MeshLambertMaterial({map:sideTex})];
+ const core=cyl(CORE,CORE,2.04,lam(0xc89a60),0,0,0,rollG,16);core.rotation.z=Math.PI/2;const hole=cyl(CORE*0.8,CORE*0.8,2.06,lam(0x6a4a2a),0,0,0,rollG,16);hole.rotation.z=Math.PI/2;rollBody.add(core);rollBody.add(hole);core.position.set(0,0,0);core.rotation.set(0,0,0);hole.rotation.set(0,0,0)}
+const rollSpin=rollBody;let rollR=ROLL0;
+function rollRadius(){const left=Math.max(0,1-usedLen()/stage.max);return Math.sqrt(CORE*CORE+(ROLL0*ROLL0-CORE*CORE)*left)}
+function placeRoll(){rollR=rollRadius();rollBody.scale.set(rollR,1,rollR);const l=P[P.length-1];const h=Math.max(l?l.h:0,0);rollG.position.set(RL.x,BASE+h+rollR+RL.hop,RL.z);const v=Math.hypot(RL.vx,RL.vz);if(v>0.3)rollG.rotation.y=Math.atan2(RL.vx,RL.vz);rollSpin.rotation.x=RL.spin}
+function throwRoll(dx,dy,dtMs){const L=Math.hypot(dx,dy);if(L<15||usedLen()>=stage.max)return;const speed=L/Math.max(16,dtMs)*1000;const pw=clamp(speed/70,5,20);
+  const wx=dx/L,wz=dy/L;// camera looks toward -z: screen right = +x, screen down = +z
+  RL.vx+=wx*pw;RL.vz+=wz*pw;const v=Math.hypot(RL.vx,RL.vz);if(v>24){RL.vx*=24/v;RL.vz*=24/v}
+  RL.drift=rand(-0.5,0.5);$('hint').hidden=true;toast(pw>15?pick(['ぽいっ！！ ゴォーーッ！','それ〜っ！','びゅーん！']):pick(['ぽいっ！','ころころ〜']),1);noise(.3,.12,600,1,'bandpass',2200);tone(500,.15,'sine',.05,300)}
 function updPull(dt){let moved=0;
-  if(rewinding&&P.length>1){const n=Math.min(P.length-1,Math.ceil(26*dt/STEP));P.splice(P.length-n,n);dirty=true;moved=-n;const l=P[P.length-1];head.x=l.x;head.z=l.z;if(P.length>1){const q=P[P.length-2];head.a=Math.atan2(l.x-q.x,l.z-q.z)}else head.a=Math.PI;reached=false;$('roll').classList.remove('pulse')}
-  else if(finger&&usedLen()<stage.max){const w=screenToWorld(finger.x,finger.y);if(w){const dx=w.x-head.x,dz=w.z-head.z,d=Math.hypot(dx,dz);
-      if(d>0.6){let want=Math.atan2(dx,dz),diff=want-head.a;while(diff>Math.PI)diff-=Math.PI*2;while(diff<-Math.PI)diff+=Math.PI*2;head.a+=clamp(diff,-4.5*dt,4.5*dt);
-        const sp=Math.min(16,2+d*2.2);head.x+=Math.sin(head.a)*sp*dt;head.z+=Math.cos(head.a)*sp*dt;{const hr=Math.hypot(head.x,head.z+20);if(hr>78){head.x*=0.995;head.z=(head.z+20)*78/hr-20;if(!updPull.edge){updPull.edge=1;toast('おふろの はしっこだよ！',1.2)}}else updPull.edge=0}
-        let last=P[P.length-1];let gx=head.x-last.x,gz=head.z-last.z;while(Math.hypot(gx,gz)>=STEP&&usedLen()<stage.max){const l=Math.hypot(gx,gz);addPoint(last.x+gx/l*STEP,last.z+gz/l*STEP);moved++;last=P[P.length-1];gx=head.x-last.x;gz=head.z-last.z}
-        if(usedLen()>=stage.max){toast('かみが なくなった〜！',1.4);tone(300,.4,'triangle',.06,-150)}}}}
+  if(rewinding&&P.length>1){RL.vx=RL.vz=0;const n=Math.min(P.length-1,Math.ceil(26*dt/STEP));P.splice(P.length-n,n);dirty=true;moved=-n;const l=P[P.length-1];RL.x=l.x;RL.z=l.z;RL.spin-=n*STEP/rollR;reached=false;$('roll').classList.remove('pulse')}
+  else{let v=Math.hypot(RL.vx,RL.vz);
+    if(v>0.05){// rolling: slows down, wobbles a little, hops when fast
+      const nv=Math.max(0,v-(4+0.2*v)*dt);RL.dT-=dt;if(RL.dT<=0){RL.dT=rand(0.3,0.9);RL.drift=clamp(RL.drift+rand(-0.6,0.6),-0.8,0.8)}
+      const a=Math.atan2(RL.vx,RL.vz)+RL.drift*dt*Math.min(1,v/6);RL.vx=Math.sin(a)*nv;RL.vz=Math.cos(a)*nv;v=nv;
+      RL.x+=RL.vx*dt;RL.z+=RL.vz*dt;RL.spin+=v*dt/rollR;
+      {const hr=Math.hypot(RL.x,RL.z+20);if(hr>78){const nx=RL.x/hr,nz=(RL.z+20)/hr;const vn=RL.vx*nx+RL.vz*nz;if(vn>0){RL.vx-=2*vn*nx*0.8;RL.vz-=2*vn*nz*0.8}RL.x=nx*78;RL.z=nz*78-20;toast('ボヨン！ おふろの かべ！',1);tone(200,.2,'triangle',.06)}}
+      RL.hopV=(RL.hopV||0)-30*dt;RL.hop+= RL.hopV*dt;if(RL.hop<=0){RL.hop=0;RL.hopV=v>9?rand(2,4)*(v/20):0;if(v>9)noise(.08,.05,400,1)}
+      let last=P[P.length-1];let gx=RL.x-last.x,gz=RL.z-last.z;while(Math.hypot(gx,gz)>=STEP&&usedLen()<stage.max){const l=Math.hypot(gx,gz);addPoint(last.x+gx/l*STEP,last.z+gz/l*STEP);moved++;last=P[P.length-1];gx=RL.x-last.x;gz=RL.z-last.z}
+      if(usedLen()>=stage.max){RL.vx=RL.vz=0;RL.x=last.x;RL.z=last.z;toast('かみが なくなった〜！',1.4);tone(300,.4,'triangle',.06,-150)}
+      if(v<0.05){RL.vx=RL.vz=0}}}
   if(moved)updMeter();
-  const spd=Math.abs(moved)*STEP/Math.max(dt,0.001);if(spd>12&&moved>0&&!(updPull.gT>0)){updPull.gT=3;toast(pick(['ゴォーーッ！','シュルルル〜！','のびる〜！']),0.9)}updPull.gT=(updPull.gT||0)-dt;loop('pull',500,0.8);setLoop('pull',Math.min(0.22,spd*0.012),300+spd*25);
-  stage.roll.rotation.x+=(moved*STEP)/(stage.rollM.scale.x)*-1;
-  if(!reached){const l=P[P.length-1],g=stage.goal;if(Math.hypot(l.x-g.x,l.z-g.z)<2.4){reached=true;toast('ゴールに とどいた！ ころがそう！',2);chime();$('roll').classList.add('pulse')}}
-  // camera: high and looking down, following the paper end
-  const l=P[P.length-1];camT.x+=(l.x-camT.x)*Math.min(1,dt*2.5);camT.z+=(l.z-camT.z)*Math.min(1,dt*2.5);camT.y=BASE+Math.min(4,l.h);
-  camera.position.set(camT.x,camT.y+20,camT.z+12);camera.lookAt(camT.x,camT.y,camT.z-1)}
+  const spd=Math.hypot(RL.vx,RL.vz);loop('pull',500,0.8);setLoop('pull',Math.min(0.22,spd*0.012),300+spd*25);
+  placeRoll();
+  if(!reached){const l=P[P.length-1],g=stage.goal;if(Math.hypot(l.x-g.x,l.z-g.z)<2.6){reached=true;toast('ゴールに とどいた！ ころがそう！',2);chime();$('roll').classList.add('pulse')}}
+  // camera: high and looking down, following the roll
+  camT.x+=(RL.x-camT.x)*Math.min(1,dt*2.5);camT.z+=(RL.z-camT.z)*Math.min(1,dt*2.5);camT.y=BASE+Math.min(4,P[P.length-1].h);
+  camera.position.set(camT.x,camT.y+11,camT.z+10);camera.lookAt(camT.x,camT.y,camT.z-3)}
 function updRoll(dt){const MAXV=13;
   if(pendX||pendZ){const air=B.ground?1:0.45;const vl=Math.hypot(B.vx,B.vz);const against=vl>0.5&&(pendX*B.vx+pendZ*B.vz)<0?1.35:1;const ox=B.vx,oz=B.vz;B.vx+=pendX*air*against;B.vz+=pendZ*air*against;
     if(against>1){const ux=ox/vl,uz=oz/vl,al=B.vx*ux+B.vz*uz;if(al<0){B.vx-=al*ux;B.vz-=al*uz}}pendX=pendZ=0;const v=Math.hypot(B.vx,B.vz);if(v>MAXV){B.vx*=MAXV/v;B.vz*=MAXV/v}}
@@ -316,7 +332,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-las
   if(mode==='roll')updRoll(dt);
   if(mode==='title'){const a=T*0.08;camera.position.set(Math.sin(a)*24,14,Math.cos(a)*24-8);camera.lookAt(0,BASE,-8)}
   if(mode==='clear'){const g=stage.goal;const a=T*0.4;camera.position.set(g.x+Math.sin(a)*8,BASE+5,g.z+Math.cos(a)*8);camera.lookAt(g.x,BASE+1,g.z)}
-  if(dirty)buildPaper();if(stage){updTail();const hv=mode!=='roll';stage.holder.visible=hv;tail.visible=hv}
+  if(dirty)buildPaper();if(stage){updTail();stage.holder.visible=false;tail.visible=false;rollG.visible=mode!=='roll'&&mode!=='clear'}
   {const s=mode==='roll'||mode==='clear'?support(B.x,B.z,B.y-R+0.01):null;const sy=s?s.y+0.01:0.02;shadow.position.set(B.x,sy,B.z);const h=Math.max(0,B.y-R-sy);shadow.scale.setScalar(1/(1+h*0.4));shadow.material.opacity=0.3/(1+h*0.5)}
   updParts(dt);renderer.render(scene,camera)}
 placeBall();requestAnimationFrame(frame);
