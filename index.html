@@ -76,6 +76,9 @@ a.game:focus-visible{outline:4px solid #2b7bff;outline-offset:3px}
 .gattaicon{background:#ffb070}
 .gattaicon::before{left:6px;top:20px;width:26px;height:26px;border-radius:6px;background:#ffd23b;border:3px solid #1a2440}
 .gattaicon::after{left:36px;top:20px;width:26px;height:26px;border-radius:50%;background:#e8302a;border:3px solid #1a2440}
+.papericon{background:#8ad0f0}
+.papericon::before{left:30px;top:8px;width:30px;height:30px;border-radius:50%;background:#fff;border:3px solid #1a2440;box-shadow:inset 0 0 0 8px #fff,inset 0 0 0 14px #c89a60}
+.papericon::after{left:6px;top:40px;width:52px;height:12px;border-radius:6px;background:#fff;border:3px solid #1a2440;transform:rotate(-12deg)}
 .name{font-size:24px;font-weight:800;margin:0}
 .desc{margin:4px 0 0;font-size:15px;line-height:1.5}
 </style>
@@ -146,6 +149,10 @@ a.game:focus-visible{outline:4px solid #2b7bff;outline-offset:3px}
   <a class="game" href="gattai/">
     <span class="icon gattaicon" aria-hidden="true"></span>
     <span><p class="name">がったい いきもの</p><p class="desc">どうぶつ・やさい・むしを 2つ えらんで がったい！ 870とおりの へんな いきもの</p></span>
+  </a>
+  <a class="game" href="paper/">
+    <span class="icon papericon" aria-hidden="true"></span>
+    <span><p class="name">ぐちゃぐちゃ ペーパー</p><p class="desc">トイレットペーパーを ゴォーッと のばして はしを つくろう！ ボールを ころがして ゴールへ</p></span>
   </a>
 </div>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
