@@ -56,11 +56,11 @@ button{cursor:pointer}
 <div><button class="ab" id="bHiss"><small>😾</small>シャー！<span class="cd"></span></button><button class="ab" id="bPaw"><small>🐾</small>ねこパンチ<span class="cd"></span></button><button class="ab" id="bJump"><small>💨</small>とびかかる<span class="cd"></span></button></div></div>
 <div id="toast" style="opacity:0"></div>
 <div id="mash" hidden><div class="t">れんだ！ タップ タップ！</div><div id="tug"><div id="tugf"></div></div></div>
-<div class="ov" id="title"><div class="card"><h1>🐈 ねこの けんか 🐈‍⬛</h1>
-<p>よるの にわで のらねこと にらみあい！</p><p>シャー！で いかく、ねこパンチ、とびかかって もみあい！<br>あいてが にげだしたら かち！</p>
-<p>きみの ねこを えらんでね</p><div id="coats"></div>
+<div class="ov" id="title"><div class="card"><h1>🐈 ねこの けんか 🐇</h1>
+<p>よるの にわで のらねこや うさぎと にらみあい！</p><p>シャー！で いかく、ねこパンチ、とびかかって もみあい！<br>あいてが にげだしたら かち！</p>
+<p>きみの どうぶつを えらんでね</p><div id="coats"></div>
 <p id="prog"></p><button class="pill big" id="go">けんか スタート！</button></div></div>
-<div class="ov" id="res" hidden><div class="card"><h1 id="rt">かった！</h1><p id="rm"></p><button class="pill big" id="rn">つぎの あいて</button> <button class="pill" id="rq" style="font-size:18px;padding:8px 16px">ねこを かえる</button></div></div>
+<div class="ov" id="res" hidden><div class="card"><h1 id="rt">かった！</h1><p id="rm"></p><button class="pill big" id="rn">つぎの あいて</button> <button class="pill" id="rq" style="font-size:18px;padding:8px 16px">どうぶつを かえる</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (()=>{'use strict';
@@ -91,6 +91,8 @@ const SND={
  swat(){noise(0.14,0.18,2400,'bandpass',0.8,0.005)},
  hit(){noise(0.1,0.3,700,'lowpass',1,0.003);tone(140,0.1,'sine',0.12,-60)},
  scuffle(){noise(0.25,0.2,rand(500,1400),'bandpass',0.8,0.01);if(Math.random()<0.4)noise(0.3,0.15,4200,'highpass',0.7,0.02)},
+ thump(){tone(75,0.22,'sine',0.35,-40);noise(0.12,0.25,300,'lowpass',1,0.003)},
+ grunt(n=3){for(let i=0;i<n;i++){noise(0.07,0.22,420,'bandpass',2,0.005,i*0.13);tone(150,0.06,'square',0.03,-40,i*0.13)}},
  step(){noise(0.05,0.03,300,'lowpass',1,0.005)}
 };
 let toastT=0;function toast(t,d=1.4){const el=$('toast');el.textContent=t;el.style.opacity=1;toastT=d}
@@ -151,7 +153,27 @@ const COATS=[
  {id:'mike',n:'みけ',base:'#f4f0e8',dark:'#1e1a18',light:'#ffffff',pat:'calico',org:'#d88838',eye:0xc0b030,nose:0xe8a0a0},
  {id:'hachi',n:'ハチワレ',base:'#1c1a1c',dark:'#0c0b0c',light:'#f4f2ee',pat:'bicolor',eye:0x80b040,nose:0xe8a0a0},
  {id:'siam',n:'シャム',base:'#e8dcc4',dark:'#4a3426',light:'#f4ecdc',pat:'point',eye:0x4a90ff,nose:0x4a3430},
+ {id:'usa',n:'のうさぎ',kind:'rabbit',base:'#8a6a4a',dark:'#4a3624',light:'#eee4d2',pat:'agouti',eye:0x1a0c06,nose:0xb08070},
+ {id:'usashiro',n:'しろうさぎ',kind:'rabbit',base:'#f6f4f0',dark:'#ddd8d0',light:'#ffffff',pat:'solid',eye:0xc01828,nose:0xf0a0a8},
+ {id:'dutch',n:'ダッチうさぎ',kind:'rabbit',base:'#2c2628',dark:'#1a1618',light:'#f6f4f0',pat:'dutch',eye:0x2a1408,nose:0xd09090},
 ];
+// smooth tube through moving anchor points (legs, tail) so limbs read as one soft shape, not stacked parts
+const _v=new THREE.Vector3(),_t=new THREE.Vector3(),_u=new THREE.Vector3(),_w=new THREE.Vector3(),_inv=new THREE.Matrix4(),ZV=new THREE.Vector3(0,0,1),YV=new THREE.Vector3(0,1,0);
+function makeTube(c,anchors,radii,mat,seg=9){const n=anchors.length,RN=n+4,pos=new Float32Array(RN*(seg+1)*3),uv=new Float32Array(RN*(seg+1)*2),idx=[];
+  for(let i=0;i<RN;i++)for(let j=0;j<=seg;j++){const k=i*(seg+1)+j;uv[k*2]=i/(RN-1);uv[k*2+1]=j/seg;if(i<RN-1&&j<seg){const a=k,b=k+seg+1;idx.push(a,b,a+1,b,b+1,a+1)}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);
+  const m=new THREE.Mesh(g,mat);m.frustumCulled=false;c.root.add(m);const T={m,anchors,radii,seg,P:anchors.map(()=>new THREE.Vector3()),k:1};c.tubes.push(T);return T}
+function anchor(parent,x,y,z=0){const o=new THREE.Object3D();o.position.set(x,y,z);parent.add(o);return o}
+function updTubes(c){c.root.updateMatrixWorld(true);_inv.copy(c.root.matrixWorld).invert();
+  for(const T of c.tubes){const{P,anchors,radii,seg}=T,n=P.length,a=T.m.geometry.attributes.position.array;
+    for(let i=0;i<n;i++)P[i].setFromMatrixPosition(anchors[i].matrixWorld).applyMatrix4(_inv);
+    let k=0;const ring=(p,t,r)=>{_u.copy(ZV).addScaledVector(t,-t.dot(ZV));if(_u.lengthSq()<1e-4)_u.copy(YV).addScaledVector(t,-t.dot(YV));_u.normalize();_w.crossVectors(_u,t);
+      for(let j=0;j<=seg;j++){const an=j/seg*Math.PI*2,cs=Math.cos(an)*r,sn=Math.sin(an)*r;a[k++]=p.x+_u.x*cs+_w.x*sn;a[k++]=p.y+_u.y*cs+_w.y*sn;a[k++]=p.z+_u.z*cs+_w.z*sn}};
+    const tan=i=>_t.subVectors(P[Math.min(n-1,i+1)],P[Math.max(0,i-1)]).normalize();
+    tan(0);const t0=_t.clone(),r0=radii[0]*T.k;ring(_v.copy(P[0]).addScaledVector(t0,-r0*0.75),t0,0);ring(_v.copy(P[0]).addScaledVector(t0,-r0*0.5),t0,r0*0.86);
+    for(let i=0;i<n;i++){tan(i);ring(P[i],_t,radii[i]*T.k)}
+    tan(n-1);const t1=_t.clone(),r1=radii[n-1]*T.k;ring(_v.copy(P[n-1]).addScaledVector(t1,r1*0.5),t1,r1*0.86);ring(_v.copy(P[n-1]).addScaledVector(t1,r1*0.75),t1,0);
+    T.m.geometry.attributes.position.needsUpdate=true;T.m.geometry.computeVertexNormals()}}
 const texCache={};
 function furTex(c,kind){const key=c.id+kind;if(texCache[key])return texCache[key];
   const t=ctex(256,128,(g,w,h)=>{const base=kind==='point'?c.dark:c.base;g.fillStyle=base;g.fillRect(0,0,w,h);
@@ -160,6 +182,10 @@ function furTex(c,kind){const key=c.id+kind;if(texCache[key])return texCache[key
     if(c.pat==='bicolor'&&kind==='body'){g.fillStyle=c.light;g.beginPath();g.moveTo(0,h);for(let x=0;x<=w;x+=16)g.lineTo(x,h*0.62+Math.sin(x*0.05)*8);g.lineTo(w,h);g.fill()}
     if(kind==='body'&&(c.pat==='tabby')){const gr=g.createLinearGradient(0,h*0.55,0,h);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,c.light);g.fillStyle=gr;g.fillRect(0,0,w,h)}
     if(kind==='body'&&c.pat==='point'){const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(120,90,60,.25)');gr.addColorStop(.5,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)}
+    if(c.pat==='agouti'){for(let i=0;i<5000;i++){g.fillStyle=Math.random()<.5?'rgba(40,28,16,.35)':'rgba(230,205,160,.3)';g.fillRect(rand(0,w),rand(0,h),rand(1,2),rand(2,4))}
+      if(kind==='body'){for(const y0 of[0,h]){const gr=g.createLinearGradient(0,y0,0,h/2);gr.addColorStop(0,c.light);gr.addColorStop(.45,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)}}}
+    if(c.pat==='dutch'&&kind==='body'){g.fillStyle=c.light;g.beginPath();g.moveTo(w,0);g.lineTo(w*0.5,0);for(let y=0;y<=h;y+=8)g.lineTo(w*0.52+Math.sin(y*0.09)*6,y);g.lineTo(w,h);g.fill()}
+    if(c.pat==='dutch'&&kind==='leg'){g.fillStyle=c.light;g.fillRect(0,0,w,h)}
     // fine fur strokes
     for(let i=0;i<2600;i++){const x=rand(0,w),y=rand(0,h);const L=rand(.8,1.2);g.strokeStyle=Math.random()<.5?'rgba(255,255,255,.07)':'rgba(0,0,0,.09)';g.lineWidth=1;g.beginPath();g.moveTo(x,y);g.lineTo(x+rand(-1,1),y+3*L);g.stroke()}});
   texCache[key]=t;return t}
@@ -172,7 +198,7 @@ function makeCat(coat,scale=1){
   const pawM=coat.pat==='bicolor'||coat.id==='mike'||coat.id==='shiro'?lightM:(coat.pat==='point'?ptM:legM);
   const pinkM=std({color:coat.nose,roughness:0.6}),mouthM=std({color:0x8a2a34,roughness:0.5}),toothM=std({color:0xfffaf0,roughness:0.3}),earIn=std({color:coat.id==='kuro'?0x3a2a2a:0xd89a94,roughness:0.8});
   const irisM=new THREE.MeshPhongMaterial({color:coat.eye,shininess:120,specular:0x888888}),pupM=new THREE.MeshPhongMaterial({color:0x050505,shininess:120}),hlM=new THREE.MeshBasicMaterial({color:0xffffff});
-  const c={coat,scale,root:grp(),p:{arch:0,puff:0,crouch:0,ears:0,mouth:0,pupil:0.35,rear:0,sit:0,tailUp:0.35,lash:0.2,tuck:0,walk:0,run:0,swat:0,lick:0,lie:0,headY:0,headP:0},phase:0,t:rand(0,9),blinkT:rand(2,5),dir:1,x:0,y:0,vx:0,spirit:100,act:null,actT:0,cd:{hiss:0,paw:0,jump:0},legs:[],tail:[],furM};
+  const c={coat,scale,root:grp(),p:{arch:0,puff:0,crouch:0,ears:0,mouth:0,pupil:0.35,rear:0,sit:0,tailUp:0.35,lash:0.2,tuck:0,walk:0,run:0,swat:0,lick:0,lie:0,headY:0,headP:0},phase:0,t:rand(0,9),blinkT:rand(2,5),dir:1,x:0,y:0,vx:0,spirit:100,act:null,actT:0,cd:{hiss:0,paw:0,jump:0},legs:[],tail:[],furM,tubes:[],kind:'cat',reachN:0.52*scale,headH:0.62,headF:0.55};
   const R=c.root;R.scale.setScalar(scale);
   const hip=grp(-0.28,H,0,R);c.hip=hip;const T=grp(0.28,0,0,hip);c.T=T;
   // torso: one smooth tube whose spine bends (arch) and whose girth swells (puff) every frame
@@ -181,7 +207,7 @@ function makeCat(coat,scale=1){
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);
    c.body=mesh(g,furM,0,0,0,T);c.body.userData={NI,NJ};c.body.frustumCulled=false}
   // hackles that rise when the fur puffs up
-  c.hackles=[];const hkG=new THREE.ConeGeometry(0.022,0.07,5);for(let i=0;i<11;i++){for(const z of[-0.03,0.03]){const m=mesh(hkG,furM,-0.3+i*0.055,0.14,z,T);m.rotation.z=-0.35;m.rotation.x=z*6;m.userData.s=i/10;c.hackles.push(m)}}
+  c.hackles=[];if(0){const hkG=new THREE.ConeGeometry(0.022,0.07,5);for(let i=0;i<11;i++){for(const z of[-0.03,0.03]){const m=mesh(hkG,furM,-0.3+i*0.055,0.14,z,T);m.rotation.z=-0.35;m.rotation.x=z*6;m.userData.s=i/10;c.hackles.push(m)}}}
   // neck + head
   const neck=grp(0.36,0.06,0,T);c.neck=neck;ball(furM,0.04,0.04,0,neck,0.1,0.125,0.095);
   const head=grp(0.11,0.12,0,neck);head.scale.setScalar(0.88);c.head=head;
@@ -199,20 +225,87 @@ function makeCat(coat,scale=1){
   {const pts=[];for(const s of[-1,1])for(let k=0;k<3;k++){pts.push(0.13,-0.05,s*0.04,0.22+k*0.01,-0.02-k*0.025,s*(0.17+k*0.01))}const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));head.add(new THREE.LineSegments(wg,new THREE.LineBasicMaterial({color:0xf0f0f0,transparent:true,opacity:0.7})))}
   // legs: front legs hang from the chest, hind legs from the root at the hips
   function leg(parent,x,y,z,front){const sh=grp(x,y,z,parent);
-    if(front){ball(legM,0.01,-0.08,0,sh,0.06,0.13,0.055)}else{ball(furM,0.03,-0.06,0,sh,0.1,0.15,0.07)}
-    const kn=grp(front?0:-0.03,front?-0.2:-0.19,0,sh);const L=front?0.21:0.24;const lo=mesh(new THREE.CylinderGeometry(front?0.033:0.034,0.027,L,10),legM,0,-L/2,0,kn);if(!front){const hk=ball(legM,0,-L*0.25,0,kn,0.045,L*0.35,0.038)}
-    ball(pawM,0.022,-L-0.002,0,kn,0.048,0.026,0.04);return{sh,kn,front}}
+    if(!front){ball(furM,0.03,-0.05,0,sh,0.1,0.14,0.07)}
+    const kn=grp(front?0:-0.03,front?-0.2:-0.19,0,sh);const L=front?0.21:0.24;
+    ball(pawM,0.022,-L-0.002,0,kn,0.046,0.025,0.038);
+    if(front)makeTube(c,[anchor(sh,0,0.05),anchor(sh,0.012,-0.09),anchor(kn,0,0),anchor(kn,0,-L*0.5),anchor(kn,0.006,-L+0.008)],[0.05,0.045,0.033,0.029,0.026],legM);
+    else makeTube(c,[anchor(sh,0.03,-0.1),anchor(kn,0,0),anchor(kn,0,-L*0.5),anchor(kn,0.004,-L+0.008)],[0.06,0.036,0.031,0.026],legM);
+    return{sh,kn,front}}
   for(const s of[1,-1])c.legs.push(leg(T,0.27,-0.03,s*0.075,true));
   for(const s of[1,-1])c.legs.push(leg(R,-0.28,H-0.02,s*0.08,false));
   c.legs[0].ph=0;c.legs[1].ph=Math.PI;c.legs[2].ph=Math.PI;c.legs[3].ph=0;
   // tail: 13 linked segments
   let par=grp(-0.1,0.06,0,hip);c.tailBase=par;
-  for(let i=0;i<13;i++){const g=i?grp(-0.055,0,0,par):par;const r=0.034-i*0.0012;const dark=coat.pat==='tabby'&&i%3===1;const m=ball(coat.pat==='point'?ptM:(dark?std({color:coat.dark}):legM),-0.03,0,0,g,0.04,r,r);c.tail.push({g,m,r});par=g}
+  for(let i=0;i<13;i++){const g=i?grp(-0.055,0,0,par):par;const r=0.034-i*0.0012;const dark=coat.pat==='tabby'&&i%3===1;const m=ball(legM,-0.03,0,0,g,0.04,r,r);m.visible=false;c.tail.push({g,m,r});par=g}
+  {const tm=coat.pat==='tabby'?std({map:ctex(256,32,(g,w,h)=>{g.fillStyle=coat.base;g.fillRect(0,0,w,h);g.fillStyle=coat.dark;for(let x=18;x<w;x+=24)g.fillRect(x,0,10,h)})}):(coat.pat==='point'?ptM:legM);
+   c.tailTube=makeTube(c,[...c.tail.map(s=>anchor(s.g,0,0)),anchor(par,-0.05,0)],[...c.tail.map(s=>s.r),0.018],tm,8)}
   // contact shadow
   c.shadow=mesh(new THREE.CircleGeometry(0.5,24),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.45,depthWrite:false}),0,0.01,0);c.shadow.rotation.x=-Math.PI/2;c.shadow.scale.set(1.3*scale,0.55*scale,1);
   return c}
+function makeRabbit(coat,scale=1){const S=1.4;
+  const furM=std({map:furTex(coat,'body')}),legM=std({map:furTex(coat,'leg')}),lightM=std({color:new THREE.Color(coat.light),roughness:0.95});
+  const headM=coat.pat==='dutch'?std({color:new THREE.Color(coat.base)}):legM,footM=coat.pat==='agouti'?legM:lightM;
+  const pinkM=std({color:coat.nose,roughness:0.6}),earIn=std({color:0xe0a8a4,roughness:0.85}),eyeM=new THREE.MeshPhongMaterial({color:coat.eye,shininess:140,specular:0x999999}),hlM=new THREE.MeshBasicMaterial({color:0xffffff});
+  const c={kind:'rabbit',coat,scale,root:grp(),p:{arch:0,puff:0,crouch:0,ears:0,mouth:0,pupil:0.35,rear:0,sit:0,tailUp:0.35,lash:0.2,tuck:0,walk:0,run:0,swat:0,lick:0,lie:0,headY:0,headP:0},phase:0,t:rand(0,9),blinkT:rand(2,5),dir:1,x:0,y:0,vx:0,spirit:100,act:null,actT:0,cd:{hiss:0,paw:0,jump:0},legs:[],tail:[],tubes:[],furM,reachN:0.46*scale,headH:0.4,headF:0.4};
+  const R=c.root;R.scale.setScalar(scale*S);
+  const hip=grp(-0.1,0.13,0,R);c.hip=hip;const T=grp(0.1,0,0,hip);c.T=T;
+  {const NI=20,NJ=18,pos=new Float32Array((NI+1)*(NJ+1)*3),uv=new Float32Array((NI+1)*(NJ+1)*2),idx=[];
+   for(let i=0;i<=NI;i++)for(let j=0;j<=NJ;j++){const k=i*(NJ+1)+j;uv[k*2]=i/NI;uv[k*2+1]=j/NJ;if(i<NI&&j<NJ){const a=k,b=k+NJ+1;idx.push(a,b,a+1,b,b+1,a+1)}}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);
+   c.body=mesh(g,furM,0,0,0,T);c.body.userData={NI,NJ};c.body.frustumCulled=false}
+  // big haunches
+  for(const s of[-1,1])ball(furM,-0.1,-0.01,s*0.07,T,0.11,0.095,0.055);
+  // head
+  const neck=grp(0.17,0.1,0,T);c.neck=neck;ball(furM,0,0,0,neck,0.07,0.075,0.07);
+  const head=grp(0.05,0.04,0,neck);c.head=head;
+  ball(headM,0.02,0.01,0,head,0.095,0.08,0.075);
+  for(const s of[-1,1])ball(headM,0.06,-0.02,s*0.032,head,0.06,0.05,0.042);
+  ball(coat.pat==='dutch'?lightM:headM,0.1,-0.01,0,head,0.045,0.045,0.038);
+  if(coat.pat==='dutch')ball(lightM,0.06,0.02,0,head,0.06,0.04,0.02);
+  c.nose=ball(pinkM,0.142,0.0,0,head,0.012,0.012,0.016);
+  const jaw=grp(0.1,-0.045,0,head);c.jaw=jaw;ball(lightM,0.01,0,0,jaw,0.025,0.012,0.022);
+  c.eyes=[];for(const s of[-1,1]){const e=grp(0.05,0.03,s*0.06,head);e.rotation.y=-s*1.1;ball(eyeM,0,0,0,e,0.024,0.026,0.024);ball(hlM,0.016,0.011,0.004,e,0.005,0.005,0.005);
+    const lid=ball(headM,0,0.01,0,e,0.028,0.012,0.028);lid.visible=false;c.eyes.push({e,lid})}
+  c.ears=[];for(const s of[-1,1]){const eg=grp(-0.03,0.07,s*0.028,head);const o=ball(headM,0,0.12,0,eg,0.042,0.125,0.016);const i2=ball(earIn,0.009,0.12,0,eg,0.028,0.105,0.01);
+    if(coat.pat==='agouti'){const tip=ball(std({color:0x2a2018}),0,0.235,0,eg,0.02,0.018,0.012)}c.ears.push({g:eg,s,tw:0})}
+  {const pts=[];for(const s of[-1,1])for(let k=0;k<3;k++){pts.push(0.12,-0.02,s*0.03,0.2+k*0.01,0.0-k*0.02,s*(0.12+k*0.01))}const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));head.add(new THREE.LineSegments(wg,new THREE.LineBasicMaterial({color:0xe8e8e8,transparent:true,opacity:0.6})))}
+  // front legs (short), hind feet (long, flat on the ground)
+  for(const s of[1,-1]){const sh=grp(0.13,-0.02,s*0.045,T);const kn=grp(0,-0.05,0,sh);ball(footM,0.02,-0.052,0,kn,0.03,0.015,0.02);
+    makeTube(c,[anchor(sh,0,0.03),anchor(sh,0,-0.02),anchor(kn,0,0),anchor(kn,0.012,-0.048)],[0.032,0.028,0.022,0.019],legM,8);c.legs.push({sh,kn,front:true,s})}
+  for(const s of[1,-1]){const sh=grp(-0.075,0.016,s*0.085,R);const ft=ball(footM,0.04,0,0,sh,0.1,0.02,0.03);const kn=grp(0,0,0,sh);c.legs.push({sh,kn,front:false,s})}
+  // cotton tail: dark on top, white underneath
+  const tg=grp(-0.235,0.04,0,T);c.tailG=tg;ball(coat.pat==='agouti'?furM:std({color:new THREE.Color(coat.pat==='dutch'?coat.base:coat.light)}),-0.02,0.01,0,tg,0.045,0.04,0.04);ball(lightM,-0.025,-0.012,0,tg,0.04,0.03,0.035);
+  c.shadow=mesh(new THREE.CircleGeometry(0.5,24),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.45,depthWrite:false}),0,0.01,0);c.shadow.rotation.x=-Math.PI/2;c.shadow.scale.set(0.9*scale,0.45*scale,1);
+  return c}
+function poseRabbit(c,dt,tgt){const p=c.p;c.t+=dt;for(const k in tgt){const sp=(k==='swat'||k==='mouth'||k==='walk'||k==='run')?14:6;p[k]+=(tgt[k]-p[k])*Math.min(1,dt*sp)}
+  const t=c.t,hopA=Math.max(p.walk,p.run);c.phase+=dt*(p.walk*8+p.run*13);const air=Math.max(0,Math.sin(c.phase))*hopA;
+  const stand=clamp(p.rear*1.6+p.swat*0.9+p.lick*0.9+p.sit*0.35,0,1),hunch=p.arch;
+  // thump: both hind feet slam twice during the warning
+  let th=0;if(c.act==='hiss'){const a=c.actT;th=(a>0.15&&a<0.3)||(a>0.6&&a<0.75)?1:0}
+  c.hip.position.y=0.13-p.crouch*0.035-hunch*0.02+air*(0.05*p.walk+0.1*p.run)+p.tuck*-0.01;
+  c.hip.rotation.z=stand*1.05+Math.sin(c.phase)*0.22*hopA-p.crouch*0.05+th*0.12;
+  const pf=1+p.puff*0.12+Math.sin(t*3)*0.01;
+  {const B=c.body,{NI,NJ}=B.userData,a=B.geometry.attributes.position.array;let k=0;
+   for(let i=0;i<=NI;i++){const s=i/NI,x=-0.25+0.47*s,e=Math.pow(Math.abs(2*s-1),3),cap=Math.sqrt(Math.max(0,1-e)),yc=0.05+0.03*Math.sin(Math.PI*s)-0.03*s*(1-stand)+hunch*0.03*Math.sin(Math.PI*s);
+     const ry=(0.1+0.055*Math.exp(-Math.pow((s-0.3)/0.26,2)))*cap*pf,rz=ry*(0.9-0.15*s);
+     for(let j=0;j<=NJ;j++){const an=j/NJ*Math.PI*2-Math.PI/2,sn=Math.sin(an),cs=Math.cos(an);a[k++]=x;a[k++]=yc+ry*sn;a[k++]=rz*cs}}
+   B.geometry.attributes.position.needsUpdate=true;B.geometry.computeVertexNormals()}
+  c.neck.rotation.z=-stand*0.95-hunch*0.15+p.crouch*0.1+p.headP+p.lick*0.45;c.head.rotation.y=p.headY;c.head.rotation.z=-hunch*0.1;
+  c.nose.scale.y=0.012*(1+0.35*Math.max(0,Math.sin(t*22))*(1-p.ears*0.5));
+  c.jaw.rotation.z=-p.mouth*0.3;
+  c.blinkT-=dt;let bl=0;if(c.blinkT<0){bl=1;if(c.blinkT<-0.14)c.blinkT=rand(3,8)}
+  c.eyes.forEach(E=>{const cl=Math.max(bl,p.lick*0.6);E.lid.visible=cl>0.05;E.lid.scale.y=0.01+0.02*cl});
+  c.ears.forEach(E=>{if(Math.random()<dt*0.4)E.tw=0.4;E.tw*=Math.pow(0.02,dt);E.g.rotation.z=0.25+p.ears*1.2+E.tw*(1-p.ears)-stand*0.2;E.g.rotation.x=E.s*(0.12+p.ears*0.18);E.g.rotation.y=E.s*E.tw*0.5});
+  for(const L of c.legs){if(L.front){let sw=Math.sin(c.phase)*0.7*hopA-p.crouch*0.2;let kn=-0.2;
+      if(p.swat>0.05){sw+=-0.4+Math.sin(t*28+(L.s>0?0:Math.PI))*1.0*p.swat;kn+=-0.6*p.swat}
+      if(p.lick>0.05){sw+=-0.6*p.lick+Math.sin(t*10)*0.25*p.lick;kn+=-1.4*p.lick}
+      sw+=stand*0.5;L.sh.rotation.z=sw;L.kn.rotation.z=kn}
+    else{L.sh.rotation.z=-air*0.9;L.sh.position.y=0.016+air*0.05+th*0.035}}
+  c.tailG.rotation.z=-0.3+(p.puff+p.arch)*0.5+p.tuck*-0.3;
+  c.root.position.set(c.x,c.y,0);c.shadow.position.x=c.x;c.shadow.material.opacity=0.45/(1+c.y*3)}
+const makeAnimal=(coat,scale)=>coat.kind==='rabbit'?makeRabbit(coat,scale):makeCat(coat,scale);
 // pose: blend parameters smoothly toward targets, then drive the rig
-function poseCat(c,dt,tgt){const p=c.p;c.t+=dt;for(const k in tgt){const sp=(k==='swat'||k==='mouth'||k==='walk'||k==='run')?14:6;p[k]+= (tgt[k]-p[k])*Math.min(1,dt*sp)}
+function poseCat(c,dt,tgt){if(c.kind==='rabbit')return poseRabbit(c,dt,tgt);const p=c.p;c.t+=dt;for(const k in tgt){const sp=(k==='swat'||k==='mouth'||k==='walk'||k==='run')?14:6;p[k]+= (tgt[k]-p[k])*Math.min(1,dt*sp)}
   const t=c.t;const sp=Math.max(p.walk,p.run);c.phase+=dt*(p.walk*7+p.run*16);
   const breath=Math.sin(t*2.2)*0.012;
   // body
@@ -223,7 +316,7 @@ function poseCat(c,dt,tgt){const p=c.p;c.t+=dt;for(const k in tgt){const sp=(k==
   {const B=c.body,{NI,NJ}=B.userData,a=B.geometry.attributes.position.array;let k=0;
    for(let i=0;i<=NI;i++){const s=i/NI,x=-0.42+0.86*s,yc=ar*Math.sin(Math.PI*s)+0.01*s,e=Math.pow(Math.abs(2*s-1),3.2),cap=Math.sqrt(Math.max(0,1-e));
      const ry=(0.125+0.02*Math.exp(-Math.pow((s-0.78)/0.16,2))+0.018*Math.exp(-Math.pow((s-0.2)/0.15,2)))*cap*pf,rz=ry*(0.78+0.06*Math.exp(-Math.pow((s-0.2)/0.2,2)))*(1+p.puff*0.05);
-     for(let j=0;j<=NJ;j++){const th=j/NJ*Math.PI*2-Math.PI/2,sn=Math.sin(th),cs=Math.cos(th);a[k++]=x;a[k++]=yc+ry*sn*(sn<0?1.08+0.05*(1-p.arch):1);a[k++]=rz*cs}}
+     for(let j=0;j<=NJ;j++){const th=j/NJ*Math.PI*2-Math.PI/2,sn=Math.sin(th),cs=Math.cos(th);a[k++]=x;a[k++]=yc+ry*sn*(sn<0?1.08+0.05*(1-p.arch):1+p.puff*0.28*Math.pow(sn,10)*Math.sin(Math.PI*s));a[k++]=rz*cs}}
    B.geometry.attributes.position.needsUpdate=true;B.geometry.computeVertexNormals();
    c.hackles.forEach(h=>{const s2=h.userData.s,sv=Math.max(0.01,p.puff);h.scale.set(sv,sv*(0.8+0.5*Math.sin(s2*20)),sv);h.position.y=ar*Math.sin(Math.PI*(0.14+s2*0.66))+0.125*pf-0.01})}
   // neck + head
@@ -244,7 +337,7 @@ function poseCat(c,dt,tgt){const p=c.p;c.t+=dt;for(const k in tgt){const sp=(k==
     else{sw+=-0.05+p.crouch*0.7+p.sit*1.25+p.arch*-0.08-p.rear*0.2;L.sh.rotation.z=sw;L.kn.rotation.z=-kb*1.2-p.crouch*1.0-p.sit*1.7+0.12+p.lie*0.8;L.sh.position.y=H-0.02-p.crouch*0.15-p.sit*0.3+p.arch*0.05-p.lie*0.3}}
   // tail curve
   let base=lerp(-0.9,1.35,p.tailUp),k=lerp(0.1,-0.025,p.tailUp);base=lerp(base,0.85,p.arch);k=lerp(k,-0.21,p.arch);base=lerp(base,-1.6,p.tuck);k=lerp(k,0.03,p.tuck);base+=p.sit*-0.4;
-  c.tail.forEach((s,i)=>{let a=i?k:base;if(i>9)a+=p.tailUp*(1-p.arch)*-0.22;s.g.rotation.z=-a;s.g.rotation.y=Math.sin(t*(3+p.lash*6)-i*0.55)*0.16*(0.3+p.lash)+(i===0?p.sit*0.9:0);const r=s.r*(1+1.4*p.puff);s.m.scale.set(0.05+r*0.4,r,r)});
+  c.tail.forEach((s,i)=>{let a=i?k:base;if(i>9)a+=p.tailUp*(1-p.arch)*-0.22;s.g.rotation.z=-a;s.g.rotation.y=Math.sin(t*(3+p.lash*6)-i*0.55)*0.16*(0.3+p.lash)+(i===0?p.sit*0.9:0);});c.tailTube.k=1+1.3*p.puff;
   c.root.position.set(c.x,c.y,0);
   c.shadow.position.x=c.x;c.shadow.material.opacity=0.45/(1+c.y*3)}
 // ================= particles: fur tufts and dust =================
@@ -261,10 +354,11 @@ function popText(txt,x,y,col='#fff'){const v=new THREE.Vector3(x,y,0).project(ca
 const FOES=[
  {n:'チャー',coat:'chatora',lv:1,s:1.0,pitch:1.1},
  {n:'グレ',coat:'saba',lv:2,s:1.03,pitch:1.0},
+ {n:'ピョン',coat:'usa',lv:3,s:1.0,pitch:1.0},
  {n:'ミケコ',coat:'mike',lv:3,s:0.97,pitch:1.2},
  {n:'ヤミ',coat:'kuro',lv:4,s:1.06,pitch:0.95},
  {n:'ソラ',coat:'siam',lv:5,s:1.0,pitch:1.25},
- {n:'ユキ',coat:'shiro',lv:6,s:1.05,pitch:1.1},
+ {n:'ユキ',coat:'usashiro',lv:6,s:1.08,pitch:1.1},
  {n:'ドン',coat:'hachi',lv:8,s:1.32,pitch:0.8},
 ];
 const SAVE=(()=>{try{return JSON.parse(localStorage.getItem('kenkaSave')||'{}')}catch(e){return{}}})();SAVE.coat=SAVE.coat||'chatora';SAVE.foe=SAVE.foe||0;SAVE.wins=SAVE.wins||0;
@@ -272,17 +366,18 @@ const save=()=>{try{localStorage.setItem('kenkaSave',JSON.stringify(SAVE))}catch
 let me=null,foe=null,foeDef=null,state='title',stT=0,camShake=0;
 function clearCats(){for(const c of[me,foe])if(c){scene.remove(c.root);scene.remove(c.shadow)}}
 function setup(){clearCats();const coat=COATS.find(c=>c.id===SAVE.coat);foeDef=FOES[Math.min(SAVE.foe,FOES.length-1)];
-  let fc=COATS.find(c=>c.id===foeDef.coat);if(fc.id===coat.id)fc=COATS.find(c=>c.id===(coat.id==='saba'?'chatora':'saba'));
-  me=makeCat(coat,1.0);me.name='きみの '+coat.n;me.pitch=1.05;foe=makeCat(fc,foeDef.s);foe.name=(foeDef.lv>=8?'ボスねこ':fc.n+'の')+' '+foeDef.n;foe.pitch=foeDef.pitch;foe.lv=foeDef.lv;
+  let fc=COATS.find(c=>c.id===foeDef.coat);if(fc.id===coat.id)fc=COATS.find(c=>c.id===({saba:'chatora',usa:'dutch',usashiro:'usa'}[coat.id]||'saba'));
+  me=makeAnimal(coat,1.0);me.name='きみの '+coat.n;me.pitch=1.05;foe=makeAnimal(fc,foeDef.s);foe.name=(foeDef.lv>=8?'ボスねこ':fc.n+'の')+' '+foeDef.n;foe.pitch=foeDef.pitch;foe.lv=foeDef.lv;
   me.x=-3.4;foe.x=3.4;me.dir=1;foe.dir=-1;me.spirit=foe.spirit=100;me.ai=false;foe.ai={t:1,plan:'stalk'};
+  const RB=me.kind==='rabbit';$('bHiss').innerHTML=(RB?'<small>🦶</small>ダンッ！':'<small>😾</small>シャー！')+'<span class="cd"></span>';$('bPaw').innerHTML=(RB?'<small>🥊</small>うさパンチ':'<small>🐾</small>ねこパンチ')+'<span class="cd"></span>';
   $('n0').textContent=me.name;$('n1').textContent=foe.name;updBars();state='intro';stT=0}
 function updBars(){$('f0').style.width=Math.max(0,me.spirit)+'%';$('f1').style.width=Math.max(0,foe.spirit)+'%'}
 function other(c){return c===me?foe:me}
 function dist(){return Math.abs(foe.x-me.x)}
-const REACH=()=>1.05+0.35*(me.scale+foe.scale)/2,MIN=()=>0.78*(me.scale+foe.scale)/2+0.25;
+const MIN=()=>me.reachN+foe.reachN,REACH=()=>MIN()+0.32;
 // --- actions ---
 function canAct(c){return(state==='fight')&&!c.act&&!c.stun}
-function doHiss(c){if(!canAct(c)||c.cd.hiss>0)return;c.act='hiss';c.actT=0;c.cd.hiss=2.2;SND.hiss(c.pitch);setTimeout(()=>SND.growl(0.9,c.pitch),500)}
+function doHiss(c){if(!canAct(c)||c.cd.hiss>0)return;c.act='hiss';c.actT=0;c.cd.hiss=2.2;if(c.kind==='rabbit'){setTimeout(()=>{SND.thump();dust(c.x-c.dir*0.2,0.02,2,0.5)},170);setTimeout(()=>{SND.thump();dust(c.x-c.dir*0.2,0.02,2,0.5)},620);SND.grunt(3)}else{SND.hiss(c.pitch);setTimeout(()=>SND.growl(0.9,c.pitch),500)}}
 function doPaw(c){if(!canAct(c)||c.cd.paw>0)return;c.act='paw';c.actT=0;c.cd.paw=0.75;c.hitDone=false;SND.swat()}
 function doJump(c){if(!canAct(c)||c.cd.jump>0)return;c.act='jump';c.actT=0;c.cd.jump=3.2;c.hitDone=false;c.jx=c.x}
 function hurt(c,dmg,txt){c.spirit=Math.max(0,c.spirit-dmg);updBars();c.flinch=0.35;c.vx-=c.dir*1.6;tufts(c.x+c.dir*0.3*c.scale,0.55*c.scale,c.coat,Math.round(dmg/1.5));if(txt)popText(txt,c.x,0.9*c.scale);camShake=Math.min(0.12,dmg*0.008);
@@ -291,18 +386,19 @@ function dodge(c){if(c.act||c.stun)return false;c.act='dodge';c.actT=0;c.vx=-c.d
 function updAction(c,dt){const o=other(c);const d=dist();const a=c.act;c.actT+=dt;const t=c.actT;
   if(a==='hiss'){if(t>0.35&&!c.hissHit){c.hissHit=true;if(d<2.9){if(o.act==='hiss'){o.spirit-=2;c.spirit-=2;updBars();popText('にらみあい！',(c.x+o.x)/2,1.2,'#ffd23b')}else{hurt(o,5+(c===me?0:o===me?foe.lv*0.3:0),'ビクッ！');o.vx-=o.dir*1.2}}}
     if(t>1.3){c.act=null;c.hissHit=false}}
-  else if(a==='paw'){if(t>0.2&&!c.hitDone){c.hitDone=true;if(d<REACH()){if(o.act==='paw'&&o.actT<0.3){hurt(o,3,'パシパシ！');hurt(c,3)}else if(o.act==='dodge'){popText('スカッ',o.x,1,'#bfe6ff')}else{let dmg=rand(7,10)*(c===foe?0.75+foe.lv*0.07:1)*c.scale;if(o.act==='hiss')dmg*=0.7;SND.hit();hurt(o,dmg,pick(['バシッ！','パンッ！','ベシッ！']))}}else popText('スカッ',c.x+c.dir*0.9,1,'#bfe6ff')}
+  else if(a==='paw'){if(t>0.2&&!c.hitDone){c.hitDone=true;if(d<REACH()){if(o.act==='paw'&&o.actT<0.3){hurt(o,3,'パシパシ！');hurt(c,3)}else if(o.act==='dodge'){popText('スカッ',o.x,1,'#bfe6ff')}else{let dmg=rand(7,10)*(c===foe?0.75+foe.lv*0.07:1)*c.scale;if(o.act==='hiss')dmg*=0.7;SND.hit();hurt(o,dmg,c.kind==='rabbit'?pick(['ポコポコ！','ペシペシ！']):pick(['バシッ！','パンッ！','ベシッ！']))}}else popText('スカッ',c.x+c.dir*0.9,1,'#bfe6ff')}
     if(t>0.5)c.act=null}
   else if(a==='jump'){if(t<0.38){/*crouch + butt wiggle*/}else if(t<0.78){const k=(t-0.38)/0.4;c.x+=c.dir*4.4*dt;c.y=Math.sin(k*Math.PI)*0.45;if(Math.abs(o.x-c.x)<MIN()){c.x=o.x-c.dir*MIN()}}
     else if(!c.hitDone){c.hitDone=true;c.y=0;if(dist()<REACH()+0.2&&o.act!=='dodge'){startGrapple(c)}else{popText('かわされた！',c.x,1,'#bfe6ff');c.stun=0.7;dust(c.x,0.05,2,0.6)}c.act=null}}
   else if(a==='dodge'){if(t>0.35)c.act=null}}
 // --- grapple: a rolling ball of fur ---
 let G=null;
-function startGrapple(attacker){state='grapple';stT=0;G={att:attacker,t:0,taps:0,cx:(me.x+foe.x)/2,ai:(4.5+foe.lv*0.7)*rand(0.85,1.15),aiTaps:0};$('mash').hidden=false;$('tugf').style.width='50%';toast('ドタバタ〜！',1.2);SND.yowl(me.pitch,1.0);setTimeout(()=>SND.yowl(foe.pitch*0.9,1.1),300)}
+function startGrapple(attacker){state='grapple';stT=0;G={att:attacker,t:0,taps:0,cx:(me.x+foe.x)/2,ai:(4.5+foe.lv*0.7)*rand(0.85,1.15),aiTaps:0};$('mash').hidden=false;$('tugf').style.width='50%';toast('ドタバタ〜！',1.2);cry(me,1.0);setTimeout(()=>cry(foe,1.1),300)}
+function cry(c,d){if(c.kind==='rabbit')SND.grunt(4);else SND.yowl(c.pitch,d)}
 $('mash').addEventListener('pointerdown',e=>{e.preventDefault();if(state==='grapple'&&G){G.taps++;SND.scuffle();if(Math.random()<0.3)tufts(G.cx,0.5,pick([me.coat,foe.coat]),2)}});
 function updGrapple(dt){G.t+=dt;const k=G.t;G.aiTaps+=G.ai*dt;const share=clamp(0.5+(G.taps-G.aiTaps)*0.04,0.05,0.95);$('tugf').style.width=(share*100)+'%';
   const w=k*11;for(const[c,ph]of[[me,0],[foe,Math.PI]]){c.root.position.set(G.cx+Math.cos(w+ph)*0.28,0.35+Math.sin(w+ph)*0.22,Math.sin(w*0.7+ph)*0.1);c.root.rotation.set(Math.sin(w*0.5)*0.4,c.dir>0?0:Math.PI,w+ph+(c.dir>0?0:Math.PI));
-    c.legs.forEach((L,i)=>{L.sh.rotation.z=Math.sin(k*30+i*1.7)*0.9;L.kn.rotation.z=-Math.abs(Math.sin(k*26+i))*1.2});c.p.mouth=0.6+0.4*Math.sin(k*9+ph);c.jaw.rotation.z=-c.p.mouth*0.75;c.p.puff=1;c.tail.forEach((s,i)=>{s.g.rotation.z=Math.sin(k*14+i*0.5)*0.4;const r=s.r*2.3;s.m.scale.set(0.05+r*0.4,r,r)})}
+    c.legs.forEach((L,i)=>{L.sh.rotation.z=Math.sin(k*30+i*1.7)*0.9;L.kn.rotation.z=-Math.abs(Math.sin(k*26+i))*1.2});c.p.mouth=0.6+0.4*Math.sin(k*9+ph);c.jaw.rotation.z=-c.p.mouth*0.75;c.p.puff=1;c.tail.forEach((s,i)=>{s.g.rotation.z=Math.sin(k*14+i*0.5)*0.4;});if(c.tailTube)c.tailTube.k=2.2}
   if(Math.random()<dt*10)dust(G.cx,0.1,1,1.1);if(Math.random()<dt*6)SND.scuffle();camShake=0.05;
   if(k>2.6){$('mash').hidden=true;const meWin=G.taps>=G.aiTaps;for(const c of[me,foe]){c.root.rotation.set(0,0,0);c.root.position.z=0}
     me.x=G.cx-1.1;foe.x=G.cx+1.1;me.y=foe.y=0;const L=meWin?foe:me,Wn=meWin?me:foe;state='fight';G=null;
@@ -341,23 +437,24 @@ function catTargets(c,dt){const o=other(c),d=dist();let move=0;
 function updIntro(dt){stT+=dt;const k=stT;
   for(const c of[me,foe]){const tx=c===me?-1.6:1.6*(1+(foe.scale-1)*0.5);c.vx=(tx-c.x)>0.05||(tx-c.x)<-0.05?Math.sign(tx-c.x)*0.6:0;c.x+=c.vx*dt;
     const tg={walk:Math.abs(c.vx)>0.01?1:0,arch:k>2.6?1:0,puff:k>2.6?1:0.2,ears:k>2?1:0.4,mouth:(k>3.1&&k<3.9&&c===foe)||(k>4.2&&k<5&&c===me)?1:0,pupil:0.8,tailUp:k>2.6?0:0.4,lash:1,headY:0.25,crouch:0,rear:0,sit:0,run:0,swat:0,lick:0,tuck:0,lie:0,headP:0};poseCat(c,dt,tg)}
-  if(!updIntro.s1&&k>2.3){updIntro.s1=1;SND.yowl(foe.pitch,1.6);toast('ウ〜〜〜ワォ〜〜ン…',1.5)}
-  if(!updIntro.s2&&k>3.1){updIntro.s2=1;SND.hiss(foe.pitch)}
-  if(!updIntro.s3&&k>4.2){updIntro.s3=1;SND.hiss(me.pitch);SND.growl(1.2,me.pitch)}
+  if(!updIntro.s1&&k>2.3){updIntro.s1=1;if(foe.kind==='rabbit'){SND.grunt(4);toast('ブッ ブッ ブッ…',1.5)}else{SND.yowl(foe.pitch,1.6);toast('ウ〜〜〜ワォ〜〜ン…',1.5)}}
+  if(!updIntro.s2&&k>3.1){updIntro.s2=1;foe.kind==='rabbit'?SND.thump():SND.hiss(foe.pitch)}
+  if(!updIntro.s3&&k>4.2){updIntro.s3=1;if(me.kind==='rabbit'){SND.thump();SND.grunt(3)}else{SND.hiss(me.pitch);SND.growl(1.2,me.pitch)}}
   if(k>5.4){state='fight';stT=0;toast('けんか スタート！',1.2);$('ctl').hidden=false;updIntro.s1=updIntro.s2=updIntro.s3=0}}
 // --- end: the loser runs away, the winner grooms ---
 let END=null;
 function finish(loser){if(state==='end')return;if(G){$('mash').hidden=true;for(const c of[me,foe]){c.root.rotation.set(0,0,0);c.root.position.z=0;c.y=0}G=null}
-  state='end';stT=0;$('ctl').hidden=true;END={loser,winner:other(loser)};loser.act=null;END.winner.act=null;toast(loser===foe?foe.name+'が にげた！':'にげちゃった…',2);SND.yowl(loser.pitch*1.2,0.8)}
+  state='end';stT=0;$('ctl').hidden=true;END={loser,winner:other(loser)};loser.act=null;END.winner.act=null;toast(loser===foe?foe.name+'が にげた！':'にげちゃった…',2);loser.kind==='rabbit'?SND.grunt(2):SND.yowl(loser.pitch*1.2,0.8)}
 function updEnd(dt){stT+=dt;const L=END.loser,Wn=END.winner;
   // loser turns and gallops off, jumping onto the wall
   if(stT>0.3){L.dir=L===foe?1:-1}
-  const run=stT>0.4?1:0;L.x+=L.dir*run*4.2*dt;if(Math.abs(L.x)>3.6&&stT>0.6){L.y=Math.min(1.95,L.y+dt*6);}
+  const run=stT>0.4?1:0;L.x+=L.dir*run*4.2*dt;if(L.kind!=='rabbit'&&Math.abs(L.x)>3.6&&stT>0.6){L.y=Math.min(1.95,L.y+dt*6);}
   poseCat(L,dt,{walk:0,run,arch:0,puff:0.6,crouch:0,ears:1,mouth:0,pupil:1,rear:0,sit:0,tailUp:0,lash:0.3,tuck:0.8,swat:0,lick:0,lie:0,headY:0,headP:0});
   const groom=stT>1.6;poseCat(Wn,dt,{walk:0,run:0,arch:0,puff:0,crouch:0,ears:0,mouth:stT>1.0&&stT<1.4?0.8:0,pupil:0.2,rear:0,sit:groom?1:0,tailUp:groom?0.2:1,lash:0.2,tuck:0,swat:0,lick:stT>2.4&&stT<5?1:0,lie:0,headY:stT>5?0.6:0.3,headP:0});
-  if(!END.m&&stT>1.0){END.m=1;Wn===me?SND.meow(me.pitch):SND.meow(foe.pitch)}
+  if(!END.m&&stT>1.0){END.m=1;Wn.kind==='rabbit'?SND.grunt(2):SND.meow(Wn.pitch)}
+  if(Wn.kind==='rabbit'){if(stT>1.2&&stT<1.75){const k=(stT-1.2)/0.55;Wn.y=Math.sin(k*Math.PI)*0.35;Wn.twist=Math.sin(k*Math.PI*2)*0.9}else{Wn.y=0;Wn.twist=0}}
   if(stT>6&&!END.shown){END.shown=1;const win=L===foe;if(win){SAVE.wins++;if(SAVE.foe<FOES.length-1)SAVE.foe++;save()}
-    $('rt').textContent=win?'かった！ 🏆':'まけちゃった…';$('rm').textContent=win?(foeDef.lv>=8?'ボスねこに かった！ この にわの ボスは きみだ！':foe.name+'は にげていった。 つぎは もっと つよい ねこが くるよ'):'もういちど ちょうせん しよう！ シャー！で いかくしてから パンチが コツ';
+    const MEK=me.kind==='rabbit';$('rt').textContent=win?'かった！ 🏆':'まけちゃった…';$('rm').textContent=win?(foeDef.lv>=8?'ボスねこに かった！ この にわの ボスは きみだ！':foe.name+'は にげていった。 つぎは もっと つよい ねこが くるよ'):(MEK?'もういちど ちょうせん しよう！ ダンッ！で いかくしてから パンチが コツ':'もういちど ちょうせん しよう！ シャー！で いかくしてから パンチが コツ');
     $('rn').textContent=win?'つぎの あいて':'もういちど';$('res').hidden=false}}
 // ================= input =================
 function bindHold(id,key){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();audio();hold[key]=true});for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>hold[key]=false)}
@@ -367,14 +464,14 @@ addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='ArrowLeft')hold.l
 addEventListener('keyup',e=>{if(e.code==='ArrowLeft')hold.l=false;if(e.code==='ArrowRight')hold.r=false});
 canvas.addEventListener('pointerdown',()=>{audio();if(state==='intro'&&stT<4.5)stT=4.6});
 // title: coat choice
-function coatIcon(c){const cv=document.createElement('canvas');cv.width=128;cv.height=80;const g=cv.getContext('2d');const tx=furTex(c,'body').image;g.save();g.beginPath();g.ellipse(64,46,46,26,0,0,7);g.clip();g.drawImage(tx,0,0,256,128,0,10,128,72);g.restore();g.fillStyle=c.pat==='point'?c.dark:c.base;g.beginPath();g.moveTo(14,30);g.lineTo(22,6);g.lineTo(34,24);g.fill();g.beginPath();g.moveTo(40,22);g.lineTo(52,4);g.lineTo(56,26);g.fill();g.strokeStyle='#1a1c28';g.lineWidth=3;g.beginPath();g.ellipse(64,46,46,26,0,0,7);g.stroke();return cv}
-function buildCoats(){const box=$('coats');box.innerHTML='';COATS.forEach(c=>{const b=document.createElement('button');b.className='coat'+(SAVE.coat===c.id?' on':'');b.appendChild(coatIcon(c));b.appendChild(document.createTextNode(c.n));b.onclick=()=>{SAVE.coat=c.id;save();buildCoats();audio();SND.meow(1.1)};box.appendChild(b)});
+function coatIcon(c){const cv=document.createElement('canvas');cv.width=128;cv.height=80;const g=cv.getContext('2d');const tx=furTex(c,'body').image;g.save();g.beginPath();g.ellipse(64,46,46,26,0,0,7);g.clip();g.drawImage(tx,0,0,256,128,0,10,128,72);g.restore();g.fillStyle=c.pat==='point'?c.dark:c.base;if(c.kind==='rabbit'){for(const x of[26,44]){g.beginPath();g.ellipse(x,14,6,16,-0.3,0,7);g.fill()}}else{g.beginPath();g.moveTo(14,30);g.lineTo(22,6);g.lineTo(34,24);g.fill();g.beginPath();g.moveTo(40,22);g.lineTo(52,4);g.lineTo(56,26);g.fill()}g.strokeStyle='#1a1c28';g.lineWidth=3;g.beginPath();g.ellipse(64,46,46,26,0,0,7);g.stroke();return cv}
+function buildCoats(){const box=$('coats');box.innerHTML='';COATS.forEach(c=>{const b=document.createElement('button');b.className='coat'+(SAVE.coat===c.id?' on':'');b.appendChild(coatIcon(c));b.appendChild(document.createTextNode(c.n));b.onclick=()=>{SAVE.coat=c.id;save();buildCoats();audio();c.kind==='rabbit'?SND.grunt(2):SND.meow(1.1)};box.appendChild(b)});
   const f=FOES[Math.min(SAVE.foe,FOES.length-1)];$('prog').textContent='つぎの あいて：'+(f.lv>=8?'ボスねこ ':'')+f.n+'　（かった かず '+SAVE.wins+'）'}
 buildCoats();
 function begin(){audio();$('title').hidden=true;$('res').hidden=true;$('hud').hidden=false;$('ctl').hidden=true;setup()}
 $('go').onclick=begin;$('rn').onclick=begin;$('rq').onclick=()=>{$('res').hidden=true;$('title').hidden=false;buildCoats();state='title';$('hud').hidden=true};
 // title scene: two cats sitting
-me=makeCat(COATS[0],1);foe=makeCat(COATS[2],1.05);me.x=-0.9;foe.x=0.9;me.dir=1;foe.dir=-1;
+me=makeCat(COATS[0],1);foe=makeRabbit(COATS.find(c=>c.id==='usa'),1);me.x=-0.9;foe.x=0.9;me.dir=1;foe.dir=-1;
 // ================= frame =================
 let last=performance.now(),TT=0;const camP=new THREE.Vector3(0,1,4),camL=new THREE.Vector3(0,0.4,0);
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-last)/1000);last=now;TT+=dt;
@@ -389,16 +486,16 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-las
     for(const[id,k,full]of[['bHiss','hiss',2.2],['bPaw','paw',0.75],['bJump','jump',3.2]])$(id).querySelector('.cd').style.transform=`scaleY(${me.cd[k]/full})`}
   else if(state==='grapple')updGrapple(dt);
   else if(state==='end')updEnd(dt);
-  for(const c of[me,foe]){c.root.rotation.y=c.dir>0?-0.22:Math.PI+0.22;if(state!=='grapple'){c.root.position.set(c.x,c.y,0)}c.shadow.position.x=c.x}
+  for(const c of[me,foe]){c.root.rotation.y=(c.dir>0?-0.22:Math.PI+0.22)+(c.twist||0);if(state!=='grapple'){c.root.position.set(c.x,c.y,0)}c.shadow.position.x=c.x}
   // camera: side-on, framing both cats; close-ups during the stare-down
   let mid=(me.x+foe.x)/2,spread=Math.abs(foe.x-me.x);
   if(state==='title'){camP.set(Math.sin(TT*0.15)*0.6,0.85,3.0);camL.set(0,0.45,0)}
-  else if(state==='intro'&&stT>2.2&&stT<4.9){const c=stT<3.6?foe:me;const hx=c.x+c.dir*0.55*c.scale;camP.set(hx+c.dir*0.9,0.75*c.scale,1.25);camL.set(hx,0.62*c.scale,0)}
+  else if(state==='intro'&&stT>2.2&&stT<4.9){const c=stT<3.6?foe:me;const hx=c.x+c.dir*c.headF*c.scale;camP.set(hx+c.dir*0.9,(c.headH+0.13)*c.scale,1.25);camL.set(hx,c.headH*c.scale,0)}
   else if(state==='end'){const Wn=END.winner;camP.set(Wn.x+0.3,0.9,2.6);camL.set(Wn.x,0.45,0)}
   else{const zoom=clamp(2.4+spread*0.85,2.8,6);camP.set(mid,0.75+zoom*0.12,zoom);camL.set(mid,0.42,0)}
   camera.position.lerp(camP,Math.min(1,dt*(state==='intro'?3:4)));if(camShake>0){camera.position.x+=rand(-1,1)*camShake;camera.position.y+=rand(-1,1)*camShake;camShake=Math.max(0,camShake-dt*0.5)}
   camera.lookAt(camL);
-  updParts(dt);renderer.render(scene,camera)}
+  for(const c of[me,foe])if(c)updTubes(c);updParts(dt);renderer.render(scene,camera)}
 requestAnimationFrame(frame);
 window.__K={get me(){return me},get foe(){return foe},get state(){return state},doHiss,doPaw,doJump,begin,hold,get G(){return G},SAVE};
 })();
