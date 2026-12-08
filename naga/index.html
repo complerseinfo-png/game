@@ -1839,6 +1839,13 @@ function mergeStatic(root){const parents=new Set();root.traverse(o=>{if(o.isMesh
       const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setIndex(new THREE.BufferAttribute(idx,1));geo.computeBoundingSphere();
       par.add(new THREE.Mesh(geo,vcMat(m)))}}}
 window.mergeStatic=mergeStatic;
+// Safety net: static merging bakes parts into one big mesh. If anything that was baked later turns out to move
+// (a ride that idled while we sampled), split those parts back out so they follow their vehicle again.
+const MERGED_SRC=[],MERGE_WATCH=new Map();let mergeChk=0;
+function unmergeMoved(){if(!MERGE_WATCH.size)return;const dirty=new Set();
+  for(const[par,w]of MERGE_WATCH){const e=par.matrixWorld.elements;let d=0;for(let i=0;i<16;i++){const x=Math.abs(e[i]-w.e[i]);if(x>d)d=x}
+    if(d>1e-4){MERGE_WATCH.delete(par);for(const it of w.items){par.add(it.o);const a=it.mm.geometry.attributes.position.array,b=it.vo*3;for(let i=0;i<it.cnt*3;i++)a[b+i]=a[b+(i%3)];dirty.add(it.mm)}}}
+  for(const mm of dirty)mm.geometry.attributes.position.needsUpdate=true;if(dirty.size)window.__unmerged=(window.__unmerged||0)+dirty.size}
 function staticMerge(){
   // find out where each animation works, so far-away rides can rest until you come close
   {const ms=[];scene.traverse(o=>{if(o.isMesh)ms.push(o)});
@@ -1849,8 +1856,6 @@ function staticMerge(){
   scene.updateMatrixWorld(true);const snap=new Map(),loc=new Map();scene.traverse(o=>{if(o.isMesh){snap.set(o,o.matrixWorld.clone());loc.set(o,[o.matrix.clone(),o.visible])}});
   const dyn=new Set(),moves=new Set();
   for(let k=0;k<16;k++){const tt=k*0.47+0.13;for(const f of ANIM){try{f(0.47,tt)}catch(e){}}try{updateGuests(0.47,tt)}catch(e){}scene.updateMatrixWorld(true);for(const[o,m]of snap)if(!dyn.has(o)&&!o.matrixWorld.equals(m))dyn.add(o);for(const[o,[lm,vis]]of loc){o.updateMatrix();if(!o.matrix.equals(lm)||o.visible!==vis)moves.add(o)}}
-  // many rides clamp dt to 0.05 and idle in the station for several seconds, so also run 18 s of small steps (rides with longer idles mark their vehicles noFade); otherwise a waiting train gets merged into the scenery
-  for(let k=0;k<36;k++){for(let j=0;j<10;j++)for(const f of ANIM){try{f(0.05,7.6+k*0.5+j*0.05)}catch(e){}}scene.updateMatrixWorld(true);for(const[o,m]of snap)if(!dyn.has(o)&&!o.matrixWorld.equals(m))dyn.add(o);for(const[o,[lm,vis]]of loc){o.updateMatrix();if(!o.matrix.equals(lm)||o.visible!==vis)moves.add(o)}}
   const keep=new Set();for(const r of[boy.g,HH.I,marker,GK.me,HH.cart,outTrain])if(r)r.traverse(o=>keep.add(o));
   const groups=new Map();const CELL=45;
   scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||dyn.has(o)||keep.has(o)||o.userData.noFade)return;const m=o.material;
@@ -1865,9 +1870,11 @@ function staticMerge(){
     for(const o of list){const g=o.geometry,P=g.attributes.position,Nn=g.attributes.normal;nm.getNormalMatrix(o.matrixWorld);const cc=o.material.color;
       for(let i=0;i<P.count;i++){col[(vo+i)*3]=cc.r;col[(vo+i)*3+1]=cc.g;col[(vo+i)*3+2]=cc.b;_v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);pos[(vo+i)*3]=_v.x;pos[(vo+i)*3+1]=_v.y;pos[(vo+i)*3+2]=_v.z;_v.fromBufferAttribute(Nn,i).applyMatrix3(nm).normalize();nor[(vo+i)*3]=_v.x;nor[(vo+i)*3+1]=_v.y;nor[(vo+i)*3+2]=_v.z}
       if(g.index){const I=g.index.array;for(let i=0;i<I.length;i++)idx[io+i]=I[i]+vo;io+=I.length}else{for(let i=0;i<P.count;i++)idx[io+i]=vo+i;io+=P.count}
-      vo+=P.count;o.parent.remove(o);removed++}
+      MERGED_SRC.push({o,par:o.parent,vo,cnt:P.count,mm:null});vo+=P.count;o.parent.remove(o);removed++}
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setIndex(new THREE.BufferAttribute(idx,1));geo.computeBoundingSphere();
-    {const mm=new THREE.Mesh(geo,vcMat(m));mm.matrixAutoUpdate=false;mm.updateMatrix();scene.add(mm)}merged++}
+    {const mm=new THREE.Mesh(geo,vcMat(m));mm.matrixAutoUpdate=false;mm.updateMatrix();scene.add(mm);for(let q=MERGED_SRC.length-1;q>=0&&!MERGED_SRC[q].mm;q--)MERGED_SRC[q].mm=mm}merged++}
+  // remember where every merged part came from, so it can be put back if its parent ever moves
+  for(const it of MERGED_SRC){if(it.par===scene)continue;let w=MERGE_WATCH.get(it.par);if(!w){w={e:it.par.matrixWorld.elements.slice(),items:[]};MERGE_WATCH.set(it.par,w)}w.items.push(it)}
   // moving groups: merge the parts that never move inside their group
   const parents=new Set();scene.traverse(o=>{if(o.isMesh&&o.parent&&o.parent!==scene&&!moves.has(o)&&!keep.has(o))parents.add(o.parent)});
   let gm=0,gr=0;
@@ -1897,6 +1904,7 @@ function frame(now){const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now
   updateCamera(dt,t);updateFade();
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
   if(Math.floor(t*4)!==Math.floor((t-dt)*4))drawMap();
+  if((mergeChk-=dt)<=0){mergeChk=0.2;unmergeMoved()}
   renderer.render(scene,camera);
   // adaptive quality for slower tablets
   frames++;fpsT+=dt;if(fpsT>3){const fps=frames/fpsT;if(fps<30&&quality>0.75){quality=Math.max(0.75,quality-0.1);renderer.setPixelRatio(quality);resize()}frames=0;fpsT=0}
@@ -1980,7 +1988,7 @@ $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'おと OFF':'�
 $('startBtn').onclick=()=>{audio();goFull();$('title').hidden=true;started=true;chime();window.welcomeShow?welcomeShow():toast('ようこそ ながながスパーランドへ！',2.5)};
 resize();camYaw=B.head+Math.PI;camera.position.set(B.x+Math.sin(camYaw)*9,5,B.z+Math.cos(camYaw)*9);
 boy.g.position.set(B.x,0,B.z);boy.g.rotation.y=B.head;
-const __mt=performance.now();window.__merge=staticMerge();window.__mt=performance.now()-__mt;$('loading').hidden=true;requestAnimationFrame(frame);
+const __mt=performance.now();window.__merge=staticMerge();window.__mt=performance.now()-__mt;window.__N={RIDES,B,frame,endRide,renderer,MERGE_WATCH,scene,get ride(){return ride},get mode(){return mode},set near(r){nearRide=r},set started(v){started=v}};$('loading').hidden=true;requestAnimationFrame(frame);
 })();
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('../sw.js').catch(()=>{}));</script></body>
