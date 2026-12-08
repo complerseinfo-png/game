@@ -1094,7 +1094,7 @@ const SL={};
   for(let i=0;i<6;i++){const c=grp();boxm(1.6,0.7,2.3,lam(i%2?0xffffff:0xe02a3a),0,0.3,0,c);boxm(1.62,0.14,2.32,lam(0x2a5ae8),0,0.62,0,c);for(const zz of[0.55,-0.45]){boxm(1.4,0.6,0.15,lam(0x2a2a32),0,0.9,zz-0.35,c);
       for(const x of[-0.38,0.38]){if(i===0&&zz>0&&x<0)continue;ball(0.2,lam(pick(skin)),x,1.25,zz-0.1,c);ball(0.21,lam(pick(hair)),x,1.35,zz-0.13,c,1,0.7,1)}}
     if(i===0)boxm(1.6,0.5,0.4,lam(0xffd23b),0,0.4,1.25,c);cars.push(c)}
-  SL.cars=cars;let best=0,bd=1e9;for(let i=0;i<=NS;i++){const d=TP[i].distanceTo(P(33,1.5));if(d<bd){bd=d;best=i/NS*L}}SL.station=best;
+  SL.cars=cars;for(const c of cars)c.traverse(o=>o.userData.noFade=1);let best=0,bd=1e9;for(let i=0;i<=NS;i++){const d=TP[i].distanceTo(P(33,1.5));if(d<bd){bd=d;best=i/NS*L}}SL.station=best;
   let launchEnd=0;{let bd2=1e9;for(let i=0;i<=NS;i++){const d=TP[i].distanceTo(P(56,1.5));if(d<bd2){bd2=d;launchEnd=i/NS*L}}}
   SL.s=SL.station;SL.v=0;SL.phase='wait';SL.t=0;SL.passes=0;
   const m3=new THREE.Matrix4(),xv=new THREE.Vector3(),yv=new THREE.Vector3();
@@ -1849,6 +1849,8 @@ function staticMerge(){
   scene.updateMatrixWorld(true);const snap=new Map(),loc=new Map();scene.traverse(o=>{if(o.isMesh){snap.set(o,o.matrixWorld.clone());loc.set(o,[o.matrix.clone(),o.visible])}});
   const dyn=new Set(),moves=new Set();
   for(let k=0;k<16;k++){const tt=k*0.47+0.13;for(const f of ANIM){try{f(0.47,tt)}catch(e){}}try{updateGuests(0.47,tt)}catch(e){}scene.updateMatrixWorld(true);for(const[o,m]of snap)if(!dyn.has(o)&&!o.matrixWorld.equals(m))dyn.add(o);for(const[o,[lm,vis]]of loc){o.updateMatrix();if(!o.matrix.equals(lm)||o.visible!==vis)moves.add(o)}}
+  // many rides clamp dt to 0.05 and idle in the station for several seconds, so also run 15 s of small steps; otherwise a waiting train gets merged into the scenery
+  for(let k=0;k<30;k++){for(let j=0;j<10;j++)for(const f of ANIM){try{f(0.05,7.6+k*0.5+j*0.05)}catch(e){}}scene.updateMatrixWorld(true);for(const[o,m]of snap)if(!dyn.has(o)&&!o.matrixWorld.equals(m))dyn.add(o);for(const[o,[lm,vis]]of loc){o.updateMatrix();if(!o.matrix.equals(lm)||o.visible!==vis)moves.add(o)}}
   const keep=new Set();for(const r of[boy.g,HH.I,marker,GK.me,HH.cart,outTrain])if(r)r.traverse(o=>keep.add(o));
   const groups=new Map();const CELL=45;
   scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||dyn.has(o)||keep.has(o)||o.userData.noFade)return;const m=o.material;
@@ -1978,7 +1980,7 @@ $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'おと OFF':'�
 $('startBtn').onclick=()=>{audio();goFull();$('title').hidden=true;started=true;chime();window.welcomeShow?welcomeShow():toast('ようこそ ながながスパーランドへ！',2.5)};
 resize();camYaw=B.head+Math.PI;camera.position.set(B.x+Math.sin(camYaw)*9,5,B.z+Math.cos(camYaw)*9);
 boy.g.position.set(B.x,0,B.z);boy.g.rotation.y=B.head;
-window.__merge=staticMerge();$('loading').hidden=true;requestAnimationFrame(frame);
+const __mt=performance.now();window.__merge=staticMerge();window.__mt=performance.now()-__mt;$('loading').hidden=true;requestAnimationFrame(frame);
 })();
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('../sw.js').catch(()=>{}));</script></body>
