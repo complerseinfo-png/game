@@ -1096,7 +1096,7 @@ const CK={};
   const sOf=k=>{const p=PTS[Math.min(n-1,MARK[k])];let b=0,bd=1e9;for(let i=0;i<NS;i++){const d=TP[i].distanceToSquared(p);if(d<bd){bd=d;b=i}}return b/NS*L};
   const SS={};for(const k in MARK)SS[k]=sOf(k);SS.stop=(SS.st+14)%L;CK.SS=SS;CK.fr=fr;
   // ---- Arrow tubular track: two running rails, C-shaped ties, a box spine underneath ----
-  const railM=phong(0xf2a01a,90),spM=lam(0xe08a10),tieM=lam(0xe8960f),supM=lam(0xf4f4f0),RX=0.56;
+  const railM=phong(0x6cc8f0,90),spM=lam(0x4ab0e0),tieM=lam(0x5abce8),supM=lam(0xf4f4f0),RX=0.56;
   {const RS=Math.ceil(L/0.5),ra=[],rb=[],sp=[];const f=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],sd=new THREE.Vector3();
    for(let i=0;i<RS;i++){fr(i/RS*L,f);const[p,t,up]=f;sd.crossVectors(up,t).normalize();ra.push(p.clone().addScaledVector(sd,RX));rb.push(p.clone().addScaledVector(sd,-RX));sp.push(p.clone().addScaledVector(up,-0.62))}
    mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ra,true),RS,0.09,6,true),railM);mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rb,true),RS,0.09,6,true),railM);
@@ -1125,13 +1125,13 @@ const CK={};
    for(let s=0;s<L;s+=2.5){fr(s,f);if(f[0].y<3.2&&f[2].y>0.5&&!(s>SS.st-1&&s<SS.st+17))blockW(f[0].x,f[0].z,1.0)}}
   // ---- station: platform on the south side, orange roof, queue and entrance arch ----
   {const st=grp(6,0,72);for(const[x,z]of[[-8.5,-4.2],[0,-4.2],[8.5,-4.2],[-8.5,3],[0,3],[8.5,3]])cyl(0.22,0.22,5,lam(0xffffff),x,2.5,z,st,8);
-   boxm(18.5,0.45,8.4,lam(0xf2a01a),0,5.2,-0.6,st);boxm(19,0.25,8.9,lam(0xffffff),0,4.9,-0.6,st);
+   boxm(18.5,0.45,8.4,lam(0x6cc8f0),0,5.2,-0.6,st);boxm(19,0.25,8.9,lam(0xffffff),0,4.9,-0.6,st);
    boxm(17,0.9,3,lam(0xd8d0c0),0,0.45,-2.6,st);boxm(17,0.9,1.3,lam(0xd8d0c0),0,0.45,1.75,st);
-   for(let x=-8;x<=8;x+=2)boxm(0.08,0.9,0.08,lam(0xf2a01a),x,1.35,-1.25,st);boxm(16,0.08,0.08,lam(0xf2a01a),0,1.8,-1.25,st);
-   board('コークスクリュー',0,6.4,3.6,12,'#e07a10',0,st);board('コークスクリュー',0,6.4,-4.9,12,'#e07a10',Math.PI,st);
+   for(let x=-8;x<=8;x+=2)boxm(0.08,0.9,0.08,lam(0x6cc8f0),x,1.35,-1.25,st);boxm(16,0.08,0.08,lam(0x6cc8f0),0,1.8,-1.25,st);
+   board('コークスクリュー',0,6.4,3.6,12,'#2a9ad8',0,st);board('コークスクリュー',0,6.4,-4.9,12,'#2a9ad8',Math.PI,st);
    for(let r=0;r<3;r++){const z=-5-r*1.3;boxm(12,0.07,0.07,lam(0xc0c4cc),-1,0.9,z,st);for(let x=-7;x<=5;x+=2)cyl(0.045,0.045,0.9,lam(0xc0c4cc),x,0.45,z,st,4)}
-   const ar=grp(0,0,-9.2,st);for(const s of[-1,1])cyl(0.25,0.25,4.4,lam(0xf2a01a),s*2.5,2.2,0,ar,8);const sw=mesh(new THREE.TorusGeometry(2.5,0.22,6,20,Math.PI),lam(0xf2a01a),0,4.4,0,ar);
-   board('コークスクリュー',0,5.3,0.1,5.2,'#e07a10',Math.PI,ar);
+   const ar=grp(0,0,-9.2,st);for(const s of[-1,1])cyl(0.25,0.25,4.4,lam(0x6cc8f0),s*2.5,2.2,0,ar,8);const sw=mesh(new THREE.TorusGeometry(2.5,0.22,6,20,Math.PI),lam(0x6cc8f0),0,4.4,0,ar);
+   board('コークスクリュー',0,5.3,0.1,5.2,'#2a9ad8',Math.PI,ar);
    blockW(6,69.4,2.2);blockW(0,69.4,2.2);blockW(12,69.4,2.2);blockW(-1,72,1.4);blockW(6,72,1.4);blockW(13,72,1.4)}
   // ---- the train: 6 fibreglass cars (2 rows of 2), over-the-shoulder harnesses, the front car has a pointed nose ----
   const cars=[],arms=[];const skin=[0xffd9b8,0xf0c8a0,0xe8b890],hair=[0x3a2a1a,0x7a4a2a,0x2a1a0a,0xffd23b],shirt=[0xff5a5a,0xffd23b,0x6ab8ff,0x8ad06a,0xff8ad8,0xffffff];
@@ -1176,7 +1176,7 @@ const CK={};
     update(dt,r){CK.step(Math.min(dt,0.05));windOn(Math.min(0.15,CK.v*0.007));r.tk=(r.tk||0)-dt;
       if(r.tk<=0){const onLift=between(CK.s,SS.lift,SS.crest+1);if(onLift){r.tk=0.17;tone(190,.03,'square',.045)}else if(CK.v>1.5){r.tk=clamp(1.3/CK.v,0.04,0.3);noise(.04,.04+CK.v*0.003,900,2)}else r.tk=0.2}},
     done(r){return CK.done&&r.t>3},onEnd(){CK.riding=false}})});
-  floatSign('コーク スクリュー',-1,28,121,'#e07a10',9)}
+  floatSign('コーク スクリュー',-1,28,121,'#2a9ad8',9)}
 
 // ===== シャトル ループ (rebuilt) =====
 const SL={};
