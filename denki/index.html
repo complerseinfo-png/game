@@ -142,6 +142,7 @@ const ZONES=[
 ];
 ZONES.forEach(z=>{z.R=RC(...z.r);z.W=P(...z.w)});
 // fan corner: the front half of the aircon area
+ZONES.push({n:'ヒーターコーナー',c:'#e8602a',R:{x1:62.4,z1:28.8,x2:68.8,z2:37.6},W:{x:65.6,z:37.2}});
 ZONES[4].R.z2=2.6;ZONES.push({n:'せんぷうきコーナー',c:'#3ab0e0',R:{x1:ZONES[4].R.x1,z1:2.6,x2:ZONES[4].R.x2,z2:8.7},W:{x:(ZONES[4].R.x1+ZONES[4].R.x2)/2,z:9.7}});
 // ---------- building ----------
 (function(){const fl=ctex(256,256,(g)=>{const tones=['#b8946a','#ae8a60','#c09c72','#a88458','#b48e64'];for(let r=0;r<8;r++){const off=(r*97)%256;for(let k=-1;k<2;k++){g.fillStyle=pick(tones);g.fillRect(off+k*256,r*32,256,32);g.strokeStyle='rgba(80,56,30,0.45)';g.lineWidth=2;g.strokeRect(off+k*256,r*32,256,32)}}
@@ -370,18 +371,72 @@ function fanCorner(){const FZ=ZONES[ZONES.length-1].R;
  // the big "all fans" switch
  {const g=sub(scene,FZ.x1+0.55,0,FZ.z2-0.5,PI/2);box(g,0.36,0.9,0.3,0xd8403a,0,0,0);box(g,0.3,0.25,0.02,0xffffff,0,0.6,0.16);const t=label('ぜんぶ','#ffffff','#d8403a',256,96,60);const pl=new THREE.Mesh(new THREE.PlaneGeometry(0.28,0.1),basic(t));pl.position.set(0,0.78,0.171);g.add(pl);
   const btn=cyl(g,0.1,0.06,own(0xff3a2a,{emissive:0x661010}),0,0.9,0,16);
-  reg(g,'ぜんぶ スイッチ',()=>{const any=FANS.some(f=>f.lvl);FANS.forEach(f=>f.set(any?0:3));tw(btn.position,'y',0.86,0.1,()=>tw(btn.position,'y',0.9,0.15));
+  reg(g,'ぜんぶ スイッチ',()=>{const FS=FANS.filter(f=>f.set),any=FS.some(f=>f.lvl);FS.forEach(f=>f.set(any?0:3));tw(btn.position,'y',0.86,0.1,()=>tw(btn.position,'y',0.9,0.15));
    if(any){msg('ぜんぶ とめた',1.4,'ぜんぶ とめた');tone(500,.3,'sine',.06,-300)}else{msg('ぜんぶ つよ〜〜！！',1.6,'ぜんぶ つよ');SND.wind(3);tone(300,.6,'sawtooth',.04,400)}});foot(g.position.x,g.position.z,0.4,0.4,0)}}
-function applyWind(dt){let wx=0,wz=0;
+function applyWind(dt){let wx=0,wz=0,hin=0;
  for(const F of FANS){if(!F.lvl)continue;F.head.getWorldPosition(_wo);F.head.getWorldDirection(_wd);const dl=Math.hypot(_wd.x,_wd.z)||1,ux=_wd.x/dl,uz=_wd.z/dl;
   const dx=player.x-_wo.x,dz=player.z-_wo.z,al=dx*ux+dz*uz,range=3+F.str*F.lvl*1.6;if(al<0.05||al>range)continue;const lat=Math.abs(dx*uz-dz*ux),cw=F.r+0.45+al*0.3;if(lat>cw)continue;
-  const k=F.str*F.lvl*1.3*(1-al/range)*(1-lat/cw*0.6);wx+=ux*k;wz+=uz*k}
+  const k=F.str*F.lvl*1.3*(1-al/range)*(1-lat/cw*0.6);wx+=ux*k;wz+=uz*k;if(F.hot)hin+=k*0.45}
  // while the player is steering the wind only nudges; no lingering drift once out of the wind
  const steer=!!go.target||keys.ArrowLeft||keys.ArrowRight||keys.ArrowUp||keys.ArrowDown||keys.KeyA||keys.KeyD||keys.KeyW||keys.KeyS;if(steer){wx*=0.3;wz*=0.3}
  let tm=Math.hypot(wx,wz);if(tm>7){wx*=7/tm;wz*=7/tm;tm=7}const a=Math.min(1,dt*(tm>Math.hypot(WV.x,WV.z)?4:10));WV.x+=(wx-WV.x)*a;WV.z+=(wz-WV.z)*a;let m=Math.hypot(WV.x,WV.z);
  player.x+=WV.x*dt;player.z+=WV.z*dt;lift+=(clamp((m-3.2)/4,0,1)-lift)*Math.min(1,dt*3);
+ hin+=radHeat();HEAT+=(clamp(hin/2.2,0,1)-HEAT)*Math.min(1,dt*(hin/2.2>HEAT?0.9:0.5));heatMsgT-=dt;
+ if(heatMsgT<=0&&HEAT>0.72){heatMsgT=4;msg(pick(['あっちっち〜！','あつ〜〜い！','ねっぷう〜！']),1.4,true)}else if(heatMsgT<=0&&HEAT>0.3){heatMsgT=5;msg(pick(['ぽかぽか〜','あったか〜い','ぬくぬく〜']),1.3,true)}
  windMsgT-=dt;windSndT-=dt;if(m>3.2&&windMsgT<=0){windMsgT=4.5;msg(pick(['わ〜〜 ながされる〜！','とばされる〜！','かぜ つよすぎ〜！','ふわ〜〜っ！']),1.6,true)}
  if(m>2&&windSndT<=0){windSndT=0.9;noise(1.1,Math.min(.07,m*.007),450,.5)}}
+
+// ---------- heater corner: click-click-click, whoosh, hot air ----------
+const RAD=[];let HEAT=0,heatMsgT=0;
+function clickIgnite(after){for(let i=0;i<4;i++){tone(2600,.02,'square',.06,0,i*.2);noise(.03,.1,3500,3,i*.2)}msg('かちかちかち…',0.9,'かちかちかち');setTimeout(()=>{noise(.5,.12,220,1);tone(90,.4,'sine',.1,-30);msg('ボッ！',0.9,'ぼっ');after&&after()},850)}
+function heaterBase(x,z,ry,name,build,opt){const g=sub(scene,x,0,z,ry);const glow=[];const H={g,on:false,lv:0,glow,opt};build(g,glow,H);
+ const led=new THREE.Mesh(GS,own(0x555555));led.scale.setScalar(0.025);led.position.set(opt.ledx||0.12,opt.ledy||0.5,opt.ledz||0.16);g.add(led);H.led=led;
+ H.set=(on,quick)=>{if(on===H.on)return;H.on=on;if(on){const go2=()=>{H.lv=1;led.material.color.setHex(0xff4a2a);led.material.emissive.setHex(0x991a0a);if(H.F)H.F.lvl=opt.lvl||2};if(opt.click&&!quick)clickIgnite(go2);else{tone(1200,.08,'square',.04);go2()}}
+  else{H.lv=0;if(H.F)H.F.lvl=0;led.material.color.setHex(0x555555);led.material.emissive.setHex(0);tone(800,.12,'square',.04,-300)}};
+ let gl=0;ani(dt=>{gl+=((H.lv?1:0)-gl)*Math.min(1,dt*(H.lv?1.2:0.8));for(const m of glow){m.material.emissive.setRGB(gl*(m.userData.c||[1,.35,.05])[0],gl*(m.userData.c||[1,.35,.05])[1],gl*(m.userData.c||[1,.35,.05])[2])}
+  if(opt.tick)opt.tick(dt,gl,H);if(H.lv&&g.visible&&opt.puff&&Math.random()<dt*3){const o=wp(g,...opt.puff);part(o,wdir(g,rand(-.2,.2),opt.up?1:0.25,opt.up?0.1:1.4),opt.pc||0xffc890,1.1,0.22)}});
+ reg(g,name,()=>{if(H.on){H.set(false);msg(name+' けした',1)}else{H.set(true);if(!opt.click)msg(name+' オン！ '+(opt.say||'ぽかぽか'),1.2,opt.say||'ぽかぽか')}});
+ if(opt.fan){const head=sub(g,0,opt.fan[0],opt.fan[1],0);H.F={g,head,bl:head,str:opt.fan[2],r:opt.fan[3],lvl:0,hot:1};FANS.push(H.F)}
+ if(opt.rad)RAD.push({g,H,reach:opt.rad[0],pow:opt.rad[1],w:opt.rad[2]||0.9});
+ foot(x,z,opt.fw||0.5,opt.fd||0.4,ry);HEATERS.push(H);return H}
+const HEATERS=[];const gmat=c=>{const m=new THREE.Mesh(GB,own(c||0x3a2a22));return m};
+function glowBox(p,list,w,h,d,x,y,z,c,col){const m=gmat(col);m.scale.set(w,h,d);m.position.set(x,y,z);m.userData.c=c;p.add(m);list.push(m);return m}
+function heaterCorner(){const Z=ZONES.find(z=>z.n==='ヒーターコーナー').R;const cx=(Z.x1+Z.x2)/2,cz=(Z.z1+Z.z2)/2;
+ const fanH=(x,z,ry,col)=>heaterBase(x,z,ry,'ファンヒーター',(g,gl)=>{box(g,0.5,0.44,0.3,col,0,0,0);box(g,0.5,0.04,0.3,0xdddddd,0,0.44,0);box(g,0.2,0.07,0.01,0x1a2a1a,0.06,0.36,0.151);
+   glowBox(g,gl,0.4,0.18,0.01,0,0.16,0.148,[1,.4,.08]);for(let i=0;i<5;i++)box(g,0.42,0.012,0.03,0x2a2a2a,0,0.08+i*0.042,0.155)},
+   {click:1,fan:[0.17,0.16,1.4,0.22],lvl:2,puff:[0,0.17,0.2],ledx:-0.16,ledy:0.38,ledz:0.152,fw:0.55,fd:0.35});
+ const kero=(x,z,ry)=>heaterBase(x,z,ry,'せきゆストーブ',(g,gl,H)=>{cyl(g,0.27,0.06,0x8a8e98,0,0,0);cyl(g,0.24,0.5,0xf0f0f0,0,0.06,0,20);cyl(g,0.25,0.04,0x6a6e78,0,0.56,0,20);
+   const w=new THREE.Mesh(new THREE.CylinderGeometry(0.245,0.245,0.16,20,1,true,-0.9,1.8),own(0x220a00,{side:THREE.DoubleSide}));w.position.set(0,0.32,0);w.userData.c=[1,.45,.1];g.add(w);gl.push(w);
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(0.15,0.025,6,20),own(0x101830));ring.rotation.x=PI/2;ring.position.y=0.3;ring.userData.c=[.25,.45,1];g.add(ring);gl.push(ring);
+   const kt=sub(g,0,0.58,0,0);sph(kt,0.13,0xc8ccd2,0,0.09,0).scale.set(0.15,0.11,0.15);cyl(kt,0.02,0.13,0xc8ccd2,0.12,0.06,0,6).rotation.z=-0.9;box(kt,0.03,0.08,0.03,0x2a2a2a,0,0.2,0)},
+   {click:1,rad:[2.0,0.9,1.2],puff:[0.12,0.78,0],up:1,pc:0xffffff,ledx:0.2,ledy:0.08,ledz:0.12,fw:0.6,fd:0.6,say:'ぽかぽか'});
+ const stove=(x,z,ry)=>heaterBase(x,z,ry,'でんきストーブ',(g,gl)=>{box(g,0.5,0.06,0.25,0x8a8e98,0,0,0);box(g,0.46,0.58,0.06,0xc8ccd2,0,0.06,-0.09);for(let i=0;i<7;i++)box(g,0.012,0.56,0.012,0x8a8e98,-0.21+i*0.07,0.06,0.07);box(g,0.5,0.03,0.03,0x8a8e98,0,0.6,0.07);
+   for(const y of[0.22,0.42]){const t=new THREE.Mesh(gcyl(1,10),own(0x332211));t.scale.set(0.025,0.4,0.025);t.rotation.z=PI/2;t.position.set(0,y,0);t.userData.c=[1,.3,.03];g.add(t);gl.push(t)}},
+   {rad:[2.2,1.1,0.9],ledx:0.2,ledy:0.04,ledz:0.13,say:'あったか〜'});
+ const carbon=(x,z,ry)=>heaterBase(x,z,ry,'カーボンヒーター',(g,gl,H)=>{cyl(g,0.18,0.05,0x2a2e38,0,0,0);const hd=sub(g,0,0.05,0,0);H.hd=hd;box(hd,0.16,1.0,0.14,0x3a3e48,0,0,0);
+   const t=new THREE.Mesh(gcyl(1,10),own(0x331111));t.scale.set(0.03,0.82,0.03);t.position.set(0,0.5,0.06);t.userData.c=[1,.25,.05];hd.add(t);gl.push(t)},
+   {rad:[2.6,1.2,0.8],tick:(dt,gl,H)=>{if(H.lv){H.ph=(H.ph||0)+dt*0.7;H.hd.rotation.y=Math.sin(H.ph)*0.6}},ledx:0.1,ledy:0.04,ledz:0.12,say:'ぬくぬく'});
+ const oil=(x,z,ry)=>heaterBase(x,z,ry,'オイルヒーター',(g,gl)=>{for(let i=0;i<9;i++){const f=gmat(0xeeeeea);f.material.color.setHex(0xeeeeea);f.scale.set(0.05,0.6,0.22);f.position.set(-0.25+i*0.0625,0.42,0);f.userData.c=[.35,.12,.02];g.add(f);gl.push(f)}
+   box(g,0.6,0.04,0.12,0x8a8e98,0,0.08,0);for(const s of[-1,1])cyl(g,0.04,0.04,0x2a2a2a,s*0.25,0,0,8)},{rad:[1.4,0.6,1.1],ledx:0.27,ledy:0.62,ledz:0.12,fw:0.65,fd:0.3,say:'じんわり〜'});
+ const ceramic=(x,z,ry)=>heaterBase(x,z,ry,'セラミックヒーター',(g,gl)=>{box(g,0.26,0.34,0.2,0xf0e8d8,0,0,0);glowBox(g,gl,0.18,0.2,0.01,0,0.17,0.101,[1,.4,.1]);for(let i=0;i<6;i++)box(g,0.2,0.01,0.02,0xbbb0a0,0,0.08+i*0.035,0.11)},
+   {fan:[0.17,0.12,0.9,0.14],lvl:2,puff:[0,0.17,0.15],ledx:0.09,ledy:0.31,ledz:0.101,fw:0.3,fd:0.25,say:'ブォー'});
+ // back row facing the room, side columns facing in
+ fanH(Z.x1+0.9,Z.z1+0.5,0,0xf4f0e8);fanH(Z.x1+2.2,Z.z1+0.5,0,0xd8e4f0);fanH(Z.x1+3.5,Z.z1+0.5,0,0xf0dcdc);kero(Z.x2-1.2,Z.z1+0.7,0);
+ stove(Z.x1+0.45,cz-1.5,PI/2);carbon(Z.x1+0.45,cz+0.3,PI/2);oil(Z.x1+0.45,cz+2.2,PI/2);
+ fanH(Z.x2-0.45,cz-1.5,-PI/2,0xf4f0e8);fanH(Z.x2-0.45,cz+0.3,-PI/2,0x3a3e48);ceramic(Z.x2-0.45,cz+2.2,-PI/2);
+ // kotatsu in the middle: sit in it and get cosy
+ {const g=sub(scene,cx,0,cz+0.6,0);box(g,1.5,0.1,1.5,0xd8603a,0,0,0);box(g,1.25,0.25,1.25,0xe8704a,0,0.08,0);for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]])box(g,0.08,0.3,0.08,0x8a5a32,a*0.48,0.06,b*0.48);
+  box(g,1.05,0.04,1.05,0x9a6a3a,0,0.36,0);const ft=sub(g,0,0,0,0);for(let i=0;i<8;i++)box(ft,0.06,0.04,0.06,[0xff8a2a,0xffd23b][i%2],-0.35+i*0.1,0.4,0);sph(g,0.09,0xff9a2a,0.2,0.47,0.1);sph(g,0.09,0xff9a2a,0.05,0.47,0.22);
+  const kg=[];glowBox(g,kg,1.1,0.02,1.1,0,0.05,0,[.9,.25,.05]);let gl=0,on=false;ani(dt=>{gl+=((on?1:0)-gl)*Math.min(1,dt);kg[0].material.emissive.setRGB(gl*.9,gl*.25,gl*.05)});
+  reg(g,'こたつ',()=>{if(seated)return;on=true;const fw=wdir(g,0,0,1),pos=wp(g,0,0,0.72);seated={t:6,g,x:g.position.x,calm:1,out:fw};go.target=null;player.x=pos.x;player.z=pos.z;player.head=Math.atan2(-fw.x,-fw.z);camYaw=player.head+PI;camAutoT=7;
+   tone(1200,.08,'square',.04);msg('こたつ ぬくぬく〜… ねむく なってきた…',2.4,'こたつ ぬくぬく');after(6,()=>{on=false});for(let i=0;i<4;i++)after(1.5+i*1.1,()=>part(wp(g,0.3,1.3,0.7),new V3(0.1,0.35,0),0xffffff,1.4,0.3,0,zzT))});foot(cx,cz+0.6,1.5,1.5,0)}
+ // big switch for all heaters
+ {const g=sub(scene,Z.x1+0.5,0,Z.z2-0.5,PI/2);box(g,0.36,0.9,0.3,0xe8702a,0,0,0);const t=label('ぜんぶ','#ffffff','#e8702a',256,96,60);const pl=new THREE.Mesh(new THREE.PlaneGeometry(0.28,0.1),basic(t));pl.position.set(0,0.78,0.171);g.add(pl);
+  const btn=cyl(g,0.1,0.06,own(0xff8a2a,{emissive:0x662a08}),0,0.9,0,16);
+  reg(g,'ぜんぶ ヒーター',()=>{const any=HEATERS.some(h=>h.on);tw(btn.position,'y',0.86,0.1,()=>tw(btn.position,'y',0.9,0.15));
+   if(any){HEATERS.forEach(h=>h.set(false));msg('ぜんぶ けした',1.4,'ぜんぶ けした')}else{clickIgnite(()=>{HEATERS.forEach(h=>h.set(true,true));msg('ぜんぶ ボーーッ！！ あつ〜い！',1.8,'ぜんぶ ぼー')})}});foot(g.position.x,g.position.z,0.4,0.4,0)}}
+const zzT=ctex(64,64,(g)=>{g.fillStyle='#5a6ad8';g.font='800 44px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Z',32,34)});
+function radHeat(){let h=0;for(const r of RAD){if(!r.H.lv)continue;const o=r.g.getWorldPosition(_wo);r.g.getWorldDirection(_wd);const dx=player.x-o.x,dz=player.z-o.z,al=dx*_wd.x+dz*_wd.z,lat=Math.abs(dx*_wd.z-dz*_wd.x);if(al>-0.3&&al<r.reach&&lat<r.w+al*0.3)h+=r.pow*(1-Math.max(0,al)/r.reach)}return h}
 // ---------- store fixtures ----------
 function gondola(x,z,len,ry,fns,opt={}){const g=sub(scene,x,0,z,ry),D=opt.single?0.55:1.0;box(g,len,0.12,D,0x7e7668,0,0,0);box(g,len,1.55,0.04,0xcfc6b6,0,0,opt.single?-D/2+0.02:0);box(g,len,0.04,D,0xbab09e,0,0.5,0);box(g,len,0.04,D,0xbab09e,0,0.92,0);
  if(opt.tag){const t=label(opt.tag,opt.tc||'#e8402a','#fff',512,64,40);[1,-1].forEach(s=>{if(opt.single&&s<0)return;const m=new THREE.Mesh(new THREE.PlaneGeometry(len*0.9,len*0.9/8),basic(t));m.position.set(0,1.62,s*0.03+(opt.single?-D/2+0.02:0));m.rotation.y=s>0?0:PI;g.add(m)})}
@@ -414,7 +469,7 @@ function build(){
  // aircons along the top wall + purifiers/fans
  {const a=P(625,690).x,b=P(915,690).x,n=Math.floor((b-a)/1.4);for(let i=0;i<n;i++)aircon(scene,a+0.7+i*(b-a-1.4)/(n-1),2.25,BZ1+0.32,0);
   const R=zr(4);for(let i=0;i<6;i++){const x=lerp(R.x1,R.x2,(i+0.5)/6);purifier(scene,x,0,R.z1+0.9,0,[0xf4f4f0,0xc8ccd2,0x8a8e98][i%3]);foot(x,R.z1+0.9,0.4,0.3,0)}
-  fanCorner()}
+  fanCorner();heaterCorner()}
  // LED lights
  {const R=zr(5);for(let i=0;i<5;i++)for(let j=0;j<3;j++)ceilLight(scene,lerp(R.x1,R.x2,0.15+i*0.17),2.7,lerp(R.z1,R.z2,0.2+j*0.3));
   table(lerp(R.x1,R.x2,0.5),lerp(R.z1,R.z2,0.55),5,0.9,0xf0e0b0,[deskLamp],0.6)}
@@ -529,6 +584,8 @@ function updateWalk(dt,t){applyWind(dt);let mx=0,my=0;if(keys.ArrowLeft||keys.Ke
  collide(player,0.3);
  if(go.target&&m>0.1){const moved=Math.hypot(player.x-player.px,player.z-player.pz);if(moved<5.2*m*dt*0.25){go.stuck+=dt;if(go.stuck>0.6)go.target=null}else go.stuck=0}
  boy.g.position.set(player.x,player.v>0?Math.abs(Math.sin(t*12))*0.06:0,player.z);boy.g.rotation.y=player.head;const s=player.v>0?Math.sin(t*12):0;boy.legs.forEach((l,i)=>l.rotation.x=(i?1:-1)*s*0.7);boy.arms.forEach((a,i)=>a.rotation.x=(i?-1:1)*s*0.6);
+ if(HEAT>0.3&&Math.random()<dt*HEAT*5)part(new V3(player.x+rand(-.2,.2),1.3,player.z+rand(-.2,.2)),new V3(rand(-.3,.3),0.6,rand(-.3,.3)),HEAT>0.7?0xff9a6a:0x9ad8ff,0.8,0.12,2);
+ if(HEAT>0.72){boy.g.position.y+=Math.abs(Math.sin(t*13))*0.12;boy.arms.forEach((a,i)=>a.rotation.x=-1.2+Math.sin(t*20+i*3)*0.8)}
  if(lift>0.02){boy.g.position.y+=lift*0.55+Math.sin(t*9)*0.07*lift;if(player.v<=0){player.head+=lift*dt*7;boy.g.rotation.y=player.head}boy.arms.forEach((a,i)=>a.rotation.x=-2.7+Math.sin(t*14+i*3)*0.5*lift);boy.legs.forEach((l,i)=>l.rotation.x=Math.sin(t*16+i*3)*0.8*lift)}}
 const _cv=new V3();let WALLN=0;
 function updateCamera(dt){if(rotDir){camYaw+=rotDir*dt*1.8;camAutoT=2.5}
@@ -553,8 +610,8 @@ function zoneAt(x,z){for(const zz of ZONES){const R=zz.R;if(x>R.x1-1&&x<R.x2+1&&
 let last=performance.now(),nearT=0,snap=false,curZone=null;const FW=new V3();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)/1000);last=now;
  const t=now/1000;
- if(seated){seated.t-=dt;shake=0.3;seated.g.position.x=seated.x+Math.sin(seated.t*50)*0.01;boy.g.position.set(player.x,0.4+Math.sin(seated.t*40)*0.01,player.z);boy.g.rotation.y=player.head;boy.legs.forEach(l=>l.rotation.x=-1.4);boy.arms.forEach(a=>a.rotation.x=0);player.v=0;
-  if(seated.t<=0){seated.g.position.x=seated.x;const fw=wdir(seated.g,0,0,1);player.x+=fw.x*1.1;player.z+=fw.z*1.1;boy.legs.forEach(l=>l.rotation.x=0);seated=null}}
+ if(seated){seated.t-=dt;if(!seated.calm){shake=0.3;seated.g.position.x=seated.x+Math.sin(seated.t*50)*0.01}boy.g.position.set(player.x,seated.calm?0.02:0.4+Math.sin(seated.t*40)*0.01,player.z);boy.g.rotation.y=player.head;boy.legs.forEach(l=>l.rotation.x=-1.4);boy.arms.forEach(a=>a.rotation.x=0);player.v=0;
+  if(seated.t<=0){seated.g.position.x=seated.x;const fw=seated.out||wdir(seated.g,0,0,1);player.x+=fw.x*1.1;player.z+=fw.z*1.1;boy.legs.forEach(l=>l.rotation.x=0);seated=null}}
  else updateWalk(dt,t);
  updateCamera(dt);
  for(let i=ANI.length-1;i>=0;i--)if(ANI[i](dt)===false)ANI.splice(i,1);
