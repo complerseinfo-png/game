@@ -41,7 +41,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#f4f1ea;font-family:va
 <canvas id="c"></canvas>
 <canvas id="mini" width="400" height="260"></canvas>
 <div id="zone" hidden></div>
-<div id="hint">スワイプした ほうへ はしるよ！ タッチで とまる</div>
+<div id="hint">ゆびを すべらせた ほうへ あるくよ！ はなすと とまる</div>
 <div id="rot"><button class="btn rb" id="rotL">⟲</button><button class="btn rb" id="rotR">⟳</button></div>
 <button class="btn" id="mapb">マップ</button>
 <button class="btn" id="snd">おと ON</button>
@@ -378,7 +378,7 @@ function applyWind(dt){let wx=0,wz=0,hin=0;
   const dx=player.x-_wo.x,dz=player.z-_wo.z,al=dx*ux+dz*uz,range=3+F.str*F.lvl*1.6;if(al<0.05||al>range)continue;const lat=Math.abs(dx*uz-dz*ux),cw=F.r+0.45+al*0.3;if(lat>cw)continue;
   const k=F.str*F.lvl*1.3*(1-al/range)*(1-lat/cw*0.6);wx+=ux*k;wz+=uz*k;if(F.hot)hin+=k*0.45}
  // while the player is steering the wind only nudges; no lingering drift once out of the wind
- const steer=!!go.target||keys.ArrowLeft||keys.ArrowRight||keys.ArrowUp||keys.ArrowDown||keys.KeyA||keys.KeyD||keys.KeyW||keys.KeyS;if(steer){wx*=0.3;wz*=0.3}
+ const steer=!!go.target||!!go.joy||keys.ArrowLeft||keys.ArrowRight||keys.ArrowUp||keys.ArrowDown||keys.KeyA||keys.KeyD||keys.KeyW||keys.KeyS;if(steer){wx*=0.3;wz*=0.3}
  let tm=Math.hypot(wx,wz);if(tm>7){wx*=7/tm;wz*=7/tm;tm=7}const a=Math.min(1,dt*(tm>Math.hypot(WV.x,WV.z)?4:10));WV.x+=(wx-WV.x)*a;WV.z+=(wz-WV.z)*a;let m=Math.hypot(WV.x,WV.z);
  player.x+=WV.x*dt;player.z+=WV.z*dt;lift+=(clamp((m-3.2)/4,0,1)-lift)*Math.min(1,dt*3);
  hin+=radHeat();HEAT+=(clamp(hin/2.2,0,1)-HEAT)*Math.min(1,dt*(hin/2.2>HEAT?0.9:0.5));heatMsgT-=dt;
@@ -563,9 +563,13 @@ let boy=null;
 const keys={};addEventListener('keydown',e=>{keys[e.code]=true});addEventListener('keyup',e=>{keys[e.code]=false});
 const go={id:null,target:null,stuck:0};const cv=$('c');
 function swipeRun(dx,dy){if(seated)return;const fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),rx=-fz,rz=fx;let wx=rx*dx+fx*(-dy),wz=rz*dx+fz*(-dy);const l=Math.hypot(wx,wz)||1;wx/=l;wz/=l;go.target={x:player.x+wx*30,z:player.z+wz*30};go.stuck=0;$('hint').hidden=true;go.swiped=true}
-cv.addEventListener('pointerdown',e=>{ac();if(go.id===null){go.id=e.pointerId;go.sx=e.clientX;go.sy=e.clientY;go.swiped=false}try{cv.setPointerCapture(e.pointerId)}catch(_){}});
-cv.addEventListener('pointermove',e=>{if(e.pointerId===go.id){const dx=e.clientX-go.sx,dy=e.clientY-go.sy;if(Math.hypot(dx,dy)>30)swipeRun(dx,dy)}});
-function endPtr(e){if(e.pointerId===go.id){go.id=null;if(!go.swiped){go.target=null;tapAt(e.clientX,e.clientY)}}}
+cv.addEventListener('pointerdown',e=>{ac();if(go.id===null){go.id=e.pointerId;go.sx=e.clientX;go.sy=e.clientY;go.swiped=false;go.t0=performance.now();go.joy=null;go.target=null}try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+// virtual joystick: walk while the finger is down, speed grows with how far it is dragged
+cv.addEventListener('pointermove',e=>{if(e.pointerId===go.id){const dx=e.clientX-go.sx,dy=e.clientY-go.sy;if(Math.hypot(dx,dy)>12&&!seated){go.joy={dx,dy};go.swiped=true;go.target=null;$('hint').hidden=true}}});
+function endPtr(e){if(e.pointerId===go.id){go.id=null;const j=go.joy;go.joy=null;
+ if(!go.swiped){go.target=null;tapAt(e.clientX,e.clientY)}
+ else if(j&&performance.now()-go.t0<300&&Math.hypot(j.dx,j.dy)>30){swipeRun(j.dx,j.dy);const l=Math.hypot(go.target.x-player.x,go.target.z-player.z)||1;go.target.x=player.x+(go.target.x-player.x)/l*2.5;go.target.z=player.z+(go.target.z-player.z)/l*2.5}
+ else go.target=null}}
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
 for(const[id,d]of[['rotL',1],['rotR',-1]]){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();rotDir=d;ac()});for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>{rotDir=0})}
 const RAY=new THREE.Raycaster();
@@ -578,8 +582,9 @@ function updateNear(){let best=null,bd=2.6;const fx=Math.sin(player.head),fz=Mat
 function updateWalk(dt,t){applyWind(dt);let mx=0,my=0;if(keys.ArrowLeft||keys.KeyA)mx=-1;if(keys.ArrowRight||keys.KeyD)mx=1;if(keys.ArrowUp||keys.KeyW)my=-1;if(keys.ArrowDown||keys.KeyS)my=1;
  let m=Math.min(1,Math.hypot(mx,my));player.px=player.x;player.pz=player.z;let dx,dz;
  if(m>0.1){go.target=null;const fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),rx=-fz,rz=fx;dx=fx*(-my)+rx*mx;dz=fz*(-my)+rz*mx}
+ else if(go.joy){const j=go.joy,fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),rx=-fz,rz=fx;dx=rx*j.dx+fx*(-j.dy);dz=rz*j.dx+fz*(-j.dy);m=clamp((Math.hypot(j.dx,j.dy)-12)/110,0.22,1);camAutoT=Math.max(camAutoT,0.6)}
  else if(go.target){dx=go.target.x-player.x;dz=go.target.z-player.z;const d=Math.hypot(dx,dz);if(d<0.4){go.target=null;m=0}else m=Math.min(1.1,d/1.5+0.25)}
- if(m>0.1){const dl=Math.hypot(dx,dz)||1,sp=5.2*m;player.x+=dx/dl*sp*dt;player.z+=dz/dl*sp*dt;const want=Math.atan2(dx,dz);let d=want-player.head;while(d>PI)d-=TAU;while(d<-PI)d+=TAU;player.head+=d*Math.min(1,dt*10);player.v=m;
+ if(m>0.1){const dl=Math.hypot(dx,dz)||1,sp=4.4*m;player.x+=dx/dl*sp*dt;player.z+=dz/dl*sp*dt;const want=Math.atan2(dx,dz);let d=want-player.head;while(d>PI)d-=TAU;while(d<-PI)d+=TAU;player.head+=d*Math.min(1,dt*10);player.v=m;
   if(Math.floor(t*4)!==Math.floor((t-dt)*4))tone(rand(160,200),.05,'sine',.03)}else player.v=0;
  collide(player,0.3);
  if(go.target&&m>0.1){const moved=Math.hypot(player.x-player.px,player.z-player.pz);if(moved<5.2*m*dt*0.25){go.stuck+=dt;if(go.stuck>0.6)go.target=null}else go.stuck=0}
@@ -630,7 +635,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)
  if(snap){snap=false;try{$('photoI').src=REN.domElement.toDataURL('image/jpeg',0.7);$('photo').hidden=false;const f=$('flash');f.style.transition='none';f.style.opacity=1;requestAnimationFrame(()=>{f.style.transition='opacity .5s';f.style.opacity=0});SND.shutter();msg('パシャ！',1,'ぱしゃ');clearTimeout(window._ph);window._ph=setTimeout(()=>$('photo').hidden=true,3500)}catch(e){}}
 }
 build();WALLN=WALLN0;mergeStatic();boy=makeBoy();camYaw=player.head+PI;snapCam();VACS.forEach(v=>ITEMS.forEach(r=>{if(r.g===v.g)r.dyn=true}));
-window.__G={player,ITEMS,ZONES,P,SOL,fire,tapAt,cam,scene,REN};
+window.__G={go,player,ITEMS,ZONES,P,SOL,fire,tapAt,cam,scene,REN};
 $('go').disabled=false;$('load').textContent='';
 $('go').onclick=()=>{ac();$('start').hidden=true;msg('いらっしゃいませ！',1.6,'いらっしゃいませ！ でんきやさんへ ようこそ');tone(784,.15,'triangle',.06);tone(1047,.2,'triangle',.06,0,.15)};
 requestAnimationFrame(loop);
