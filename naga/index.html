@@ -753,28 +753,48 @@ function drawWhale(g,cx,cy,k){g.save();g.translate(cx,cy);g.scale(k,k);g.lineJoi
      for(let i=0;i<4;i++){const s=mesh(new THREE.TorusGeometry(0.62,0.31,5,4,0.45),lam(0xffffff),0,0,0,car);s.rotation.set(Math.PI/2,0,i*Math.PI/2)}
      for(const a of[0.8,-0.8,2.35,-2.35]){const hd=mesh(new THREE.TorusGeometry(0.12,0.04,4,8),lam(0x2a2430),Math.sin(a)*0.66,0.3,Math.cos(a)*0.66,car);hd.rotation.y=a+Math.PI/2}
      car.traverse(o=>o.userData.noFade=1);return car};
-   const newSt=()=>({s:0,v:3,th:0,w:0,yaw:0,yr:0,ph:0,t:0,pd:0,pv:0,hits:0,last:0});
+   const newSt=()=>({s:0,v:3,th:0,w:0,yaw:0,yr:0,ph:0,t:0,pd:0,pv:0,rl:0,pt:0,rlv:0,ptv:0,air:0,ev:'',wet:0,p:new THREE.Vector3(),vel:new THREE.Vector3(),qL:new THREE.Quaternion()});
+   const _qr=new THREE.Quaternion(),_qp=new THREE.Quaternion(),ZA=new THREE.Vector3(0,0,1),XA=new THREE.Vector3(1,0,0),_d=new THREE.Vector3(),FL=mkF();
+   const wrapA=a=>{a%=Math.PI*2;if(a>Math.PI)a-=Math.PI*2;if(a<-Math.PI)a+=Math.PI*2;return a};const toward0=(a,r)=>Math.abs(a)<=r?0:a-Math.sign(a)*r;
    const _f0=new THREE.Vector3(),_n=new THREE.Vector3(),_x=new THREE.Vector3(),_m=new THREE.Matrix4(),_qy=new THREE.Quaternion(),FF=mkF(),FE=mkF();
    const step=(st,dt)=>{let hit=0;st.t+=dt;
      if(st.ph===0){fr(st.s,FF);const v=st.v,c=Math.cos(st.th),sn=Math.sin(st.th);
        const aS=-v*v*FF.k.dot(FF.s),aN=-9.8*FF.n.y-v*v*FF.k.dot(FF.n);
        st.w+=((aS*c+aN*sn)/Rc-0.32*st.w)*dt;st.th+=st.w*dt;
-       if(Math.abs(st.th)>TM){const sg=Math.sign(st.th);st.th=sg*TM;if(st.w*sg>0){hit=Math.abs(st.w);st.w=-st.w*0.55;st.yr+=-sg*rand(1.5,3)}}
+       if(Math.abs(st.th)>TM){const sg=Math.sign(st.th);st.th=sg*TM;if(st.w*sg>0){hit=Math.abs(st.w);if(hit>1.7&&!st.noFly){launch(st,sg);return 0}st.w=-st.w*0.55;st.yr+=-sg*rand(1.5,3);if(hit>0.9){st.rl+=sg*Math.PI*2;st.ev='flip'}}}
        st.v+=(-9.8*FF.t.y-0.0052*v*v-0.12-Math.abs(st.w)*0.05)*dt;if(st.v<3.2)st.v+=(3.2-st.v)*dt*2;
        st.s+=st.v*dt;st.yr+=st.w*dt*0.25;
        if(st.s>=L-0.05){st.s=L;st.ph=1;st.t=0;st.pv=Math.max(4,st.v);st.pd=0;hit=-1}}
-     else{st.pv*=Math.pow(0.3,dt);st.pd+=st.pv*dt;st.th*=Math.pow(0.05,dt)}
+     else if(st.ph===1){st.pv*=Math.pow(0.3,dt);st.pd+=st.pv*dt;st.th*=Math.pow(0.05,dt)}
+     else if(st.ph===2){st.air+=dt;st.vel.y-=9.8*dt;st.vel.multiplyScalar(1-0.03*dt);st.p.addScaledVector(st.vel,dt);st.rl+=st.rlv*dt;st.pt+=st.ptv*dt;
+       if(st.air>0.3&&st.vel.y<0){// back into the slide somewhere?
+         let bi=0,bd=1e9;for(let i=0;i<NS;i+=4){const dx=TP[i*3]-st.p.x,dz=TP[i*3+2]-st.p.z,d=dx*dx+dz*dz;if(d<bd){bd=d;bi=i}}
+         if(bd<16){fr(bi*DS,FL);_d.copy(st.p).sub(FL.p);const q=_d.dot(FL.s);if(Math.abs(q)<Rc*Math.sin(TM)){const sy=FL.p.y+Rc-Math.sqrt(Rc*Rc-q*q);if(st.p.y-0.3<=sy&&st.p.y>sy-1.6){
+           st.ph=0;st.s=bi*DS;st.th=Math.asin(q/Rc);st.v=clamp(st.vel.dot(FL.t),3.5,18);st.w=st.vel.dot(_d.copy(FL.s).multiplyScalar(Math.cos(st.th)).addScaledVector(FL.n,Math.sin(st.th)))/Rc*0.4;
+           st.rl=wrapA(st.rl);st.pt=wrapA(st.pt);st.yaw+=rand(-1,1);st.noFly=0.8;st.ev='reland';return 0}}}}
+       if(st.p.y<=0.32){st.p.y=0.32;const wet=waterAt(st.p.x,st.p.z);
+         if(wet){st.ph=3;st.t=0;st.wet=1;st.vel.set(st.vel.x*0.3,0,st.vel.z*0.3);st.ev='water'}
+         else if(st.vel.y<-2.5){st.vel.y*=-0.38;st.vel.x*=0.6;st.vel.z*=0.6;st.rlv*=0.5;st.ptv*=0.5;st.ev='bump'}
+         else{st.ph=3;st.t=0;st.wet=0;st.vel.y=0;st.ev='ground'}}}
+     else{st.vel.multiplyScalar(Math.pow(st.wet?0.3:0.04,dt));st.p.addScaledVector(st.vel,dt);st.rl=toward0(wrapA(st.rl),5*dt);st.pt=toward0(wrapA(st.pt),5*dt)}
+     if(st.ph<2){st.rl=toward0(st.rl,10*dt);st.pt=toward0(st.pt,8*dt);if(st.noFly)st.noFly=Math.max(0,st.noFly-dt)}
      st.yr*=Math.pow(0.55,dt);st.yaw+=st.yr*dt;return hit};
+   const launch=(st,sg)=>{fr(st.s,FF);const c=Math.cos(st.th),sn=Math.sin(st.th);
+     st.p.copy(FF.p).addScaledVector(FF.n,Rc).addScaledVector(FF.s,sn*(Rc-0.3)).addScaledVector(FF.n,-c*(Rc-0.3));
+     st.vel.copy(FF.t).multiplyScalar(st.v).addScaledVector(FF.s,c*st.w*Rc).addScaledVector(FF.n,sn*st.w*Rc).addScaledVector(FF.s,sg*(1.5+Math.abs(st.w)));if(st.vel.y<3)st.vel.y=3;
+     _n.copy(FF.n).multiplyScalar(c).addScaledVector(FF.s,-sn);_f0.copy(FF.t).addScaledVector(_n,-FF.t.dot(_n)).normalize();_x.crossVectors(_n,_f0);_m.makeBasis(_x,_n,_f0);st.qL.setFromRotationMatrix(_m);
+     st.ph=2;st.air=0;st.t=0;st.rlv=sg*rand(5,9);st.ptv=rand(-4,4);st.yr+=rand(-3,3);st.ev='fly'};
    const place=(car,st,tt)=>{if(st.ph===0){fr(st.s,FF);const c=Math.cos(st.th),sn=Math.sin(st.th);
        _n.copy(FF.n).multiplyScalar(c).addScaledVector(FF.s,-sn);
        car.position.copy(FF.p).addScaledVector(FF.n,Rc).addScaledVector(FF.s,sn*(Rc-0.3)).addScaledVector(FF.n,-c*(Rc-0.3))}
-     else{fr(L,FF);_n.set(0,1,0);car.position.copy(FF.p).addScaledVector(_x.set(FF.t.x,0,FF.t.z).normalize(),st.pd);car.position.y=0.38+Math.sin(tt*2.4)*0.05}
-     _f0.copy(FF.t).addScaledVector(_n,-FF.t.dot(_n)).normalize();_x.crossVectors(_n,_f0);_m.makeBasis(_x,_n,_f0);car.quaternion.setFromRotationMatrix(_m);_qy.setFromAxisAngle(Y,st.yaw);car.quaternion.multiply(_qy)};
+     else if(st.ph===1){fr(L,FF);_n.set(0,1,0);car.position.copy(FF.p).addScaledVector(_x.set(FF.t.x,0,FF.t.z).normalize(),st.pd);car.position.y=0.38+Math.sin(tt*2.4)*0.05}
+     else{car.position.copy(st.p);if(st.ph===3&&st.wet)car.position.y=0.3+Math.sin(tt*2.4)*0.05;car.quaternion.copy(st.qL);_qy.setFromAxisAngle(Y,st.yaw);car.quaternion.multiply(_qy);car.quaternion.multiply(_qr.setFromAxisAngle(ZA,st.rl)).multiply(_qp.setFromAxisAngle(XA,st.pt));return}
+     _f0.copy(FF.t).addScaledVector(_n,-FF.t.dot(_n)).normalize();_x.crossVectors(_n,_f0);_m.makeBasis(_x,_n,_f0);car.quaternion.setFromRotationMatrix(_m);_qy.setFromAxisAngle(Y,st.yaw);car.quaternion.multiply(_qy);if(st.rl||st.pt)car.quaternion.multiply(_qr.setFromAxisAngle(ZA,st.rl)).multiply(_qp.setFromAxisAngle(XA,st.pt))};
    const flickSt=(st,fx,fy)=>{if(st.ph)return;st.w=clamp(st.w+fx*4.8,-4.2,4.2);st.yr+=fx*5;if(fy<0)st.v=Math.min(st.v-fy*5,19);else st.v=Math.max(3.2,st.v-fy*3)};
    // a demo tube keeps sliding so the slide always looks alive
    {const car=mkTube(0x3fa9f5);const hd=ball(0.24,lam(0xffd9b8),0,0.55,0,car);ball(0.25,lam(0x3a2a1a),0,0.66,-0.03,car,1,0.6,1);ball(0.3,lam(0xff5a8a),0,0.2,0,car,1,1.1,1);car.traverse(o=>o.userData.noFade=1);
     const st=newSt();st.s=L*0.35;let nf=2,rest=0;
-    ANIM.push((dt,t)=>{dt=Math.min(dt,0.05);if(st.ph===1&&st.t>3){Object.assign(st,newSt())}step(st,dt);if((nf-=dt)<=0){nf=rand(1.5,4);flickSt(st,rand(-0.6,0.6),rand(-0.3,0))}place(car,st,t||0)});UK.demo=st}
+    ANIM.push((dt,t)=>{dt=Math.min(dt,0.05);if((st.ph===1||st.ph===3)&&st.t>3){Object.assign(st,newSt())}step(st,dt);if((nf-=dt)<=0){nf=rand(1.5,4);flickSt(st,rand(-0.6,0.6),rand(-0.3,0))}place(car,st,t||0)});UK.demo=st}
    // the player's tube
    const car=mkTube(0xff4a5a);const st=newSt();place(car,st,0);UK.st=st;UK.car=car;
    const _cp=new THREE.Vector3(),_cl=new THREE.Vector3(),_ct=new THREE.Vector3();let camInit=false;
@@ -788,10 +808,19 @@ function drawWhale(g,cx,cy,k){g.save();g.translate(cx,cy);g.scale(k,k);g.lineJoi
        const hit=step(st,dt);place(car,st,r.t);r.cd-=dt;
        if(hit>0){shake=Math.max(shake,0.18+Math.min(0.3,hit*0.06));noise(.3,.1,500,1.2);tone(150,.25,'sine',.08,-70);if(r.cd<=0){r.cd=2.5;toast(pick(['ドーン！ はねかえった！','ボヨーン！','かべに ぶつかった〜！']),1.3)}}
        if(hit<0){bigSplash(car.position.clone());noise(.8,.1,600,0.5);toast('ざっぶーーん！！',1.6);windOn(0)}
+       const ev=st.ev;st.ev='';
+       if(ev==='fly'){toast(pick(['とびだした〜〜！！','うわ〜〜 そとに とんだ〜！','ひゅ〜〜〜ん！！']),1.8);tone(500,.9,'sine',.07,700);noise(.4,.08,900,1);shake=0.3}
+       else if(ev==='flip'){toast(pick(['ひっくりかえった〜！','くるりん！','ぐるんっ！']),1.2);tone(700,.3,'sine',.05,-300)}
+       else if(ev==='reland'){toast(pick(['ちゃくすい！ セーフ！','もどってきた〜！','スライダーに ちゃくち！']),1.6);noise(.5,.1,700,0.8);shake=0.3;chime()}
+       else if(ev==='water'){bigSplash(car.position.clone());toast('プールに ドボーーン！！',2);noise(.8,.12,600,0.5)}
+       else if(ev==='bump'){toast('ドテッ！ ボヨ〜ン',1.2);tone(120,.3,'sine',.1,-50);noise(.2,.1,300,1);shake=0.35}
+       else if(ev==='ground'){toast('じょうがい〜〜！ ドテッ',2);tone(110,.35,'sine',.1,-40);shake=0.3}
+       if(st.ph===2)windOn(0.12);if(st.ph===3)windOn(0);
        if(st.ph===0){windOn(Math.min(0.14,st.v*0.008));r.n=(r.n||0)-dt;if(r.n<=0){r.n=0.1;noise(.14,.025+st.v*0.0025,1500,1)}
          if(Math.abs(st.th)>0.9&&r.cd<=0&&!r.turnMsg){r.turnMsg=1;r.cd=2;toast('グワ〜〜ン！',1.4)}if(Math.abs(st.th)<0.3)r.turnMsg=0;
          if(r.me&&r.me.arms)r.me.arms.forEach((a,i)=>a.rotation.x=-2.4+Math.sin(r.t*6+i*3)*0.3*Math.min(1,st.v/10))}},
-     done(r){return st.ph===1&&st.t>2.6},onEnd(){Object.assign(st,newSt());place(car,st,0)}};
+     exitAt(){return st.ph===3?{x:st.p.x,z:st.p.z}:null},
+     done(r){return(st.ph===1&&st.t>2.6)||(st.ph===3&&st.t>3)},onEnd(){Object.assign(st,newSt());place(car,st,0)}};
    UK.cfg=cfg;
    RIDES.push({name:'ジャンボ うきわスライダー',x:161,z:-15,r:4.5,open:true,board:()=>startRide(cfg)})}
 }
@@ -1908,11 +1937,12 @@ function rideSfx(cfg,r,dt){r.st=(r.st||0)-dt;if(r.st>0)return;
     case'ship':r.st=0.2;{const a=Math.abs(r.seat.parent.rotation.z);windOn(a*0.1);if(a>0.85&&!r.peak){r.peak=1;toast(pick(['ふわっ！','きゃ〜！','たか〜い！']),1)}if(a<0.3)r.peak=0}break;
     case'drop':r.st=0.1;{const c=cfg.drop.c;if(c>0.55&&c<0.6&&!r.top){r.top=1;toast('てっぺん… ドキドキ…',1.2)}if(c>0.6&&c<0.66&&!r.fall){r.fall=1;toast('ストーーン！！',1.2);tone(700,.6,'sine',.06,-500);windOn(0.14)}if(c<0.1){r.top=0;r.fall=0;windOn(0.02)}}break;
   }}
-function endRide(early){
+function endRide(early){const exA=ride&&ride.kind==='gen'&&ride.cfg.exitAt?ride.cfg.exitAt():null;
   if(ride&&ride.kind==='gen'&&ride.cfg.onEnd)ride.cfg.onEnd();
   if(ride&&ride.me){ride.me.g.parent&&ride.me.g.parent.remove(ride.me.g)}
   if(ride&&ride.kind==='gen'&&ride.entry){const e=ride.entry;const ang=Math.atan2(B.x-e.x,B.z-e.z);B.x=e.x+Math.sin(ang)*(e.r-0.5);B.z=e.z+Math.cos(ang)*(e.r-0.5);B.head=ang;camYaw=B.head+Math.PI}
   else{B.x=FW.px+FW.nx*3;B.z=FW.pz+FW.nz*3;B.head=Math.atan2(FW.nx,FW.nz);camYaw=B.head+Math.PI}
+  if(exA){B.x=exA.x;B.z=exA.z}
   ride=null;mode='walk';$('ridebar').hidden=true;$('steer').hidden=true;steer.l=steer.r=false;boy.g.visible=true;windOn(0);
   toast(early?'おりたよ':'おつかれさま！ たのしかったね',2);chime();musicVol=0.035;
 }
