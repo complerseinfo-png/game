@@ -376,9 +376,11 @@ function applyWind(dt){let wx=0,wz=0;
  for(const F of FANS){if(!F.lvl)continue;F.head.getWorldPosition(_wo);F.head.getWorldDirection(_wd);const dl=Math.hypot(_wd.x,_wd.z)||1,ux=_wd.x/dl,uz=_wd.z/dl;
   const dx=player.x-_wo.x,dz=player.z-_wo.z,al=dx*ux+dz*uz,range=3+F.str*F.lvl*1.6;if(al<0.05||al>range)continue;const lat=Math.abs(dx*uz-dz*ux),cw=F.r+0.45+al*0.3;if(lat>cw)continue;
   const k=F.str*F.lvl*1.3*(1-al/range)*(1-lat/cw*0.6);wx+=ux*k;wz+=uz*k}
- const a=Math.min(1,dt*2.5);WV.x+=(wx-WV.x)*a;WV.z+=(wz-WV.z)*a;let m=Math.hypot(WV.x,WV.z);if(m>11){WV.multiplyScalar(11/m);m=11}
+ // while the player is steering the wind only nudges; no lingering drift once out of the wind
+ const steer=!!go.target||keys.ArrowLeft||keys.ArrowRight||keys.ArrowUp||keys.ArrowDown||keys.KeyA||keys.KeyD||keys.KeyW||keys.KeyS;if(steer){wx*=0.3;wz*=0.3}
+ let tm=Math.hypot(wx,wz);if(tm>7){wx*=7/tm;wz*=7/tm;tm=7}const a=Math.min(1,dt*(tm>Math.hypot(WV.x,WV.z)?4:10));WV.x+=(wx-WV.x)*a;WV.z+=(wz-WV.z)*a;let m=Math.hypot(WV.x,WV.z);
  player.x+=WV.x*dt;player.z+=WV.z*dt;lift+=(clamp((m-3.2)/4,0,1)-lift)*Math.min(1,dt*3);
- windMsgT-=dt;windSndT-=dt;if(m>3.2&&windMsgT<=0){windMsgT=4.5;msg(pick(['わ〜〜 ながされる〜！','とばされる〜！','かぜ つよすぎ〜！','ふわ〜〜っ！']),1.6,true);go.target=null}
+ windMsgT-=dt;windSndT-=dt;if(m>3.2&&windMsgT<=0){windMsgT=4.5;msg(pick(['わ〜〜 ながされる〜！','とばされる〜！','かぜ つよすぎ〜！','ふわ〜〜っ！']),1.6,true)}
  if(m>2&&windSndT<=0){windSndT=0.9;noise(1.1,Math.min(.07,m*.007),450,.5)}}
 // ---------- store fixtures ----------
 function gondola(x,z,len,ry,fns,opt={}){const g=sub(scene,x,0,z,ry),D=opt.single?0.55:1.0;box(g,len,0.12,D,0x7e7668,0,0,0);box(g,len,1.55,0.04,0xcfc6b6,0,0,opt.single?-D/2+0.02:0);box(g,len,0.04,D,0xbab09e,0,0.5,0);box(g,len,0.04,D,0xbab09e,0,0.92,0);
@@ -527,7 +529,7 @@ function updateWalk(dt,t){applyWind(dt);let mx=0,my=0;if(keys.ArrowLeft||keys.Ke
  collide(player,0.3);
  if(go.target&&m>0.1){const moved=Math.hypot(player.x-player.px,player.z-player.pz);if(moved<5.2*m*dt*0.25){go.stuck+=dt;if(go.stuck>0.6)go.target=null}else go.stuck=0}
  boy.g.position.set(player.x,player.v>0?Math.abs(Math.sin(t*12))*0.06:0,player.z);boy.g.rotation.y=player.head;const s=player.v>0?Math.sin(t*12):0;boy.legs.forEach((l,i)=>l.rotation.x=(i?1:-1)*s*0.7);boy.arms.forEach((a,i)=>a.rotation.x=(i?-1:1)*s*0.6);
- if(lift>0.02){boy.g.position.y+=lift*0.55+Math.sin(t*9)*0.07*lift;player.head+=lift*dt*7;boy.g.rotation.y=player.head;boy.arms.forEach((a,i)=>a.rotation.x=-2.7+Math.sin(t*14+i*3)*0.5*lift);boy.legs.forEach((l,i)=>l.rotation.x=Math.sin(t*16+i*3)*0.8*lift)}}
+ if(lift>0.02){boy.g.position.y+=lift*0.55+Math.sin(t*9)*0.07*lift;if(player.v<=0){player.head+=lift*dt*7;boy.g.rotation.y=player.head}boy.arms.forEach((a,i)=>a.rotation.x=-2.7+Math.sin(t*14+i*3)*0.5*lift);boy.legs.forEach((l,i)=>l.rotation.x=Math.sin(t*16+i*3)*0.8*lift)}}
 const _cv=new V3();let WALLN=0;
 function updateCamera(dt){if(rotDir){camYaw+=rotDir*dt*1.8;camAutoT=2.5}
  if(camAutoT>0)camAutoT-=dt;else if(player.v>0){let d=(player.head+PI)-camYaw;while(d>PI)d-=TAU;while(d<-PI)d+=TAU;camYaw+=d*Math.min(1,dt*1.2)}
