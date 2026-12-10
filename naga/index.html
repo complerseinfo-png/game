@@ -702,7 +702,8 @@ function drawWhale(g,cx,cy,k){g.save();g.translate(cx,cy);g.scale(k,k);g.lineJoi
    let x=169,z=-12,h=0;const P2=[[x,z]];
    const S=(len)=>{const n=Math.ceil(len/2);for(let i=0;i<n;i++){x+=Math.sin(h)*len/n;z+=Math.cos(h)*len/n;P2.push([x,z])}};
    const T=(R,deg)=>{const a=deg*Math.PI/180,n=Math.ceil(Math.abs(a)*R/2),st=Math.abs(a)*R/n;for(let i=0;i<n;i++){h+=a/n/2;x+=Math.sin(h)*st;z+=Math.cos(h)*st;h+=a/n/2;P2.push([x,z])}};
-   S(52);T(11.5,-180);S(44);T(11.5,180);S(44);T(12,-180);S(46);
+   const MK=[];const mk=()=>{let d=0;for(let i=1;i<P2.length;i++)d+=Math.hypot(P2[i][0]-P2[i-1][0],P2[i][1]-P2[i-1][1]);MK.push(d)};
+   S(52);mk();T(11.5,-180);mk();S(44);mk();T(11.5,180);mk();S(44);mk();T(12,-180);mk();S(46);
    const C2=[0];for(let i=1;i<P2.length;i++)C2.push(C2[i-1]+Math.hypot(P2[i][0]-P2[i-1][0],P2[i][1]-P2[i-1][1]));const L2=C2[C2.length-1];
    const KEY=[[0,26],[4,25.8],[30,16.6],[L2-24,1.7],[L2-8,0.75],[L2,0.62]];
    const prof=s=>{for(let i=1;i<KEY.length;i++)if(s<=KEY[i][0]){const[a,ya]=KEY[i-1],[b,yb]=KEY[i];return ya+(yb-ya)*(s-a)/(b-a)}return KEY[KEY.length-1][1]};
@@ -711,7 +712,10 @@ function drawWhale(g,cx,cy,k){g.save();g.translate(cx,cy);g.scale(k,k);g.lineJoi
    const TP=new Float32Array(NS*3),TT=new Float32Array(NS*3),TK=new Float32Array(NS*3);
    for(let i=0;i<NS;i++){const u=Math.min(1,i*DS/L);const p=curve.getPointAt(u),t=curve.getTangentAt(u);TP.set([p.x,p.y,p.z],i*3);TT.set([t.x,t.y,t.z],i*3)}
    for(let i=0;i<NS;i++){const a=Math.max(0,i-2),b=Math.min(NS-1,i+2);for(let k=0;k<3;k++)TK[i*3+k]=(TT[b*3+k]-TT[a*3+k])/((b-a)*DS)}
-   const Y=new THREE.Vector3(0,1,0);
+   const Y=new THREE.Vector3(0,1,0);const sc=L/L2;
+   // tunnels: inside one there is no lip, so the tube can go all the way round the ceiling
+   const TUN=UK.TUN=[[(MK[0]-3)*sc,(MK[1]+3)*sc,0x3a7af5],[(MK[3]+6)*sc,(MK[3]+34)*sc,0xa05af0],[(MK[5]+5)*sc,(MK[5]+33)*sc,0x2ac08a]];
+   const inTun=UK.inTun=s=>{for(let i=0;i<TUN.length;i++)if(s>=TUN[i][0]&&s<=TUN[i][1])return i;return -1};
    const fr=(s,o)=>{const f=clamp(s/DS,0,NS-1.001),i=Math.floor(f),u=f-i;const j=i*3;
      o.p.set(TP[j]+(TP[j+3]-TP[j])*u,TP[j+1]+(TP[j+4]-TP[j+1])*u,TP[j+2]+(TP[j+5]-TP[j+2])*u);o.t.set(TT[j],TT[j+1],TT[j+2]);o.k.set(TK[j],TK[j+1],TK[j+2]);
      o.s.crossVectors(o.t,Y).normalize();o.n.crossVectors(o.s,o.t).normalize();return o};
@@ -729,8 +733,16 @@ function drawWhale(g,cx,cy,k){g.save();g.translate(cx,cy);g.scale(k,k);g.lineJoi
     const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(wp,3));wg.setAttribute('uv',new THREE.Float32BufferAttribute(wu,2));wg.setIndex(wi);wg.computeVertexNormals();
     const wm=mesh(wg,new THREE.MeshPhongMaterial({map:wt,transparent:true,opacity:0.82,shininess:90,specular:0xaaddff,side:THREE.DoubleSide}),0,0,0);wm.userData.noFade=1;
     ANIM.push(dt=>{wt.offset.y-=dt*2.2});
-    for(const sg of[-1,1]){const ep=[];for(let s=0;s<=L;s+=2){fr(s,F);const th=sg*(TM+0.06);ep.push(F.p.clone().addScaledVector(F.n,Rc).addScaledVector(F.s,Math.sin(th)*Rc).addScaledVector(F.n,-Math.cos(th)*Rc))}
+    for(const sg of[-1,1])for(const[a0,a1]of[[0,TUN[0][0]],[TUN[0][1],TUN[1][0]],[TUN[1][1],TUN[2][0]],[TUN[2][1],L]]){const ep=[];for(let s=a0;s<=a1+0.01;s+=Math.max(0.5,(a1-a0)/Math.ceil((a1-a0)/2))){fr(s,F);const th=sg*(TM+0.06);ep.push(F.p.clone().addScaledVector(F.n,Rc).addScaledVector(F.s,Math.sin(th)*Rc).addScaledVector(F.n,-Math.cos(th)*Rc))}
       mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ep),ep.length*2,0.2,6),lam(0xffffff),0,0,0)}}
+   // --- tunnel roofs (see-through) and rings ---
+   for(const[a0,a1,colr]of TUN){const pos=[],idx=[],A=14,NR=Math.ceil((a1-a0)/0.8);const t0=TM+0.06;
+     for(let r=0;r<=NR;r++){fr(a0+(a1-a0)*r/NR,F);for(let k=0;k<=A;k++){const th=t0+k/A*(Math.PI*2-2*t0);const v=F.p.clone().addScaledVector(F.n,Rc).addScaledVector(F.s,Math.sin(th)*Rc).addScaledVector(F.n,-Math.cos(th)*Rc);pos.push(v.x,v.y,v.z)}}
+     for(let r=0;r<NR;r++)for(let k=0;k<A;k++){const a=r*(A+1)+k,b=a+A+1;idx.push(a,b,a+1,b,b+1,a+1)}
+     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+     const rm=mesh(g,new THREE.MeshLambertMaterial({color:colr,transparent:true,opacity:0.5,side:THREE.DoubleSide,depthWrite:false}),0,0,0);rm.userData.noFade=1;
+     const ringG=new THREE.TorusGeometry(Rc+0.12,0.14,5,28),bigG=new THREE.TorusGeometry(Rc+0.25,0.45,6,28),Z=new THREE.Vector3(0,0,1);
+     for(let ss=a0;ss<=a1+0.01;ss+=(a1-a0)/Math.round((a1-a0)/4)){fr(ss,F);const end=ss===a0||ss>a1-0.5;const m=mesh(end?bigG:ringG,lam(end?0xffd23b:0xffffff),0,0,0);m.position.copy(F.p).addScaledVector(F.n,Rc);m.quaternion.setFromUnitVectors(Z,F.t)}}
    // --- run-out pool ---
    const RUN=UK.RUN=[92,-29,106,-6.5];
    water(shape([[RUN[0],RUN[1]],[RUN[2],RUN[1]],[RUN[2],RUN[3]],[RUN[0],RUN[3]]]),0.12);
@@ -761,7 +773,9 @@ function drawWhale(g,cx,cy,k){g.save();g.translate(cx,cy);g.scale(k,k);g.lineJoi
      if(st.ph===0){fr(st.s,FF);const v=st.v,c=Math.cos(st.th),sn=Math.sin(st.th);
        const aS=-v*v*FF.k.dot(FF.s),aN=-9.8*FF.n.y-v*v*FF.k.dot(FF.n);
        st.w+=((aS*c+aN*sn)/Rc-0.32*st.w)*dt;st.th+=st.w*dt;
-       if(Math.abs(st.th)>TM){const sg=Math.sign(st.th);st.th=sg*TM;if(st.w*sg>0){hit=Math.abs(st.w);if(hit>1.7&&!st.noFly){launch(st,sg);return 0}st.w=-st.w*0.55;st.yr+=-sg*rand(1.5,3);if(hit>0.9){st.rl+=sg*Math.PI*2;st.ev='flip'}}}
+       const tn=inTun(st.s)>=0;if(tn){if(st.th>Math.PI){st.th-=Math.PI*2;st.ev='loop'}else if(st.th<-Math.PI){st.th+=Math.PI*2;st.ev='loop'}}
+       else if(Math.abs(st.th)>TM+0.12){const sg=Math.sign(st.th);st.th=sg*TM;st.w=-sg*Math.abs(st.w)*0.3}
+       else if(Math.abs(st.th)>TM){const sg=Math.sign(st.th);st.th=sg*TM;if(st.w*sg>0){hit=Math.abs(st.w);if(hit>1.7&&!st.noFly){launch(st,sg);return 0}st.w=-st.w*0.55;st.yr+=-sg*rand(1.5,3);if(hit>0.9){st.rl+=sg*Math.PI*2;st.ev='flip'}}}
        st.v+=(-9.8*FF.t.y-0.0052*v*v-0.12-Math.abs(st.w)*0.05)*dt;if(st.v<3.2)st.v+=(3.2-st.v)*dt*2;
        st.s+=st.v*dt;st.yr+=st.w*dt*0.25;
        if(st.s>=L-0.05){st.s=L;st.ph=1;st.t=0;st.pv=Math.max(4,st.v);st.pd=0;hit=-1}}
@@ -790,7 +804,7 @@ function drawWhale(g,cx,cy,k){g.save();g.translate(cx,cy);g.scale(k,k);g.lineJoi
      else if(st.ph===1){fr(L,FF);_n.set(0,1,0);car.position.copy(FF.p).addScaledVector(_x.set(FF.t.x,0,FF.t.z).normalize(),st.pd);car.position.y=0.38+Math.sin(tt*2.4)*0.05}
      else{car.position.copy(st.p);if(st.ph===3&&st.wet)car.position.y=0.3+Math.sin(tt*2.4)*0.05;car.quaternion.copy(st.qL);_qy.setFromAxisAngle(Y,st.yaw);car.quaternion.multiply(_qy);car.quaternion.multiply(_qr.setFromAxisAngle(ZA,st.rl)).multiply(_qp.setFromAxisAngle(XA,st.pt));return}
      _f0.copy(FF.t).addScaledVector(_n,-FF.t.dot(_n)).normalize();_x.crossVectors(_n,_f0);_m.makeBasis(_x,_n,_f0);car.quaternion.setFromRotationMatrix(_m);_qy.setFromAxisAngle(Y,st.yaw);car.quaternion.multiply(_qy);if(st.rl||st.pt)car.quaternion.multiply(_qr.setFromAxisAngle(ZA,st.rl)).multiply(_qp.setFromAxisAngle(XA,st.pt))};
-   const flickSt=(st,fx,fy)=>{if(st.ph)return;st.w=clamp(st.w+fx*4.8,-4.2,4.2);st.yr+=fx*5;if(fy<0)st.v=Math.min(st.v-fy*5,19);else st.v=Math.max(3.2,st.v-fy*3)};
+   const flickSt=(st,fx,fy)=>{if(st.ph)return;const wm=inTun(st.s)>=0?5.2:4.2;st.w=clamp(st.w+fx*4.8,-wm,wm);st.yr+=fx*5;if(fy<0)st.v=Math.min(st.v-fy*5,19);else st.v=Math.max(3.2,st.v-fy*3)};
    // a demo tube keeps sliding so the slide always looks alive
    {const car=mkTube(0x3fa9f5);const hd=ball(0.24,lam(0xffd9b8),0,0.55,0,car);ball(0.25,lam(0x3a2a1a),0,0.66,-0.03,car,1,0.6,1);ball(0.3,lam(0xff5a8a),0,0.2,0,car,1,1.1,1);car.traverse(o=>o.userData.noFade=1);
     const st=newSt();st.s=L*0.35;let nf=2,rest=0;
@@ -801,8 +815,10 @@ function drawWhale(g,cx,cy,k){g.save();g.translate(cx,cy);g.scale(k,k);g.lineJoi
    const cfg={name:'ジャンボ うきわスライダー',seat:()=>car,eye:new THREE.Vector3(0,1.05,-0.05),fwd:new THREE.Vector3(0,-0.2,1),me:new THREE.Vector3(0,-0.05,-0.12),meS:0.55,out:9,startView:'out',
      flick(fx,fy){fr(st.s,FE);const e=camera.matrixWorld.elements;const sg=(e[0]*FE.s.x+e[1]*FE.s.y+e[2]*FE.s.z)>=0?1:-1;flickSt(st,fx*sg,fy);noise(.25,.06,1100,1);tone(520,.12,'sine',.04,260)},
      cam(cam,dt){if(st.ph===0){fr(st.s,FE);_ct.set(FE.t.x,0,FE.t.z).normalize()}else{fr(L,FE);_ct.set(FE.t.x,0,FE.t.z).normalize()}
-       const wp=car.position;_cp.copy(wp).addScaledVector(_ct,-8.5);_cp.y=wp.y+4.2;if(!camInit){cam.position.copy(_cp);camInit=true}else cam.position.lerp(_cp,Math.min(1,dt*3.5));
-       _cl.copy(wp).addScaledVector(_ct,4);_cl.y=wp.y+0.3;cam.lookAt(_cl)},
+       const wp=car.position;const inT=st.ph===0&&(inTun(st.s)>=0||inTun(st.s+7)>=0);
+       if(inT){fr(Math.max(0,st.s-5.5),FE);_cp.copy(FE.p).addScaledVector(FE.n,Rc*0.95);fr(st.s,FE);_cl.copy(FE.p).addScaledVector(FE.n,Rc*0.6).addScaledVector(FE.t,4).add(_d.copy(wp).addScaledVector(FE.t,3)).multiplyScalar(0.5)}
+       else{_cp.copy(wp).addScaledVector(_ct,-8.5);_cp.y=wp.y+4.2;_cl.copy(wp).addScaledVector(_ct,4);_cl.y=wp.y+0.3}
+       if(!camInit){cam.position.copy(_cp);camInit=true}else cam.position.lerp(_cp,Math.min(1,dt*(inT?7:3.5)));cam.lookAt(_cl)},
      onStart(r){Object.assign(st,newSt());camInit=false;$('hint').hidden=true;r.t=0;r.cd=0;r.turnMsg=0;place(car,st,0);r.me.arms&&r.me.arms.forEach(a=>a.rotation.x=-2.6);toast('スワイプで うきわを うごかせ！',2.4)},
      update(dt,r){dt=Math.min(dt,0.05);const st0=steerVal();if(st0&&st.ph===0)st.w=clamp(st.w+st0*3*dt,-4.2,4.2);
        const hit=step(st,dt);place(car,st,r.t);r.cd-=dt;
@@ -810,6 +826,7 @@ function drawWhale(g,cx,cy,k){g.save();g.translate(cx,cy);g.scale(k,k);g.lineJoi
        if(hit<0){bigSplash(car.position.clone());noise(.8,.1,600,0.5);toast('ざっぶーーん！！',1.6);windOn(0)}
        const ev=st.ev;st.ev='';
        if(ev==='fly'){toast(pick(['とびだした〜〜！！','うわ〜〜 そとに とんだ〜！','ひゅ〜〜〜ん！！']),1.8);tone(500,.9,'sine',.07,700);noise(.4,.08,900,1);shake=0.3}
+       else if(ev==='loop'){toast(pick(['ぐるっと いっしゅう〜！！','トンネルを 1かいてん！','さかさま〜〜！']),1.6);tone(600,.5,'sine',.06,600)}
        else if(ev==='flip'){toast(pick(['ひっくりかえった〜！','くるりん！','ぐるんっ！']),1.2);tone(700,.3,'sine',.05,-300)}
        else if(ev==='reland'){toast(pick(['ちゃくすい！ セーフ！','もどってきた〜！','スライダーに ちゃくち！']),1.6);noise(.5,.1,700,0.8);shake=0.3;chime()}
        else if(ev==='water'){bigSplash(car.position.clone());toast('プールに ドボーーン！！',2);noise(.8,.12,600,0.5)}
@@ -817,6 +834,7 @@ function drawWhale(g,cx,cy,k){g.save();g.translate(cx,cy);g.scale(k,k);g.lineJoi
        else if(ev==='ground'){toast('じょうがい〜〜！ ドテッ',2);tone(110,.35,'sine',.1,-40);shake=0.3}
        if(st.ph===2)windOn(0.12);if(st.ph===3)windOn(0);
        if(st.ph===0){windOn(Math.min(0.14,st.v*0.008));r.n=(r.n||0)-dt;if(r.n<=0){r.n=0.1;noise(.14,.025+st.v*0.0025,1500,1)}
+         {const ti=inTun(st.s);if(ti!==r.lastTun){if(ti>=0){toast(['トンネルに はいるよ〜！','むらさき トンネル！','さいごの トンネル！'][ti],1.6);noise(.6,.05,400,0.7)}r.lastTun=ti}}
          if(Math.abs(st.th)>0.9&&r.cd<=0&&!r.turnMsg){r.turnMsg=1;r.cd=2;toast('グワ〜〜ン！',1.4)}if(Math.abs(st.th)<0.3)r.turnMsg=0;
          if(r.me&&r.me.arms)r.me.arms.forEach((a,i)=>a.rotation.x=-2.4+Math.sin(r.t*6+i*3)*0.3*Math.min(1,st.v/10))}},
      exitAt(){return st.ph===3?{x:st.p.x,z:st.p.z}:null},
