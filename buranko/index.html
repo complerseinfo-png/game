@@ -165,6 +165,12 @@ const DESIGNS=[
  {n:'ロボット',css:'repeating-linear-gradient(45deg,#ffd23b 0 7px,#222 7px 14px)',f:{t:PAT.bolts('#a8b0bc'),sh:120},s:{t:PAT.hazard('#ffd23b','#222222')},ch:0x888890,chs:120},
  {n:'きょうりゅう',css:'radial-gradient(circle at 50% 0,transparent 40%,#2a7a3a 42% 52%,transparent 54%) 0 0/14px 10px,#5ab84a',f:{t:PAT.scale('#5ab84a','#2a7a3a')},s:{t:PAT.scale('#ff9a2a','#c85a10')},ch:0x5ab84a,rope:1},
  {n:'うみ',css:'repeating-linear-gradient(0deg,#3ab0ff 0 6px,#fff 6px 9px,#1a6ad8 9px 15px)',f:{t:PAT.rings(['#1a6ad8','#3ab0ff','#ffffff','#3ab0ff'])},s:{t:PAT.dots('#3ab0ff','#ffffff')},ch:0xffffff},
+ {n:'きいろ',css:'#ffd23b',f:{c:0xffd23b,sh:60},s:{c:0xf0b800},ch:0xffe680},
+ {n:'オレンジ',css:'#ff8a2a',f:{c:0xff8a2a,sh:60},s:{c:0xe86a10},ch:0xffb070},
+ {n:'みずいろ',css:'#6cc8f0',f:{c:0x6cc8f0,sh:60},s:{c:0x3aa8e0},ch:0xb8e4f8},
+ {n:'くろ',css:'#26262c',f:{c:0x26262c,sh:90,spec:0x666666},s:{c:0x3a3a42},ch:0x4a4a52,chs:90},
+ {n:'はいいろ',css:'#9a9ea6',f:{c:0x9a9ea6,sh:70},s:{c:0x7a7e86},ch:0xc8ccd4},
+ {n:'5しょく',css:'linear-gradient(#ffd23b 0 20%,#ff8a2a 20% 40%,#6cc8f0 40% 60%,#26262c 60% 80%,#9a9ea6 80%)',f:{t:PAT.rings(['#ffd23b','#ff8a2a','#6cc8f0','#26262c','#9a9ea6'])},s:{t:PAT.rings(['#ffd23b','#ff8a2a','#6cc8f0','#26262c','#9a9ea6'])},ch:0xffd23b},
 ];
 let DI=0;try{DI=+(localStorage.getItem('swingDesign')||0)%DESIGNS.length}catch(e){}
 let kiraMats=[];
