@@ -165,12 +165,12 @@ const DESIGNS=[
  {n:'ロボット',css:'repeating-linear-gradient(45deg,#ffd23b 0 7px,#222 7px 14px)',f:{t:PAT.bolts('#a8b0bc'),sh:120},s:{t:PAT.hazard('#ffd23b','#222222')},ch:0x888890,chs:120},
  {n:'きょうりゅう',css:'radial-gradient(circle at 50% 0,transparent 40%,#2a7a3a 42% 52%,transparent 54%) 0 0/14px 10px,#5ab84a',f:{t:PAT.scale('#5ab84a','#2a7a3a')},s:{t:PAT.scale('#ff9a2a','#c85a10')},ch:0x5ab84a,rope:1},
  {n:'うみ',css:'repeating-linear-gradient(0deg,#3ab0ff 0 6px,#fff 6px 9px,#1a6ad8 9px 15px)',f:{t:PAT.rings(['#1a6ad8','#3ab0ff','#ffffff','#3ab0ff'])},s:{t:PAT.dots('#3ab0ff','#ffffff')},ch:0xffffff},
- {n:'きいろ',css:'#ffd23b',f:{c:0xffd23b,sh:60},s:{c:0xf0b800},ch:0xffe680},
- {n:'オレンジ',css:'#ff8a2a',f:{c:0xff8a2a,sh:60},s:{c:0xe86a10},ch:0xffb070},
- {n:'みずいろ',css:'#6cc8f0',f:{c:0x6cc8f0,sh:60},s:{c:0x3aa8e0},ch:0xb8e4f8},
- {n:'くろ',css:'#26262c',f:{c:0x26262c,sh:90,spec:0x666666},s:{c:0x3a3a42},ch:0x4a4a52,chs:90},
- {n:'はいいろ',css:'#9a9ea6',f:{c:0x9a9ea6,sh:70},s:{c:0x7a7e86},ch:0xc8ccd4},
- {n:'5しょく',css:'linear-gradient(#ffd23b 0 20%,#ff8a2a 20% 40%,#6cc8f0 40% 60%,#26262c 60% 80%,#9a9ea6 80%)',f:{t:PAT.rings(['#ffd23b','#ff8a2a','#6cc8f0','#26262c','#9a9ea6'])},s:{t:PAT.rings(['#ffd23b','#ff8a2a','#6cc8f0','#26262c','#9a9ea6'])},ch:0xffd23b},
+ {n:'きいろ',fx:'boing',css:'#ffd23b',f:{c:0xffd23b,sh:60},s:{c:0xf0b800},ch:0xffe680},
+ {n:'オレンジ',fx:'fire',css:'#ff8a2a',f:{c:0xff8a2a,sh:60},s:{c:0xe86a10},ch:0xffb070},
+ {n:'みずいろ',fx:'water',css:'#6cc8f0',f:{c:0x6cc8f0,sh:60},s:{c:0x3aa8e0},ch:0xb8e4f8},
+ {n:'くろ',fx:'ninja',css:'#26262c',f:{c:0x26262c,sh:90,spec:0x666666},s:{c:0x3a3a42},ch:0x4a4a52,chs:90},
+ {n:'はいいろ',fx:'robot',css:'#9a9ea6',f:{c:0x9a9ea6,sh:70},s:{c:0x7a7e86},ch:0xc8ccd4},
+ {n:'5しょく',fx:'five',css:'linear-gradient(#ffd23b 0 20%,#ff8a2a 20% 40%,#6cc8f0 40% 60%,#26262c 60% 80%,#9a9ea6 80%)',f:{t:PAT.rings(['#ffd23b','#ff8a2a','#6cc8f0','#26262c','#9a9ea6'])},s:{t:PAT.rings(['#ffd23b','#ff8a2a','#6cc8f0','#26262c','#9a9ea6'])},ch:0xffd23b},
 ];
 let DI=0;try{DI=+(localStorage.getItem('swingDesign')||0)%DESIGNS.length}catch(e){}
 let kiraMats=[];
@@ -207,7 +207,7 @@ let state='title',th=0,om=0,thMax=0,loops=0,lastLoopIdx=0,pumpCD=0,stars=0;
 const P=new THREE.Vector3(),V=new THREE.Vector3();let bodyA=0,spin=0,twist=0,twistV=0,airRot=0,airTw=0,bounces=0,landX=0,landType='',feet=false,rollV=0,endT=0,camMode='side',inWater=false,maxH=0;
 const sqrtGL=()=>Math.sqrt(G/L);
 function start(len){buildSwing(len);$('title').hidden=true;$('result').hidden=true;resetRide();audio()}
-function resetRide(){state='swing';th=0;om=0;loops=0;lastLoopIdx=0;stars=0;STARS.forEach(s=>{s.got=false;s.s.visible=true});
+function resetRide(){fxReset();boy.scale.set(1,1,1);state='swing';th=0;om=0;loops=0;lastLoopIdx=0;stars=0;STARS.forEach(s=>{s.got=false;s.s.visible=true});
   swingG.add(boy);boy.position.set(-0.05,-L+0.06,0);boy.rotation.set(0,0,0);setPose(0,0.2,0.1,Math.PI,1);inWater=false;maxH=0;
   $('jump').hidden=false;$('pump').hidden=false;$('pump').textContent='こぐ！';$('hint').hidden=false;$('hint').textContent='ひかったら こぐ！';$('result').hidden=true;updHud(0);snapCam=true}
 document.querySelectorAll('[data-L]').forEach(b=>b.onclick=()=>start(+b.getAttribute('data-L')));
@@ -217,12 +217,12 @@ $('cam').onclick=()=>{camMode=camMode==='side'?'pov':'side';$('cam').classList.t
 function nearBottom(){return Math.cos(th)>0.93&&Math.abs(om)>0.25}
 function pump(){audio();if(state==='swing'){if(pumpCD>0)return;pumpCD=0.22;const k=0.2*sqrtGL();
     if(Math.abs(om)<0.15){om+=k*1.4;SFX.pump();return}
-    const nice=nearBottom();om+=Math.sign(om)*k*(nice?1.7:0.55);SFX.pump();if(nice){SFX.nice();if(Math.random()<0.5)toast(pick(['ナイス！','いいね！','その ちょうし！']),0.6)}
+    fxPump();const nice=nearBottom();om+=Math.sign(om)*k*(nice?1.7:0.55);SFX.pump();if(nice){SFX.nice();if(Math.random()<0.5)toast(pick(['ナイス！','いいね！','その ちょうし！']),0.6)}
     const cap=3.3*sqrtGL();om=clamp(om,-cap,cap)}
   else if(state==='air'){const d=spin>=0?1:-1;spin+=d*5.5;spin=clamp(spin,-26,26);SFX.spin()}}
 function jump(){audio();if(state!=='swing')return;swingG.updateMatrixWorld();boy.getWorldPosition(P);
   const vt=L*om;V.set(Math.cos(th)*vt,Math.sin(th)*vt,0);V.y+=2.2;V.x+=Math.cos(th)*Math.sign(om||1)*1.0;
-  scene.attach(boy);boy.position.copy(P);bodyA=th;spin=om;twist=0;twistV=0;airRot=0;airTw=0;bounces=0;state='air';
+  scene.attach(boy);boy.position.copy(P);bodyA=th;spin=om;twist=0;twistV=0;airRot=0;airTw=0;bounces=0;state='air';fxJump();
   $('jump').hidden=true;$('pump').textContent='くるくる';$('hint').textContent='くるくる で かいてん！ よこに なぞると ひねり！';SFX.jump();toast('ジャンプ！',0.8)}
 function bindBtn(el,fn){el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();el.classList.add('prs');fn()});['pointerup','pointercancel','pointerleave'].forEach(n=>el.addEventListener(n,()=>el.classList.remove('prs')))}
 bindBtn($('pump'),pump);bindBtn($('jump'),jump);
@@ -231,7 +231,7 @@ addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='Space'||e.code===
 let sw=null;canvas.addEventListener('pointerdown',e=>{sw={x:e.clientX,id:e.pointerId}});addEventListener('pointermove',e=>{if(!sw||e.pointerId!==sw.id)return;const dx=e.clientX-sw.x;
   if(Math.abs(dx)>40){if(state==='air'){twistV+=Math.sign(dx)*7;twistV=clamp(twistV,-30,30);SFX.spin()}sw.x=e.clientX}});addEventListener('pointerup',()=>sw=null);
 function updHud(d){$('hLoop').textContent=state==='swing'||state==='title'?loops:Math.floor(Math.abs(airRot)/TAU);$('hDist').textContent=d.toFixed(1);$('hStar').textContent=stars}
-function land(type){state='landed';$('pump').hidden=true;endT=0;landX=boy.position.x;landType=type;}
+function land(type){fxLand();boy.scale.set(1,1,1);state='landed';$('pump').hidden=true;endT=0;landX=boy.position.x;landType=type;}
 function finish(){state='result';const flips=Math.floor(Math.abs(airRot)/TAU+0.15),tw=Math.floor(Math.abs(airTw)/TAU+0.15),dist=Math.max(0,landX);
   const score=Math.round(dist*10+flips*100+tw*80+loops*150+stars*50+bounces*40+(feet?200:0));const key='L'+L;const prev=best[key]||0;const nb=score>prev;if(nb){best[key]=score;try{localStorage.setItem('swingBest',JSON.stringify(best))}catch(e){}}
   const msg={feet:'ピタッと ちゃくち！',cushion:'ふわふわ クッション！',pool:'プールに ざぶーん！',flop:'ごろごろ〜！',sand:'すなばに ちゃくち！'}[landType]||'ちゃくち！';
@@ -244,6 +244,40 @@ function updCam(dt){boy.updateMatrixWorld(true);const bp=head.getWorldPosition(_
   let tp,tl;if(state==='swing'||state==='title'){if(L<4){const d=Math.max(8,L*2.6+4);tl=new THREE.Vector3(L*0.2,H*0.85,0);tp=new THREE.Vector3(L*0.6,H*0.9+1,d)}else{const pv=new THREE.Vector3(0,H,0);tl=bp.clone().lerp(pv,0.35);const d=9+L*0.55;tp=tl.clone().add(new THREE.Vector3(2,1.5,d))}}
   else{const sp=V.length();const d=5+Math.min(14,sp*0.35);tl=bp.clone().add(new THREE.Vector3(V.x*0.25,0,0));tp=tl.clone().add(new THREE.Vector3(-d*0.15,d*0.25+1,d));if(state!=='air')tp.y=Math.max(tp.y,3)}
   const k=snapCam?1:1-Math.exp(-dt*3);camPos.lerp(tp,k);camLook.lerp(tl,k);snapCam=false;camera.position.copy(camPos);camera.lookAt(camLook);camera.fov=55;camera.updateProjectionMatrix()}
+// ---------- special moves of the colour swings ----------
+const FXP=[],fxGeo=new THREE.SphereGeometry(0.09,6,4),FIVE=[0xffd23b,0xff8a2a,0x6cc8f0,0x26262c,0x9a9ea6];
+function fxp(p,v,col,life,size=1,grav=0,op=0.9){if(FXP.length>240)return;const m=mesh(fxGeo,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op,depthWrite:false}),p.x,p.y,p.z);m.scale.setScalar(size);FXP.push({m,v,t:life,l:life,g:grav,s:size,op})}
+let fxT=0,jetT=0,airG=1,bubble=null,ghosts=null,gi=0,springY=0,springV=0,fiveI=0;const _fp=new THREE.Vector3();
+const curFx=()=>DESIGNS[DI].fx;
+function makeGhosts(){ghosts=[];const src=[];boy.traverse(o=>src.push(o));
+ for(let k=0;k<7;k++){const gm=new THREE.MeshBasicMaterial({color:0x2a2a44,transparent:true,opacity:0,depthWrite:false});const c=boy.clone(true);c.traverse(o=>{if(o.isMesh)o.material=gm});const nodes=[];c.traverse(o=>nodes.push(o));c.visible=false;scene.add(c);ghosts.push({g:c,m:gm,nodes,src,a:0})}}
+function dropGhost(){if(!ghosts)makeGhosts();const G2=ghosts[gi++%ghosts.length];boy.updateMatrixWorld(true);
+ G2.nodes.forEach((o,i)=>{if(i){o.position.copy(G2.src[i].position);o.rotation.copy(G2.src[i].rotation);o.scale.copy(G2.src[i].scale)}});
+ boy.matrixWorld.decompose(G2.g.position,G2.g.quaternion,G2.g.scale);G2.g.visible=true;G2.a=0.75;G2.m.opacity=0.75}
+function fxPump(){if(curFx()==='boing'&&state==='swing'){springV-=3.2;tone(220,.25,'sine',.05,260)}}
+function fxJump(){const fx=curFx();if(!fx)return;const p=boy.getWorldPosition(new THREE.Vector3());
+ if(fx==='boing'){V.y+=4.5;springV-=8;SFX.boing();tone(500,.5,'sine',.06,600,.1);toast('びよよよ〜ん！',1)}
+ else if(fx==='fire'){V.x+=4;V.y+=2;jetT=1.2;noise(1.2,.12,300);tone(120,1.1,'sawtooth',.05,300);toast('ロケット はっしゃ！',1)}
+ else if(fx==='water'){airG=0.32;bubble=mesh(new THREE.SphereGeometry(0.8,18,12),new THREE.MeshPhongMaterial({color:0xbfeaff,transparent:true,opacity:0.32,shininess:120,specular:0xffffff,depthWrite:false}),0,0.3,0,boy);tone(700,.5,'sine',.05,500);toast('しゃぼんだま で ふわふわ〜',1.4)}
+ else if(fx==='ninja'){spin+=Math.sign(om||1)*9;for(let i=0;i<14;i++)fxp(p,new THREE.Vector3(rand(-2,2),rand(-1,2),rand(-2,2)),0x8a8a92,0.8,rand(2,4),0,0.6);noise(.25,.15,2500);toast('にんぽう ぶんしん！',1.2)}
+ else if(fx==='robot'){jetT=2.4;tone(300,.15,'square',.05);tone(450,.15,'square',.05,0,.15);tone(600,.3,'square',.05,0,.3);toast('ガシャーン！ ジェット モード！',1.4)}
+ else if(fx==='five'){FIVE.forEach((c,k)=>setTimeout(()=>{const q=boy.getWorldPosition(new THREE.Vector3());for(let i=0;i<14;i++){const a=i/14*TAU;fxp(q.clone().add(new THREE.Vector3(0,1.2+k*0.3,0)),new THREE.Vector3(Math.cos(a)*5,Math.sin(a)*5,rand(-1,1)),c,1,1.4,2)}tone(500+k*150,.15,'triangle',.05)},k*140));toast('5しょく はなび！',1.2)}}
+function fxLand(){airG=1;jetT=0;if(bubble){const p=boy.getWorldPosition(new THREE.Vector3());boy.remove(bubble);bubble=null;for(let i=0;i<12;i++)fxp(p,new THREE.Vector3(rand(-3,3),rand(0,3),rand(-3,3)),0xbfeaff,0.5,0.7,4);tone(1200,.08,'square',.05);toast('パチン！',0.8)}}
+function fxReset(){fxLand();springY=0;springV=0;if(swingG)swingG.scale.y=1;if(ghosts)ghosts.forEach(g=>g.g.visible=false)}
+function fxTick(dt){const fx=curFx();
+ for(let i=FXP.length-1;i>=0;i--){const q=FXP[i];q.t-=dt;q.v.y-=q.g*dt;q.m.position.addScaledVector(q.v,dt);const u=q.t/q.l;q.m.material.opacity=q.op*u;q.m.scale.setScalar(q.s*(0.4+0.6*u));if(q.t<=0){scene.remove(q.m);q.m.material.dispose();FXP.splice(i,1)}}
+ if(ghosts)for(const g of ghosts)if(g.g.visible){g.a-=dt*1.6;g.m.opacity=Math.max(0,g.a);if(g.a<=0)g.g.visible=false}
+ if(!fx||(state!=='swing'&&state!=='air'))return;fxT-=dt;const fast=state==='air'||Math.abs(om)>1.2*sqrtGL()*0.6;
+ if(state==='swing')seat.getWorldPosition(_fp);else boy.getWorldPosition(_fp);
+ if(fx==='boing'&&state==='swing'){springV+=(-60*springY-3.5*springV)*dt;springY+=springV*dt;if(Math.cos(th)>0.97&&Math.abs(om)>1.5&&springV>-1)springV-=Math.abs(om)*0.25;swingG.scale.y=clamp(1-springY*0.22,0.6,1.5)}
+ if(fx==='boing'&&state==='air'){const k=1+Math.sin(performance.now()/60)*0.12*Math.min(1,V.length()/8);boy.scale.set(1/k,k,1/k)}
+ if(fx==='fire'){if(fast&&fxT<=0){fxT=0.03;fxp(_fp,new THREE.Vector3(rand(-.5,.5),rand(1,2.5),rand(-.5,.5)),pick([0xff4a1a,0xff8a2a,0xffd23b]),0.5,rand(1.5,2.6),-2)}
+  if(jetT>0){jetT-=dt;V.x+=7*dt;V.y+=6*dt;for(let i=0;i<2;i++)fxp(_fp,new THREE.Vector3(-V.x*0.3+rand(-1,1),-V.y*0.3+rand(-1,1),rand(-.5,.5)),pick([0xff4a1a,0xffd23b,0xff8a2a]),0.45,rand(2,3.5),-1)}}
+ if(fx==='water'&&fxT<=0){fxT=state==='air'?0.12:0.05;if(state==='swing'&&fast)fxp(_fp,new THREE.Vector3(rand(-2,2)-om*0.5,rand(0,2),rand(-1,1)),0x6cc8f0,0.7,rand(0.7,1.2),9);if(state==='air')fxp(_fp.clone().add(new THREE.Vector3(rand(-.8,.8),rand(-.5,.8),rand(-.5,.5))),new THREE.Vector3(0,0.8,0),0xdff6ff,1.2,rand(0.8,1.5),-0.3,0.6)}
+ if(fx==='ninja'&&fast&&fxT<=0){fxT=0.07;dropGhost()}
+ if(fx==='robot'){if(state==='swing'&&Math.cos(th)>0.98&&Math.abs(om)>1&&fxT<=0){fxT=0.5;tone(90,.1,'square',.04);for(let i=0;i<4;i++)fxp(_fp,new THREE.Vector3(rand(-1,1),rand(0.5,1.5),rand(-1,1)),0xf0f0f0,0.8,2,-0.5,0.6)}
+  if(jetT>0&&state==='air'){jetT-=dt;V.y+=G*1.08*dt;V.x+=2.5*dt;arms.forEach(a=>a.rotation.z=-Math.PI/2);if(fxT<=0){fxT=0.04;fxp(_fp.clone().add(new THREE.Vector3(-0.2,0.2,0)),new THREE.Vector3(rand(-.5,.5),-3,rand(-.5,.5)),pick([0x5ac8ff,0xffffff]),0.5,2,0,0.8);if(Math.random()<0.15)tone(880,.05,'square',.03)}}}
+ if(fx==='five'&&fast&&fxT<=0){fxT=0.035;fxp(_fp,new THREE.Vector3(0,0,0),FIVE[fiveI++%5],0.9,2.2,0,0.95)}}
 // ---------- loop ----------
 let last=performance.now(),idle=0;
 function frameFn(now){requestAnimationFrame(frameFn);const dt=Math.min(0.04,(now-last)/1000);last=now;
@@ -261,7 +295,7 @@ function frameFn(now){requestAnimationFrame(frameFn);const dt=Math.min(0.04,(now
       $('pump').classList.toggle('now',nearBottom()||Math.abs(om)<0.15);
       const hh=(boy.getWorldPosition(_v).y);updHud(Math.max(0,_v.x))}
     else $('pump').classList.remove('now')}
-  if(state==='air'){const sub=3,h=dt/sub;for(let i=0;i<sub;i++){V.y-=G*h;V.multiplyScalar(1-0.004*h*V.length());P.addScaledVector(V,h);bodyA+=spin*h;airRot+=spin*h;twist+=twistV*h;airTw+=twistV*h;
+  if(state==='air'){const sub=3,h=dt/sub;for(let i=0;i<sub;i++){V.y-=G*h*airG;V.multiplyScalar(1-0.004*h*V.length());P.addScaledVector(V,h);bodyA+=spin*h;airRot+=spin*h;twist+=twistV*h;airTw+=twistV*h;
       const z=surfaceAt(P.x);const floor=z?(z.type==='pool'?-0.4:z.h):0;
       if(V.y<0&&P.y-0.45<=floor){
         if(z&&z.type==='tramp'){P.y=floor+0.45;V.y=Math.max(-V.y*0.92,8+bounces*0.5);bounces++;SFX.boing();toast(pick(['ぽよーん！','びよーん！','ぼいーん！']),0.8);z.obj.scale.y=0.6;burst(P,0x3a8aff,10,3,2);break}
@@ -284,7 +318,7 @@ function frameFn(now){requestAnimationFrame(frameFn);const dt=Math.min(0.04,(now
   for(const z of ZONES)if(z.type==='tramp'&&z.obj.scale.y<1)z.obj.scale.y=Math.min(1,z.obj.scale.y+dt*3);
   for(let i=PARTS.length-1;i>=0;i--){const p=PARTS[i];p.t-=dt;p.v.y-=G*dt;p.m.position.addScaledVector(p.v,dt);if(p.t<=0){scene.remove(p.m);p.m.material.dispose();PARTS.splice(i,1)}}
   for(const s of STARS)s.s.material.rotation+=dt;
-  updCam(dt);renderer.render(scene,camera)}
+  fxTick(dt);updCam(dt);renderer.render(scene,camera)}
 buildDesignUI();buildSwing(2.6);resize();$('loading').hidden=true;requestAnimationFrame(frameFn);
 window.__S={get state(){return state},start,pump,jump,get om(){return om},set om(v){om=v},get th(){return th},get P(){return P},get loops(){return loops}};
 })();
