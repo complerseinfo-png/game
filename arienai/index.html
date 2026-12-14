@@ -271,13 +271,24 @@ function poseCar(dt){// base frame + button spin + spin-zone spin
  if(extra&&Math.floor(extra/TAU)>(poseCar.n||0)){poseCar.n=Math.floor(extra/TAU);rot++}
  const sp=vel.length();const wild=PK!=='track'||sp>18;arms.forEach((a,i)=>{a.rotation.x=wild?-2.8+Math.sin(performance.now()/90+i)*0.3:-0.4;})}
 // ---------- camera ----------
-let snap=true;const camP=new V3(),camL=new V3(),camDir=new V3(1,0,0);
+let snap=true;const camP=new V3(),camL=new V3(),camDir=new V3(1,0,0),camOff=new V3(),camLd=new V3();let camFov=62;
 function updCam(dt){const cp=car.position;
- if(camMode==='pov'&&running){camera.position.copy(cp).add(new V3(0,1.75,0.5).applyQuaternion(car.quaternion));camera.quaternion.copy(car.quaternion).multiply(_q.setFromAxisAngle(WY,Math.PI));camera.up.set(0,1,0);return}
- const h=_v.copy(vel);if(PHO&&PHO.k==='tornado'){h.set(cp.x-TOR.c.x,0,cp.z-TOR.c.z)}h.y*=0.3;if(h.lengthSq()<0.01)h.copy(camDir);h.normalize();camDir.lerp(h,snap?1:Math.min(1,dt*2.2)).normalize();
- const inT=PHO&&PHO.k==='track'&&PHO.tr.at(s,O).t.tunnel;const back=inT?4.5:PHO&&PHO.k==='tornado'?-26:9,up=inT?1.3:PHO&&PHO.k==='tornado'?8:3.6;
- const tp=cp.clone().addScaledVector(camDir,-back);tp.y+=up;const tl=cp.clone().addScaledVector(camDir,PHO&&PHO.k==='tornado'?0:4);tl.y+=0.8;
- const k=snap?1:1-Math.exp(-dt*(inT?8:4));camP.lerp(tp,k);camL.lerp(tl,k);snap=false;camera.position.copy(camP);if(shake>0){camera.position.x+=rand(-.3,.3)*shake;camera.position.y+=rand(-.3,.3)*shake}camera.up.set(0,1,0);camera.lookAt(camL)}
+ if(camMode==='pov'&&running){camera.position.copy(cp).add(new V3(0,1.75,0.5).applyQuaternion(car.quaternion));camera.quaternion.copy(car.quaternion).multiply(_q.setFromAxisAngle(WY,Math.PI));camera.up.set(0,1,0);if(camera.fov!==70){camera.fov=70;camera.updateProjectionMatrix()}return}
+ const tor=PHO&&PHO.k==='tornado';
+ // horizontal heading only; keep the old one while going straight up/down
+ const h=_v.copy(vel);if(tor)h.set(cp.x-TOR.c.x,0,cp.z-TOR.c.z);h.y=0;
+ if(h.lengthSq()>(tor?0.01:4)){h.normalize();const a=snap?1:Math.min(1,dt*(tor?4:3));camDir.lerp(h,a);if(camDir.lengthSq()<1e-4)camDir.copy(h);camDir.normalize()}
+ const inT=PHO&&PHO.k==='track'&&PHO.tr.at(s,O).t.tunnel;const sp=vel.length();
+ const back=inT?4.5:tor?-17:8+Math.min(4,sp*0.08),up=inT?1.3:tor?6:3.2+Math.min(2,sp*0.04);
+ // offset is smoothed, but it is always added to the car's CURRENT position -> never lags behind
+ const to=_v.copy(camDir).multiplyScalar(-back);to.y+=up;
+ const k=snap?1:1-Math.exp(-dt*(inT?10:5));camOff.lerp(to,k);
+ const ld=new V3().copy(camDir).multiplyScalar(tor?0:3);ld.y=0.8;camLd.lerp(ld,k);
+ camP.copy(cp).add(camOff);camL.copy(cp).add(camLd);snap=false;
+ if(!inT&&cp.y>-0.5&&camP.y<1.2)camP.y=1.2;
+ camera.position.copy(camP);if(shake>0){camera.position.x+=rand(-.3,.3)*shake;camera.position.y+=rand(-.3,.3)*shake}
+ const f=62+Math.min(14,sp*0.25);camFov+=(f-camFov)*Math.min(1,dt*2);if(Math.abs(camera.fov-camFov)>0.05){camera.fov=camFov;camera.updateProjectionMatrix()}
+ camera.up.set(0,1,0);camera.lookAt(camL)}
 // ---------- loop ----------
 let last=performance.now(),tt=0;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-last)/1000);last=now;tt+=dt;step(dt);renderer.render(scene,camera)}
