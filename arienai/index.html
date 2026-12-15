@@ -238,11 +238,11 @@ bind($('spin'),addSpin);bind($('boost'),boost);
 addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='Space')addSpin();if(e.code==='KeyB'||e.code==='ArrowUp')boost()});
 $('cam').onclick=()=>{camMode=camMode==='chase'?'pov':'chase';$('cam').textContent=camMode==='chase'?'なかから みる':'そとから みる'};
 $('quit').onclick=()=>{running=false;evReset();showTitle()};
-function showTitle(){zkShow();$('title').hidden=false;$('result').hidden=true;['hud','spin','boost','cam','quit'].forEach(k=>$(k).hidden=true);$('count').hidden=true}
+function showTitle(){zkShow();boy.visible=true;$('title').hidden=false;$('result').hidden=true;['hud','spin','boost','cam','quit'].forEach(k=>$(k).hidden=true);$('count').hidden=true}
 function begin(){audio();$('title').hidden=true;$('result').hidden=true;['hud','spin','boost','cam','quit'].forEach(k=>$(k).hidden=false);rot=0;maxV=0;msgSeen={};spinT=0;spinA=0;boostT=0;running=true;evReset();
  A.at(0,O);car.position.copy(O.p);frameQ(O,car.quaternion);startPhase(0);snap=true;toast('しゅっぱーつ！',1.4,'しゅっぱつ')}
 $('go').onclick=begin;$('again').onclick=begin;
-function finish(){$('result').hidden=false;['spin','boost'].forEach(k=>$(k).hidden=true);const n=Math.floor(rot);
+function finish(){$('result').hidden=false;boy.visible=true;['spin','boost'].forEach(k=>$(k).hidden=true);const n=Math.floor(rot);
  $('res').innerHTML=`くるくる <b>${n}</b> かい<br>いちばん はやい じそく <b>${Math.round(maxV*3.6)}</b> km<br>ハプニング <b>${hapN}</b> かい${catN?`　のってきた ねこ <b>${catN}</b> ひき`:''}<br><span class="met">${evMet.map(n=>`<i>${EVNAME[n]}${evNew.includes(n)?' <em>NEW!</em>':''}</i>`).join('')}</span><br>ずかん <b>${zkCount()}</b> / ${EVN}${zkCount()>=EVN?' 🎉 コンプリート！':''}<br>${n>=20?'ありえない〜〜！！ めがまわる〜':n>=10?'すごい くるくる！':'もっと スピンを おしてみよう！'}`;SFX.fanfare();say('とうちゃく')}
 // ---------- per-frame motion ----------
 function update(dt){if(!running)return;t+=dt;const P=PHO;
@@ -293,7 +293,7 @@ function evBirds(){const f=fwdDir(),r=rightDir(f);const B=[];let T=0,hit=null,hi
  return{objs:B,u(dt){T+=dt;const f=fwdDir(),r=rightDir(f);const cs=vel.length();
   for(const b of B){if(b===hit)continue;flap(b,T+b.ph);
    if(!b.past){const tg=car.position.clone().addScaledVector(r,b.lat);tg.y+=b.uy;const d=tg.sub(b.position);
-    if(b.lat===0&&!hit&&b.position.distanceTo(car.position.clone().add(new V3(0,0.9,0)))<2.4){hit=b;hitT=T;body.attach(b);b.position.set(0,2.35,0.55);b.rotation.set(-0.3,Math.PI,0);
+    if(b.lat===0&&!hit&&b.position.distanceTo(car.position.clone().add(new V3(0,0.9,0)))<2.4){hit=b;hitT=T;body.attach(b);b.userData.head=1;b.position.set(0,2.35,0.55);b.rotation.set(-0.3,Math.PI,0);
      noise(.15,.35,2200,.7);tone(300,.2,'square',.06,-200);burst(car.position.clone().add(new V3(0,1.6,0)),[0xffffff,0xe8e8e8,0xcccccc],28,4,2,0.55,1.4,2);shake=0.9;evRollV+=7;toast('バードストライク！！',1.6,'バードストライク');continue}
     if(b.lat!==0&&b.position.clone().sub(car.position).dot(f)<-2)b.past=1;
     b.v.lerp(d.normalize().multiplyScalar(Math.max(14,cs+9)),Math.min(1,dt*(b.lat===0?6:3)))}
@@ -311,7 +311,7 @@ function evCats(){const N=Math.floor(rand(11,17));const SL=[[0,2.05,0.55],[-0.45
  const cats=[];let k=0,tw=0,nx=0.3,T=0,said=0,lv=0;toast('ねこが のってくる〜！？',1.4,'ねこが のってくる');
  return{objs:cats,u(dt){T+=dt;
   if(k<N&&T>=nx){nx+=0.36;let sl;if(k<SL.length)sl=SL[k];else{tw++;sl=[0,2.05+tw*0.62,0.55]}const c=mkCat();body.add(c);const side=Math.random()<0.5?-1:1;
-   c.st=new V3(side*rand(3,6),rand(-3,-1),rand(-3,6));c.en=new V3(...sl);c.j=0;c.ph=rand(0,6);c.rotation.y=rand(-0.6,0.6)+(Math.random()<0.25?Math.PI:0);c.position.copy(c.st);cats.push(c);k++}
+   c.st=new V3(side*rand(3,6),rand(-3,-1),rand(-3,6));c.en=new V3(...sl);c.userData.head=sl[2]>=0.55;c.j=0;c.ph=rand(0,6);c.rotation.y=rand(-0.6,0.6)+(Math.random()<0.25?Math.PI:0);c.position.copy(c.st);cats.push(c);k++}
   for(const c of cats){if(c.gone){c.vv.y-=14*dt;c.position.addScaledVector(c.vv,dt);c.rotation.x+=dt*6;continue}
    if(c.j<1){c.j=Math.min(1,c.j+dt/0.55);c.position.lerpVectors(c.st,c.en,c.j);c.position.y+=Math.sin(c.j*Math.PI)*2.2;if(c.j>=1){meow();const n=cats.filter(x=>x.j>=1).length;catN=Math.max(catN,n);if(n%3===0)toast(`ねこ ${n}ひき！`,0.8)}}
    else c.tail.rotation.z=Math.sin(T*6+c.ph)*0.6}
@@ -519,7 +519,8 @@ function evPose(dt){if(rollHold!==null){evRoll+=(rollHold-evRoll)*Math.min(1,dt*
 // ---------- camera ----------
 let snap=true;const camP=new V3(),camL=new V3(),camDir=new V3(1,0,0),camOff=new V3(),camLd=new V3();let camFov=62;
 function updCam(dt){const cp=car.position;
- if(camMode==='pov'&&running){camera.position.copy(cp).add(new V3(0,1.75,0.5).applyQuaternion(car.quaternion));camera.quaternion.copy(car.quaternion).multiply(_q.setFromAxisAngle(WY,Math.PI));camera.up.set(0,1,0);if(camera.fov!==70){camera.fov=70;camera.updateProjectionMatrix()}return}
+ const pov=camMode==='pov'&&running;boy.visible=!pov;body.children.forEach(c=>{if(c.userData.head)c.visible=!pov});
+ if(pov){const sc=body.scale.x;camera.position.copy(cp).add(new V3(0,1.9*sc,1.0*sc).applyQuaternion(car.quaternion));camera.quaternion.copy(car.quaternion).multiply(_q.setFromAxisAngle(WY,Math.PI));camera.up.set(0,1,0);if(camera.fov!==70){camera.fov=70;camera.updateProjectionMatrix()}return}
  const tor=PHO&&PHO.k==='tornado';
  // horizontal heading only; keep the old one while going straight up/down
  const h=_v.copy(vel);if(tor)h.set(cp.x-TOR.c.x,0,cp.z-TOR.c.z);h.y=0;
