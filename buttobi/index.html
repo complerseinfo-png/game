@@ -371,13 +371,17 @@ function updEnding(dt){const E=ending;E.t+=dt;const t=E.t;const R=PAD.position;
  else{if(!E.land){E.land=1;BOY.visible=true;B.x=R.x+13;B.y=MOON.position.y+2.4;MOONFLAG.visible=true;SFX.fanfare();shake=0.6;toast('🌕 つきに とうちゃく！！',3,'つきに とうちゃく');for(let i=0;i<60;i++)part(R.x+rand(-8,8),MOON.position.y+rand(4,14),rand(-3,3),rand(-4,4),rand(0,6),rand(-3,3),pick([0xff4a5a,0xffd23b,0x4ab0ff,0x5ad84a,0xff8ad8]),2.5,0.9,3);SV.cleared=1}
   B.y=MOON.position.y+2.4+Math.abs(Math.sin(t*5))*1.4;B.ang=Math.sin(t*5)*0.3;if(t>17.5)endFlight()}}
 // ================= per frame =================
-function camUpdate(dt,snap){let tx,ty,z;
+let cz=24,cLead=0,cy=5;
+function camUpdate(dt,snap){let tx,ty,z;const flying=!(B.mode==='idle'||B.mode==='aim1'||B.mode==='aim2'||(ending&&ending.t>4.2));
+ if(flying){// follow the boy rigidly; only zoom, lead and height are smoothed
+  const sp=Math.hypot(B.vx,B.vy);const zT=clamp(17+sp*0.24+Math.max(0,B.y)*0.1,17,75);cz+=(zT-cz)*Math.min(1,dt*2.5);
+  cLead+=(clamp(B.vx*0.18,0,15)-cLead)*Math.min(1,dt*3);const yT=Math.max(B.y*0.9+1.5,cz*0.2);cy+=(yT-cy)*Math.min(1,dt*12);
+  camera.position.set(B.x+cLead,cy+cz*0.12,cz);camera.lookAt(camera.position.x+(shake?rand(-.3,.3)*shake:0),cy+(shake?rand(-.3,.3)*shake:0),0);return}
  if(B.mode==='idle'){tx=40;ty=10;z=60}
  else if(B.mode==='aim1'||B.mode==='aim2'){tx=8;ty=5;z=24}
- else if(ending&&ending.t>4.2){const R=PAD.position;const L=ending.t>14;tx=R.x+(L?10:6);ty=ROCK.position.y+(L?7:16);z=L?24:60}
- else{const sp=Math.hypot(B.vx,B.vy);z=clamp(17+sp*0.24+Math.max(0,B.y)*0.1,17,75);tx=B.x+clamp(B.vx*0.18,0,15);ty=Math.max(B.y*0.9+1.5,z*0.2)}
- const k=snap?1:1-Math.exp(-dt*4);camera.position.x+=(tx-camera.position.x)*k;camera.position.y+=(ty+z*0.12-camera.position.y)*k;camera.position.z+=(z-camera.position.z)*k;
- const lx=camera.position.x,ly=camera.position.y-z*0.12;camera.lookAt(lx+(shake?rand(-.3,.3)*shake:0),ly+(shake?rand(-.3,.3)*shake:0),0)}
+ else{const R=PAD.position;const L=ending.t>14;tx=R.x+(L?10:6);ty=ROCK.position.y+(L?7:16);z=L?24:60}
+ const k=snap?1:1-Math.exp(-dt*4);camera.position.x+=(tx-camera.position.x)*k;cy+=(ty-cy)*k;cz+=(z-cz)*k;camera.position.y=cy+cz*0.12;camera.position.z=cz;cLead=camera.position.x-B.x;
+ camera.lookAt(camera.position.x+(shake?rand(-.3,.3)*shake:0),cy+(shake?rand(-.3,.3)*shake:0),0)}
 let last=performance.now(),tt=0;
 function step(dt){tt+=dt;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}shake=Math.max(0,shake-dt*1.6);
  if(flash>0){flash-=dt;scene.background.set(flash>0?0xffffff:ending?0x05081a:bioAt(B.x).sky)}
