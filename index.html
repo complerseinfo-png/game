@@ -85,6 +85,9 @@ a.game:focus-visible{outline:4px solid #2b7bff;outline-offset:3px}
 .arienaiicon{background:#7cc8ff}
 .arienaiicon::before{left:14px;top:8px;width:30px;height:30px;border-radius:50%;border:6px solid #ff8a1e;box-sizing:border-box}
 .arienaiicon::after{left:30px;top:30px;width:26px;height:12px;border-radius:4px;background:#e8322a;border:3px solid #1a2440;transform:rotate(-30deg)}
+.buttobiicon{background:#8fd0ff}
+.buttobiicon::before{left:4px;top:30px;width:30px;height:16px;border-radius:8px;background:#3a3e4a;border:3px solid #1a2440;transform:rotate(-35deg)}
+.buttobiicon::after{left:34px;top:8px;width:18px;height:18px;border-radius:50%;background:#ffd9b8;border:3px solid #1a2440;box-shadow:inset 0 7px 0 #e8402a}
 .name{font-size:24px;font-weight:800;margin:0}
 .desc{margin:4px 0 0;font-size:15px;line-height:1.5}
 </style>
@@ -168,7 +171,11 @@ a.game:focus-visible{outline:4px solid #2b7bff;outline-offset:3px}
     <span class="icon arienaiicon" aria-hidden="true"></span>
     <span><p class="name">ありえない ジェットコースター</p><p class="desc">ぶっとんで くるくる！ たいほう、たつまき、かざん から ドッカーン！ なんかい まわれるかな？</p></span>
   </a>
+  <a class="game" href="buttobi/">
+    <span class="icon buttobiicon" aria-hidden="true"></span>
+    <span><p class="name">ぶっとび たいほう</p><p class="desc">たいほうで ドーン！ トランポリンや うしや くじらで はねて、おならで ぷ〜！ めざせ つき！</p></span>
+  </a>
 </div>
-<script>if('serviceWorker in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
 </html>
