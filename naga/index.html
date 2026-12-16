@@ -102,7 +102,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;font-family:va
   <div id="rot"><button class="rb" id="rotL" aria-label="ひだりに まわす">⟲</button><button class="rb" id="rotR" aria-label="みぎに まわす">⟳</button></div>
 </div>
 <div class="ov" id="bigmap" hidden><div class="bmwrap"><div class="bmhead"><b>どこへ いく？ のりものの えを おしてね</b><button class="rb" id="bmclose">とじる</button></div><canvas id="bmc"></canvas></div></div>
-<div class="ov" id="title"><div class="card"><h1>ながなが スパーランド</h1><p>ゆうえんちを あるいて のりものに のろう！</p><p>スワイプした ほうへ はしるよ！ タッチで とまる</p><p>ぜんぶで 33この のりものに のれるよ！</p><button class="big" id="startBtn">あそぶ！</button></div></div>
+<div class="ov" id="title"><div class="card"><h1>ながなが スパーランド</h1><p>ゆうえんちを あるいて のりものに のろう！</p><p>スワイプした ほうへ はしるよ！ タッチで とまる</p><p>ぜんぶで 34この のりものに のれるよ！</p><button class="big" id="startBtn">あそぶ！</button></div></div>
 <div id="loading">よみこみちゅう…</div>
 <script>
 (()=>{
@@ -1624,6 +1624,112 @@ const UT={};
   ANIM.push((dt,t)=>{w.rotation.z=t*0.4;w.children.forEach((c,i)=>{if(c.geometry.parameters&&c.geometry.parameters.width===0.9)c.rotation.z=-t*0.4})});blockW(x,z,3);
   for(let i=0;i<4;i++){const[hx,hz]=W(675+i*40,296+(i%2)*30);boxm(3,2.5,3,lam(pick([0xffe0a0,0xc8e8ff,0xffc8d8])),hx,1.25,hz);cone(2.6,1.6,lam(pick([0xff5a5a,0x3a7ae8])),hx,3.3,hz,null,4).rotation.y=Math.PI/4;blockW(hx,hz,2)}
   RIDES.push({name:'ちびっこ かんらんしゃ',x,z,r:7,open:true,board:()=>startRide({name:'ちびっこ かんらんしゃ',seat:()=>mcars[0],eye:new THREE.Vector3(0,0.5,0),fwd:new THREE.Vector3(0,0,1),me:new THREE.Vector3(0,-0.4,0),meS:0.45,dur:22,out:9})});floatSign('キッズタウン',x,13,z,'#ff9a2a',8)}
+// frog hopper: a hopping tower ride. Time the ぴょん button and the frogs go flying everywhere
+{const X=-1,Z=-61;const g=grp(X,0,Z);const GR=lam(0x4ac84a),DG=lam(0x2a9a3a),YL=lam(0xffd23b),WH=lam(0xffffff),BK=basic(0x111111),PK=lam(0xffa0b0);
+ const pond=mesh(new THREE.RingGeometry(4.6,6.6,40),lam(0x4ab0e8),0,0.06,0,g);pond.rotation.x=-Math.PI/2;
+ for(let i=0;i<12;i++){const a=i/12*Math.PI*2+0.2;const p=mesh(new THREE.CircleGeometry(rand(0.45,0.75),12,0.3,Math.PI*2-0.6),DG,Math.cos(a)*5.6,0.09,Math.sin(a)*5.6,g);p.rotation.x=-Math.PI/2;p.rotation.z=rand(0,6)}
+ cyl(4.6,4.8,0.4,lam(0x8ad86a),0,0.2,0,g,28);
+ for(let i=0;i<24;i++){const a=i/24*Math.PI*2;cyl(0.08,0.08,1.1,WH,Math.cos(a)*7,0.55,Math.sin(a)*7,g,6)}mesh(new THREE.TorusGeometry(7,0.07,4,48),YL,0,1.1,0,g).rotation.x=Math.PI/2;
+ // frog statues on the fence
+ for(let i=0;i<6;i++){const a=i/6*Math.PI*2+0.5;const f=grp(Math.cos(a)*7,1.15,Math.sin(a)*7,g);f.rotation.y=Math.atan2(Math.cos(a),Math.sin(a));ball(0.42,GR,0,0.25,0,f,1,0.75,1.1);for(const s of[-1,1]){ball(0.16,GR,s*0.2,0.55,0.2,f);ball(0.12,WH,s*0.2,0.58,0.29,f);ball(0.06,BK,s*0.2,0.6,0.38,f)}}
+ // tower (it can grow!)
+ const TW=grp(0,0,0,g);const col=cyl(0.75,0.95,10,GR,0,5,0,TW,14);const rails=[];for(let i=0;i<4;i++){const a=i/4*Math.PI*2+Math.PI/4;rails.push(boxm(0.16,10,0.16,YL,Math.cos(a)*0.95,5,Math.sin(a)*0.95,TW))}
+ for(let i=0;i<5;i++)mesh(new THREE.TorusGeometry(0.98,0.08,4,20),YL,0,1.8+i*2,0,TW).rotation.x=Math.PI/2;
+ const HD=grp(0,11.2,0,TW);ball(1.9,GR,0,0,0,HD,1,0.82,1);ball(1.55,lam(0xeaffc8),0,-0.4,0.5,HD,1,0.6,0.9);const EYES=[];
+ for(const s of[-1,1]){const e=grp(s*0.95,1.25,0.6,HD);ball(0.72,GR,0,0,0,e);ball(0.58,WH,0,0.08,0.25,e);ball(0.3,BK,0,0.1,0.72,e);EYES.push(e);ball(0.35,PK,s*1.45,-0.35,1.2,HD,1,0.6,0.4)}
+ const mouth=mesh(new THREE.TorusGeometry(1,0.09,6,24,Math.PI),lam(0xd83a4a),0,-0.2,1.55,HD);mouth.rotation.z=Math.PI;mouth.scale.set(1,0.55,1);
+ for(let i=0;i<3;i++){const c=cone(0.35,0.7,YL,(i-1)*0.6,1.75,0,HD,5);c.rotation.z=(1-i)*0.3}
+ // carriage with 8 frog seats
+ const car=grp(0,1,0,g);cyl(2.7,2.7,0.35,YL,0,0,0,car,24);mesh(new THREE.TorusGeometry(2.7,0.12,6,32),DG,0,0.15,0,car).rotation.x=Math.PI/2;
+ const seats=[],plush=[];
+ for(let i=0;i<8;i++){const a=i/8*Math.PI*2;const s=grp(Math.cos(a)*2.05,0.2,Math.sin(a)*2.05,car);s.rotation.y=Math.atan2(Math.cos(a),Math.sin(a));
+  boxm(0.9,0.14,0.7,DG,0,0.05,0,s);boxm(0.95,1.05,0.16,GR,0,0.6,-0.36,s);
+  for(const q of[-1,1]){ball(0.17,GR,q*0.26,1.18,-0.36,s);ball(0.12,WH,q*0.26,1.22,-0.25,s);ball(0.06,BK,q*0.26,1.23,-0.15,s)}
+  mesh(new THREE.TorusGeometry(0.42,0.05,4,12,Math.PI),YL,0,0.55,0.18,s);seats.push(s);
+  if(i){const p=grp(0,0.33,0,s);ball(0.3,GR,0,0,0,p,1,0.8,1.05);ball(0.24,lam(0xeaffc8),0,-0.05,0.12,p,1,0.7,0.9);for(const q of[-1,1]){ball(0.12,GR,q*0.14,0.25,0.12,p);ball(0.09,WH,q*0.14,0.27,0.18,p);ball(0.045,BK,q*0.14,0.28,0.25,p)}plush.push(p)}}
+ // ---- flying frogs (instanced, so lots of them stay cheap) ----
+ const MAXF=MOBILE?70:110,FR=[];const fb=new THREE.InstancedMesh(SPH,new THREE.MeshLambertMaterial({color:0xffffff}),MAXF),fe=new THREE.InstancedMesh(SPH,WH,MAXF*2),fp=new THREE.InstancedMesh(SPH,BK,MAXF*2),fl=new THREE.InstancedMesh(SPH,DG,MAXF*2);
+ fb.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(MAXF*3).fill(0.4),3);[fb,fe,fp,fl].forEach(m=>{m.frustumCulled=false;m.count=0;m.userData.noFade=1;scene.add(m)});const FC=[0x4ac84a,0x6ad84a,0x3ab83a,0x9ae85a,0x2a9a3a,0xb8e83a];const _c=new THREE.Color();
+ function addFrog(x,y,z,vx,vy,vz,s){if(FR.length>=MAXF){let k=FR.findIndex(f=>f.st==='ground');if(k<0)k=0;FR.splice(k,1)}FR.push({x,y,z,vx,vy,vz,s:(s||rand(0.7,1.4))*1.15,yaw:Math.atan2(vx,vz),rx:0,rz:0,spin:rand(-9,9),st:'fly',t:0,life:rand(40,70),hop:rand(0.6,2),col:pick(FC),k:1})}
+ function kero(n=1,v=0.05){for(let i=0;i<n;i++){const p=rand(0.8,1.4),d=i*rand(0.05,0.14);tone(260*p,.08,'square',v,160*p,d);tone(300*p,.1,'square',v,200*p,d+0.11)}}
+ const _m=new THREE.Matrix4(),_qq=new THREE.Quaternion(),_e=new THREE.Euler(0,0,0,'YXZ'),_s=new THREE.Vector3(),_o=new THREE.Vector3(),_w=new THREE.Vector3();
+ function frogsTick(dt){dt=Math.min(dt,0.05);let near=0;
+  for(let i=FR.length-1;i>=0;i--){const f=FR[i];f.t+=dt;
+   if(f.st==='fly'||f.st==='hop'||f.st==='bye'){f.vy-=18*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;if(f.st==='fly'){f.rx+=f.spin*dt;f.rz+=f.spin*0.6*dt}
+    if(f.st==='bye'){f.k=Math.max(0,f.k-dt*1.2);if(f.k<=0){FR.splice(i,1);continue}}
+    else if(f.y<=0&&f.vy<0){f.y=0;f.vx=f.vy=f.vz=0;f.rx=f.rz=0;f.st='ground';f.hop=rand(0.6,2.2)}}
+   else{f.hop-=dt;const dB=Math.hypot(f.x-B.x,f.z-B.z);if(mode==='walk'&&dB<2.2)f.hop=Math.min(f.hop,0);
+    if(f.hop<=0){let a=rand(0,Math.PI*2);if(mode==='walk'&&dB<2.2)a=Math.atan2(f.x-B.x,f.z-B.z);const sp=rand(1.6,3.2);f.vx=Math.sin(a)*sp;f.vz=Math.cos(a)*sp;f.vy=rand(4,6.5);f.yaw=a;f.st=f.t>f.life?'bye':'hop';if(f.st==='bye'){f.vy=9}
+     if(dB<14&&near<2&&Math.random()<0.4){near++;kero(1,0.035)}}}
+  }
+  const n=FR.length;fb.count=n;fe.count=fp.count=fl.count=n*2;
+  for(let i=0;i<n;i++){const f=FR[i],S=f.s*f.k;_e.set(f.rx,f.yaw,f.rz);_qq.setFromEuler(_e);const sq=f.st==='ground'?1:1.12;
+   const cx=f.x,cy=f.y+0.3*S,cz=f.z;const air=f.st!=='ground';
+   _m.compose(_o.set(cx,cy,cz),_qq,_s.set(0.45*S,0.3*S/sq,0.55*S*sq));fb.setMatrixAt(i,_m);fb.setColorAt(i,_c.setHex(f.col));
+   for(let k=0;k<2;k++){const sd=k?1:-1;_w.set(sd*0.2*S,0.25*S,0.3*S).applyQuaternion(_qq);_m.compose(_o.set(cx+_w.x,cy+_w.y,cz+_w.z),_qq,_s.set(0.14*S,0.14*S,0.14*S));fe.setMatrixAt(i*2+k,_m);
+    _w.set(sd*0.2*S,0.28*S,0.42*S).applyQuaternion(_qq);_m.compose(_o.set(cx+_w.x,cy+_w.y,cz+_w.z),_qq,_s.set(0.07*S,0.07*S,0.07*S));fp.setMatrixAt(i*2+k,_m);
+    _w.set(sd*0.33*S,air?-0.12*S:-0.18*S,air?-0.62*S:-0.2*S).applyQuaternion(_qq);_m.compose(_o.set(cx+_w.x,cy+_w.y,cz+_w.z),_qq,air?_s.set(0.12*S,0.1*S,0.42*S):_s.set(0.16*S,0.12*S,0.3*S));fl.setMatrixAt(i*2+k,_m)}}
+  fb.instanceMatrix.needsUpdate=fe.instanceMatrix.needsUpdate=fp.instanceMatrix.needsUpdate=fl.instanceMatrix.needsUpdate=true;if(fb.instanceColor)fb.instanceColor.needsUpdate=true}
+ ANIM.push(frogsTick);
+ // frogs fly out of the pond ring around the ride
+ function burstFrogs(n,pow=1,fromY=0.3){for(let i=0;i<n;i++){const a=rand(0,Math.PI*2),r=rand(4.8,6.4);const sp=rand(5,11)*pow;addFrog(X+Math.cos(a)*r,fromY,Z+Math.sin(a)*r,Math.cos(a)*sp,rand(9,16)*Math.sqrt(pow),Math.sin(a)*sp)}}
+ // ---- the hopping machine ----
+ const HT=[2.2,3.4,5,7,9.5,13,18,25,34],G0=24;
+ const H={y:1,vy:0,wait:0.5,lvl:0,tower:10,riding:false,press:false,miss:0,peak:3,sq:0,rot:0,fin:null};
+ function nextH(){return H.riding?HT[H.lvl]:rand(1.6,3)}
+ function land(){H.y=1;H.vy=0;H.sq=1;H.wait=H.riding?0.06:rand(0.25,1.1);noise(.12,.06,300,1);
+  if(H.riding){if(!H.press){H.miss++;if(H.miss>=2&&H.lvl>0){H.lvl--;H.miss=0}}else H.miss=0;H.press=false;onLand()}}
+ function launchHop(){const h=nextH();H.vy=Math.sqrt(2*G0*h);H.peak=1+h;tone(180,.3,'sine',.07,260);if(H.riding&&H.lvl>=4)noise(.5,.08,1500,0.6)}
+ function machine(dt){dt=Math.min(dt,0.05);
+  if(H.wait>0){H.wait-=dt;if(H.wait<=0)launchHop()}else{H.vy-=G0*dt;H.y+=H.vy*dt;if(H.y<=1&&H.vy<0)land()}
+  const tT=Math.max(10,H.peak+2.5);H.tower+=(tT-H.tower)*Math.min(1,dt*(tT>H.tower?6:1.2));
+  col.scale.y=H.tower/10;col.position.y=H.tower/2;rails.forEach(r=>{r.scale.y=H.tower/10;r.position.y=H.tower/2});HD.position.y=H.tower+1.2;
+  if(H.y>H.tower-0.6){H.y=H.tower-0.6;if(H.vy>0)H.vy=0}
+  H.sq=Math.max(0,H.sq-dt*4);car.position.y=H.y;car.scale.y=1-Math.sin(H.sq*Math.PI)*0.25;HD.scale.y=1-Math.sin(H.sq*Math.PI)*0.12;
+  if(H.riding){H.rot+=dt*0.25;car.rotation.y=H.rot}
+  const look=H.riding?Math.min(1,H.lvl/8):0;EYES.forEach(e=>e.scale.setScalar(1+look*0.5+Math.sin(H.sq*Math.PI)*0.2))}
+ ANIM.push((dt,t)=>{if(!H.riding)machine(dt)});
+ // ---- the ride ----
+ let RR=null;const MSG=['','ぴょん！','いいかんじ！','ぐんぐん たかく！','タワーが のびた〜！？','もっと たかく〜！','カエルが とびちってる〜！！','すごすぎる〜〜！！','さいだい パワー！！！'];
+ function press(){if(!RR||RR.fin)return;audio();const descending=H.wait>0||(H.vy<0&&H.y<1+(H.peak-1)*0.6);
+  if(!descending){if(RR.t-RR.early>1.2){RR.early=RR.t;toast('まだ〜！ おちてくる ときに おして！',1.2)}return}
+  if(H.press)return;H.press=true;const perfect=H.wait>0||H.y<2.2;const old=H.lvl;H.lvl=Math.min(8,H.lvl+1);
+  if(perfect){tone(880,.15,'square',.05);tone(1320,.2,'square',.05,0,.08)}else tone(660,.15,'square',.05);
+  toast((perfect?'パーフェクト！ ':'')+(MSG[H.lvl]||'ぴょん！'),1.2);if(H.lvl>=5)shake=Math.max(shake,0.2);if(H.lvl===4&&old<4){tone(200,1,'sawtooth',.05,600)}}
+ function onLand(){const L=H.lvl;
+  if(L>=3)burstFrogs(Math.min(18,(L-2)*3),0.6+L*0.12);if(L>=6){kero(6,0.05);shake=Math.max(shake,0.35)}else if(L>=3)kero(2,0.04);
+  if(L>=5){const left=plush.filter(p=>p.visible);for(let k=0;k<Math.min(left.length,L-4);k++){const p=left[k];p.visible=false;p.getWorldPosition(_o);const a=rand(0,Math.PI*2);addFrog(_o.x,_o.y,_o.z,Math.cos(a)*rand(6,12),rand(10,16),Math.sin(a)*rand(6,12),1.3)}if(left.length)toast('のってた カエルも とんでった〜！',1.2)}}
+ function finale(r){const me=r.me.g;me.getWorldPosition(_o);scene.attach(me);const a=Math.atan2(_o.x-X,_o.z-Z)+rand(-0.4,0.4),sp=rand(13,17);
+  RR.fin={p:_o.clone(),v:new THREE.Vector3(Math.sin(a)*sp,16,Math.cos(a)*sp),t:0,landed:false,lt:0,dir:a};
+  for(let i=0;i<34;i++){const b=a+rand(-1.2,1.2),s=sp*rand(0.5,1.2);addFrog(_o.x+rand(-1,1),_o.y,_o.z+rand(-1,1),Math.sin(b)*s,rand(10,20),Math.cos(b)*s,rand(0.7,1.5))}
+  burstFrogs(20,1.6);kero(10,0.05);shake=0.6;toast('ぶっとんだ〜〜！！ カエルと いっしょに〜〜！',2.2);tone(400,1.2,'sine',.08,900);windOn(0.14)}
+ const camP=new THREE.Vector3(),camL=new THREE.Vector3();let camI=false;
+ const cfg={name:'フロッグ ホッパー',seat:()=>seats[0],eye:new THREE.Vector3(0,1.05,0.3),fwd:new THREE.Vector3(0,-0.12,1),me:new THREE.Vector3(0,0.42,0.05),meS:0.5,startView:'out',
+  onStart(r){RR={t:0,early:-9,fin:null};H.riding=true;H.lvl=0;H.press=false;H.miss=0;H.wait=1.2;H.rot=0;plush.forEach(p=>p.visible=true);camI=false;$('hopBtn').hidden=false;
+   toast('ぴょん！ボタンを おちてくる ときに おすと どんどん たかく！',3)},
+  update(dt,r){RR.t+=dt;machine(dt);const L=H.lvl;
+   if(r.me.arms)r.me.arms.forEach((a,i)=>a.rotation.x=L>=3||RR.fin?-2.6+Math.sin(RR.t*8+i*3)*0.3:-1);
+   windOn(RR.fin?0.14:Math.min(0.14,Math.abs(H.vy)*0.006));
+   if(!RR.fin&&L>=8&&H.vy<=0&&H.y>H.peak-1.5){finale(r)}
+   if(RR.fin){const F=RR.fin;F.t+=dt;const me=r.me.g;if(!F.landed){F.v.y-=18*dt;F.p.addScaledVector(F.v,dt);me.rotation.x+=dt*7;me.rotation.z+=dt*3;
+     if(F.p.y<=0&&F.v.y<0){F.p.y=0;F.landed=true;me.rotation.set(0,F.dir,0);toast('ドテッ！ ちゃくち〜！ カエルだらけ〜！',2);noise(.3,.12,300,1);tone(110,.35,'sine',.1,-40);shake=0.4;windOn(0);burstFrogs(0)}}
+     else F.lt+=dt;me.position.copy(F.p);if(F.landed){me.position.y=Math.abs(Math.sin(F.lt*6))*0.3*Math.max(0,1-F.lt)}
+     if(H.lvl>0&&H.y<=1.01)H.lvl=0}
+   if(!RR.fin&&RR.t>45&&H.lvl>0){H.lvl=0}},
+  cam(cam,dt){if(RR&&RR.fin){const F=RR.fin;camP.set(F.p.x-Math.sin(F.dir)*12,F.p.y+5,F.p.z-Math.cos(F.dir)*12);camL.copy(F.p)}
+   else{seats[0].getWorldPosition(_o);const a=Math.atan2(_o.x-X,_o.z-Z);const D=15+H.tower*0.35;camP.set(X+Math.sin(a+0.5)*D,H.y*0.85+4,Z+Math.cos(a+0.5)*D);camL.set(X,H.y+1,Z)}
+   if(!camI){cam.position.copy(camP);camI=true}else cam.position.lerp(camP,Math.min(1,dt*4));cam.lookAt(camL)},
+  exitAt(){return RR&&RR.fin&&RR.fin.landed?{x:RR.fin.p.x,z:RR.fin.p.z}:null},
+  done(r){return RR.fin?(RR.fin.landed&&RR.fin.lt>2.6):(RR.t>48&&H.y<=1.01)},
+  onEnd(){H.riding=false;H.lvl=0;H.wait=1;RR=null;$('hopBtn').hidden=true;plush.forEach(p=>p.visible=true);car.rotation.y=0}};
+ {const b=document.createElement('button');b.id='hopBtn';b.hidden=true;b.innerHTML='<span style="font-size:42px;line-height:1">🐸</span><br>ぴょん！';
+  b.style.cssText='position:fixed;right:18px;bottom:22px;width:132px;height:132px;border-radius:50%;border:5px solid #1a2a1c;background:#7ae85a;box-shadow:0 7px 0 #1a2a1c;font:900 22px sans-serif;color:#1a2a1c;z-index:30;touch-action:none';
+  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();b.style.transform='translateY(5px)';press()});['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,()=>b.style.transform=''));
+  document.body.appendChild(b);addEventListener('keydown',e=>{if(RR&&(e.code==='Space'||e.code==='KeyJ')){e.preventDefault();press()}})}
+ TW.traverse(o=>o.userData.noFade=1);car.traverse(o=>o.userData.noFade=1);
+ blockW(X,Z,7.2);floatSign('フロッグ ホッパー',X,15,Z,'#3ab84a',9);
+ window.__FH={H,get RR(){return RR},press,FR,cfg,col,car,HD};
+ RIDES.push({name:'フロッグ ホッパー',x:X+9,z:Z,r:4.5,open:true,board:()=>startRide(cfg)})}
 // river ride boats
 {const pts=RIVER.map(([ix,iy])=>{const[x,z]=W(ix,iy);return new THREE.Vector3(x,0.35,z)});const curve=new THREE.CatmullRomCurve3(pts,true);const L=curve.getLength();const boats=[];
   for(let i=0;i<4;i++){const b=grp();cyl(1.4,1.4,0.7,lam(pick([0xffd23b,0xff5a5a,0x3fa9f5])),0,0,0,b,14);mesh(new THREE.TorusGeometry(1.4,0.25,6,16),lam(0x333333),0,0.35,0,b).rotation.x=Math.PI/2;boats.push(b)}
@@ -2142,7 +2248,7 @@ function staticMerge(){
   // moving groups: merge the parts that never move inside their group
   const parents=new Set();scene.traverse(o=>{if(o.isMesh&&o.parent&&o.parent!==scene&&!moves.has(o)&&!keep.has(o))parents.add(o.parent)});
   let gm=0,gr=0;
-  for(const par of parents){const by=new Map();for(const o of par.children){if(!o.isMesh||o.isInstancedMesh||moves.has(o)||keep.has(o)||o.children.length)continue;const m=o.material;
+  for(const par of parents){const by=new Map();for(const o of par.children){if(!o.isMesh||o.isInstancedMesh||moves.has(o)||keep.has(o)||o.children.length||o.userData.noFade)continue;const m=o.material;
       if(Array.isArray(m)||m.map||!o.geometry.attributes.normal||!(m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshBasicMaterial))continue;
       if(m.vertexColors)continue;const key=m.transparent?('T'+m.type+m.color.getHexString()+m.side+m.opacity):((m.isMeshBasicMaterial?'B':m.isMeshPhongMaterial?'P':'L')+(m.flatShading?'f':'')+m.side);if(!by.has(key))by.set(key,{m,list:[]});by.get(key).list.push(o)}
     for(const{m,list}of by.values()){if(list.length<2)continue;let nv=0,ni=0;for(const o of list){const g=o.geometry;nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count}
@@ -2192,7 +2298,7 @@ $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'おと OFF':'�
     const ban=new THREE.Sprite(new THREE.SpriteMaterial({map:signTex('ようこそ スパーランド！','#ff5a8a'),fog:false}));ban.scale.set(12,3,1);ban.position.set(cx,5.2,cz);scene.add(ban);
     const balloons=[];for(let i=0;i<22;i++){const g=grp(cx+rand(-6,6),rand(1.5,3),cz+rand(-6,6));ball(0.55,phong(pick(CC),80),0,0.6,0,g,1,1.2,1);cyl(0.015,0.015,1.4,lam(0xffffff),0,-0.5,0,g,3);balloons.push({g,v:rand(1.5,3),w:rand(0,6)})}
     fanfare();setTimeout(()=>{if(started)confetti(cx,9,cz,140,7)},400);toast('ようこそ！ ながなが スパーランドへ！',3);
-    const says=['ようこそ〜！','いっぱい あそんでね！','のりもの 33こ あるよ！','パレードも あるよ！'];let si=0,st=0;
+    const says=['ようこそ〜！','いっぱい あそんでね！','のりもの 34こ あるよ！','パレードも あるよ！'];let si=0,st=0;
     const f=(dt)=>{st+=dt;if(st>si*2.2+0.8&&si<says.length){toast(says[si],1.8);si++}
       cast.forEach((c,i)=>{const P=c.P;const hop=Math.abs(Math.sin(st*5+c.ph))*0.5;
         if(st<8){P.g.position.y=hop;P.arms.forEach((a,j)=>{a.rotation.z=(j?-1:1)*(2.2+Math.sin(st*8+c.ph)*0.5)});P.legs.forEach((l,j)=>l.rotation.x=(j?1:-1)*Math.sin(st*10)*0.3)}
