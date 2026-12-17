@@ -50,6 +50,7 @@ canvas{display:block;width:100vw;height:100vh}
  <button class="pb" id="kyu">⛽ きゅうゆ する</button>
  <button class="pb" id="pump" hidden>⛽</button>
  <button class="pb" id="back" hidden>🔄 タンクを もどす</button>
+ <button class="pb" id="mute">🔈 おと</button>
  <div class="row"><button class="pb" id="shake">👋 ゆらす</button><button class="pb" id="clean">🧹 かたづけ</button></div>
 </div>
 <div id="toast"></div>
@@ -66,14 +67,15 @@ const MOBILE=/Android|Silk|Mobile|Tablet|iPad|KF[A-Z]/i.test(navigator.userAgent
 const TAU=Math.PI*2,rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const V3=THREE.Vector3;
 // ================= sound =================
-let ac=null,fanS=null;function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();return ac}
-function tone(f,d,type='sine',v=.06,slide=0,delay=0){const a=audio();if(!a)return;const t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.linearRampToValueAtTime(Math.max(20,f+slide),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.0008,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+0.05)}
+let ac=null,fanS=null;let MASTER=null,MUTED=false;try{MUTED=localStorage.getItem('snd-mute')==='1'}catch(e){}
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();MASTER=ac.createGain();MASTER.gain.value=MUTED?0:0.45;MASTER.connect(ac.destination)}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();return ac}
+function tone(f,d,type='sine',v=.06,slide=0,delay=0){const a=audio();if(!a)return;const t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.linearRampToValueAtTime(Math.max(20,f+slide),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.0008,t+d);o.connect(g);g.connect(MASTER);o.start(t);o.stop(t+d+0.05)}
 let NB=null;function nbuf(){const a=audio();if(!NB){NB=a.createBuffer(1,a.sampleRate*2,a.sampleRate);const c=NB.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1}return NB}
-function noise(d,v=.08,freq=1000,q=1,delay=0){const a=audio();if(!a)return;const t=a.currentTime+delay,s=a.createBufferSource();s.buffer=nbuf();s.loop=true;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;f.Q.value=q;const g=a.createGain();g.gain.setValueAtTime(0.0008,t);g.gain.linearRampToValueAtTime(v,t+Math.min(.05,d/4));g.gain.exponentialRampToValueAtTime(0.0008,t+d);s.connect(f);f.connect(g);g.connect(a.destination);s.start(t);s.stop(t+d+0.05)}
+function noise(d,v=.08,freq=1000,q=1,delay=0){const a=audio();if(!a)return;const t=a.currentTime+delay,s=a.createBufferSource();s.buffer=nbuf();s.loop=true;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;f.Q.value=q;const g=a.createGain();g.gain.setValueAtTime(0.0008,t);g.gain.linearRampToValueAtTime(v,t+Math.min(.05,d/4));g.gain.exponentialRampToValueAtTime(0.0008,t+d);s.connect(f);f.connect(g);g.connect(MASTER);s.start(t);s.stop(t+d+0.05)}
 // continuous fan + burner roar
-function fanSet(v,roar){const a=audio();if(!a)return;if(!fanS){const s=a.createBufferSource();s.buffer=nbuf();s.loop=true;const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=500;const g=a.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(a.destination);s.start();
-  const s2=a.createBufferSource();s2.buffer=nbuf();s2.loop=true;const f2=a.createBiquadFilter();f2.type='bandpass';f2.frequency.value=180;f2.Q.value=0.8;const g2=a.createGain();g2.gain.value=0;s2.connect(f2);f2.connect(g2);g2.connect(a.destination);s2.start();fanS={f,g,f2,g2}}
- const t=a.currentTime;fanS.g.gain.setTargetAtTime(v*0.05,t,0.2);fanS.f.frequency.setTargetAtTime(350+v*500,t,0.2);fanS.g2.gain.setTargetAtTime(roar*0.12,t,0.2)}
+function fanSet(v,roar){const a=audio();if(!a)return;if(!fanS){const s=a.createBufferSource();s.buffer=nbuf();s.loop=true;const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=500;const g=a.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(MASTER);s.start();
+  const s2=a.createBufferSource();s2.buffer=nbuf();s2.loop=true;const f2=a.createBiquadFilter();f2.type='bandpass';f2.frequency.value=180;f2.Q.value=0.8;const g2=a.createGain();g2.gain.value=0;s2.connect(f2);f2.connect(g2);g2.connect(MASTER);s2.start();fanS={f,g,f2,g2}}
+ const t=a.currentTime;fanS.g.gain.setTargetAtTime(Math.min(0.05,v*0.025),t,0.2);fanS.f.frequency.setTargetAtTime(300+v*300,t,0.2);fanS.g2.gain.setTargetAtTime(Math.min(0.08,roar*0.05),t,0.2)}
 let lastSay=0;function say(t,force){const n=performance.now();if(!force&&n-lastSay<1500)return;lastSay=n;try{const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=1.05;u.pitch=1.15;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 const beep=(f=2200)=>tone(f,.09,'square',.05);
 let toastT=0;function toast(t,d=1.4,sp){const el=$('toast');el.textContent=t;el.style.opacity=1;toastT=d;if(sp)say(sp===true?t:sp)}
@@ -226,6 +228,7 @@ const CAT=grp(4.5,0,5);{const c=lam(0x8a8a90),w=lam(0xffffff);const b=sph(1,c,0,
 // ================= controls =================
 const bindHold=(el,fn,up)=>{el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audio();el.classList.add('prs');fn()});['pointerup','pointercancel','pointerleave'].forEach(n=>el.addEventListener(n,()=>{el.classList.remove('prs');up&&up()}))};
 $('pwr').addEventListener('click',power);
+$('mute').addEventListener('click',()=>{MUTED=!MUTED;try{localStorage.setItem('snd-mute',MUTED?'1':'0')}catch(e){}audio();if(MASTER)MASTER.gain.value=MUTED?0:0.45;$('mute').textContent=MUTED?'🔇 おと なし':'🔈 おと'});
 let rep=null;function stepT(d){if(H.state==='off'&&!started)return;const old=setT;const st=setT<30||(setT===30&&d<0)?1:setT<100?5:setT<500?50:100;setT=clamp(setT+d*st,10,999);if(old<=30&&setT>30){toast('え！？ 30℃ より うえ！？ ありえない ゾーン！',1.8,'ありえない ゾーン')}
  if(setT>=999&&old<999){toast('999℃！！！ ありえな〜〜い！！',2,'きゅうひゃくきゅうじゅうきゅう ど')}beep(setT>30?2800:2200);updUI()}
 bindHold($('up'),()=>{stepT(1);rep=setInterval(()=>stepT(1),180)},()=>clearInterval(rep));bindHold($('dn'),()=>{stepT(-1);rep=setInterval(()=>stepT(-1),180)},()=>clearInterval(rep));
@@ -301,8 +304,9 @@ function updDisp(){const lv=crazyLv();$('disp').innerHTML=`${H.state==='on'?'�
 let last=performance.now();
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-last)/1000);last=now;step(dt);renderer.render(scene,camera)}
 $('go').onclick=()=>{audio();$('title').hidden=true;started=true;toast('🔥うんてん を おしてみよう！',1.8)};
-updUI();updDisp();lcdDraw();drawTherm(roomT);$('load').hidden=true;requestAnimationFrame(frame);
+$('mute').textContent=MUTED?'🔇 おと なし':'🔈 おと';updUI();updDisp();lcdDraw();drawTherm(roomT);$('load').hidden=true;requestAnimationFrame(frame);
 window.__H={step,H,get setT(){return setT},set setT(v){setT=v;updUI()},power,addObj,get OBJ(){return OBJ},get fuel(){return fuel},set fuel(v){fuel=v},get roomT(){return roomT},set roomT(v){roomT=v},scene,camera,renderer,CAT};
+document.addEventListener('visibilitychange',()=>{try{if(document.hidden){if(ac&&ac.state==='running')ac.suspend();if(window.speechSynthesis)speechSynthesis.cancel()}else if(ac&&ac.state==='suspended')ac.resume()}catch(e){}});addEventListener('pagehide',()=>{try{if(ac)ac.suspend();if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}});
 })();
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('../sw.js').catch(()=>{}));</script>

@@ -657,6 +657,7 @@ function step(dt){if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=
  if(running){const sp=vel.length();maxV=Math.max(maxV,sp);$('hSp').textContent=Math.round(sp*3.6);$('hRot').textContent=Math.floor(rot);if(Math.random()<dt*Math.min(6,sp*0.25))noise(.25,Math.min(.06,sp*.002),900,1)}}
 $('load').hidden=true;zkShow();requestAnimationFrame(frame);
 window.__R={PH,get ph(){return ph},get phase(){return PHO&&PHO.k},get s(){return s},get v(){return v},car,step,begin,addSpin,boost,PIECES,TOR,get rot(){return rot},ev:startEv,get EVS(){return EVS},get hapN(){return hapN},get catN(){return catN},scene,camera,renderer};
+document.addEventListener('visibilitychange',()=>{try{if(document.hidden){if(ac&&ac.state==='running')ac.suspend();if(window.speechSynthesis)speechSynthesis.cancel()}else if(ac&&ac.state==='suspended')ac.resume()}catch(e){}});addEventListener('pagehide',()=>{try{if(ac)ac.suspend();if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}});
 })();
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('../sw.js').catch(()=>{}));</script>

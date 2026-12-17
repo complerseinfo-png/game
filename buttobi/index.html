@@ -425,6 +425,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-las
 $('bar').insertAdjacentHTML('afterbegin',BIO.map(b=>{const a=Math.max(0,b.x0),c=Math.min(GOAL,b.x1);return`<i style="width:${(c-a)/GOAL*100}%;background:#${new THREE.Color(b.g).getHexString()}"></i>`}).join(''));
 showTitle();camUpdate(0,true);$('load').hidden=true;requestAnimationFrame(frame);
 window.__B={B,SV,step,startAim,tapAim,doFart,doRocket,setDive:v=>diveHeld=v,get OBJ(){return OBJ},K,scene,camera,renderer,get got(){return got},get ending(){return ending},save,showShop,showZk,endFlight};
+document.addEventListener('visibilitychange',()=>{try{if(document.hidden){if(ac&&ac.state==='running')ac.suspend();if(window.speechSynthesis)speechSynthesis.cancel()}else if(ac&&ac.state==='suspended')ac.resume()}catch(e){}});addEventListener('pagehide',()=>{try{if(ac)ac.suspend();if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}});
 })();
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('../sw.js').catch(()=>{}));</script>

@@ -644,6 +644,7 @@ let zkT=0;setInterval(()=>{if(zkShow&&$('zk').hidden){zkT+=0.8;if((zkT>2&&!ACT.l
 setInterval(()=>{if(!$('title').hidden&&$('zk').hidden&&!ACT.length){const k=pick(mode==='norimono'?VKEYS:KEYS);if(SP[k][1]==='vehicle'){B_[SP[k][2]](k);return}const a=SP[k][2];(a==='swim'||a==='spider'||a==='fly'||a==='bugs'||a==='ants'?B_[a]:B_.walk)(k)}},6000);
 resize();
 window.__CAM=cam;window.__M={get cards(){return cards},flip,fight,race,react,LIVE,VKEYS,B_,celebrate,SP,KEYS,thumb,get found(){return found},get lock(){return lock},get open(){return open.length},ACT};
+document.addEventListener('visibilitychange',()=>{try{if(document.hidden){if(ac&&ac.state==='running')ac.suspend();if(window.speechSynthesis)speechSynthesis.cancel()}else if(ac&&ac.state==='suspended')ac.resume()}catch(e){}});addEventListener('pagehide',()=>{try{if(ac)ac.suspend();if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}});
 })();
 </script><script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('../sw.js').catch(()=>{}));</script>
 </body></html>

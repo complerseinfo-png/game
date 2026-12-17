@@ -627,6 +627,7 @@ resize();requestAnimationFrame(frame);zkLabel();
 {let i=0;(function step(){const t1=performance.now();while(i<KEYS.length&&performance.now()-t1<30){thumb(KEYS[i],KEYS[i]);i++}$('loadbar').firstChild.style.width=(i/KEYS.length*100)+'%';if(i<KEYS.length)setTimeout(step,0);else{$('loadt').textContent='じゅんび できた！';$('start').hidden=false;drawSlots()}})()}
 $('start').onclick=()=>{audio();$('title').hidden=true;say('どれと どれを がったい させる？')};
 window.__G={SP,KEYS,build,thumb,fuse,runSkill,get LIVE(){return LIVE},get busy(){return busy},react};
+document.addEventListener('visibilitychange',()=>{try{if(document.hidden){if(ac&&ac.state==='running')ac.suspend();if(window.speechSynthesis)speechSynthesis.cancel()}else if(ac&&ac.state==='suspended')ac.resume()}catch(e){}});addEventListener('pagehide',()=>{try{if(ac)ac.suspend();if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}});
 })();
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('../sw.js').catch(()=>{}));</script>

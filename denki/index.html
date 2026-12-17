@@ -160,6 +160,7 @@ ZONES[4].R.z2=2.6;ZONES.push({n:'せんぷうきコーナー',c:'#3ab0e0',R:{x1:
  box(scene,NB2.x,WH,BZ2-NB2.z,WM,NB2.x/2,0,(NB2.z+BZ2)/2);solid(0,NB2.z,NB2.x,BZ2);WALLN0=SOL.length;
  // pillars
  for(let i=1;i<6;i++)for(let j=1;j<4;j++){const x=i*WID/6,z=j*DEP/4;let ok=true;for(const s of SOL)if(x>s[0]-1&&x<s[2]+1&&z>s[1]-1&&z<s[3]+1)ok=false;if(ok){/* pillars placed later if free */}}
+document.addEventListener('visibilitychange',()=>{try{if(document.hidden){if(AC&&AC.state==='running')AC.suspend();if(window.speechSynthesis)speechSynthesis.cancel()}else if(AC&&AC.state==='suspended')AC.resume()}catch(e){}});addEventListener('pagehide',()=>{try{if(AC)AC.suspend();if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}});
 })();
 // hanging signs
 function sign(x,z,text,col,w=4.2,ry=0){const t=label(text,col,'#fff',512,112,62);const m=new THREE.Mesh(GB,[M(col),M(col),M(col),M(col),basic(t),basic(t)]);m.scale.set(w,0.8,0.08);m.position.set(x,4.0,z);m.rotation.y=ry;scene.add(m);
