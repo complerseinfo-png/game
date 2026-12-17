@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ありえない せんぷうき</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#5ad8c8">
+<style>
+[hidden]{display:none!important}
+:root{--ink:#10302a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#e8fff8;font-family:"Hiragino Maru Gothic ProN","Rounded Mplus 1c",system-ui,sans-serif;color:var(--ink);touch-action:none}
+canvas{display:block;width:100vw;height:100vh}
+#tray{position:fixed;left:8px;bottom:8px;right:250px;display:flex;flex-wrap:wrap;gap:6px}
+.it{width:62px;height:62px;border-radius:16px;border:3px solid var(--ink);background:#fff;font-size:32px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 var(--ink);font-family:inherit}
+.it:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+#panel{position:fixed;right:8px;top:8px;bottom:8px;width:232px;display:flex;flex-direction:column;gap:6px}
+.pb{font-family:inherit;font-weight:900;font-size:17px;border:3px solid var(--ink);border-radius:14px;padding:7px 8px;background:#fff;box-shadow:0 4px 0 var(--ink);color:var(--ink)}
+.pb:active,.pb.prs{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.pb.on{background:#7ae8c8}
+.row{display:flex;gap:6px}.row .pb{flex:1;padding:7px 2px}
+#sp{background:#10302a;color:#7affc8;border:3px solid var(--ink);border-radius:14px;text-align:center;font-weight:900;font-size:30px;font-family:ui-monospace,monospace;padding:2px}
+#sp small{display:block;font-size:12px;color:#d0fff0}
+#sp.crazy{color:#ff5a8a;animation:blink .4s infinite}
+@keyframes blink{50%{opacity:.5}}
+#up{background:#ff9ab0}
+#aa{background:#ffd23b;font-size:20px}
+#disp{position:fixed;left:50%;top:8px;transform:translateX(calc(-50% - 120px));background:#10302a;color:#7affc8;border:4px solid var(--ink);border-radius:14px;padding:4px 14px;font-weight:900;font-size:18px;text-align:center;min-width:240px;font-family:ui-monospace,monospace;pointer-events:none}
+#disp small{display:block;font-size:13px;color:#d0fff0}
+#toast{position:fixed;top:20%;left:0;right:240px;text-align:center;font-size:clamp(24px,5vw,46px);font-weight:900;color:#fff;-webkit-text-stroke:2px var(--ink);text-shadow:0 4px 0 var(--ink);pointer-events:none;opacity:0;transition:opacity .2s}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,40,30,.35);padding:12px}
+.card{background:#f4fffa;border:5px solid var(--ink);border-radius:26px;padding:16px 22px;text-align:center;max-width:680px;box-shadow:0 10px 0 var(--ink)}
+.card h1{margin:0;font-size:clamp(30px,6.5vw,52px);color:#1ab8a0;text-shadow:0 3px 0 #d0fff0;line-height:1.1}
+.card p{font-weight:800;font-size:16px;margin:8px 0}
+.big{font-family:inherit;font-size:26px;font-weight:900;border:4px solid var(--ink);border-radius:20px;padding:10px 30px;background:#7ae8c8;box-shadow:0 6px 0 var(--ink);color:var(--ink)}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;background:#e8fff8}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="disp">ありえない せんぷうき<small>ボタンで かぜを だそう</small></div>
+<div id="tray"></div>
+<div id="panel">
+ <div id="sp">切<small>かぜの つよさ</small></div>
+ <div class="row"><button class="pb" data-s="0">切</button><button class="pb" data-s="1">1</button><button class="pb" data-s="2">2</button><button class="pb" data-s="3">3</button></div>
+ <button class="pb" id="up">▲ もっと つよく！</button>
+ <button class="pb" id="neck">↔ くびふり</button>
+ <button class="pb" id="aa">🗣️ あ〜〜（おしつづける）</button>
+ <div class="row"><button class="pb" id="clean">🗑️ かたづけ</button><button class="pb" id="mute">🔈 おと</button></div>
+</div>
+<div id="toast"></div>
+<div class="ov" id="title"><div class="card"><h1>🌀 ありえない せんぷうき</h1>
+ <p>なつの へや。せんぷうきを「1・2・3」で まわそう！<br>したの ものを タップして せんぷうきの まえに おいてみよう。</p>
+ <p>「🗣️あ〜〜」で せんぷうきの まえで こえを だすと…？<br>「▲もっと つよく！」を おしつづけると… ∞！？</p>
+ <button class="big" id="go">あそぶ！</button></div></div>
+<div id="load">よみこみちゅう…</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const MOBILE=/Android|Silk|Mobile|Tablet|iPad|KF[A-Z]/i.test(navigator.userAgent);
+const TAU=Math.PI*2,rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const V3=THREE.Vector3;
+// ================= sound =================
+let ac=null,fanS=null,MASTER=null,MUTED=false;try{MUTED=localStorage.getItem('snd-mute')==='1'}catch(e){}
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();MASTER=ac.createGain();MASTER.gain.value=MUTED?0:0.45;MASTER.connect(ac.destination)}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();return ac}
+function tone(f,d,type='sine',v=.06,slide=0,delay=0){const a=audio();if(!a)return;const t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.linearRampToValueAtTime(Math.max(20,f+slide),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.0008,t+d);o.connect(g);g.connect(MASTER);o.start(t);o.stop(t+d+0.05)}
+let NB=null;function nbuf(){const a=audio();if(!NB){NB=a.createBuffer(1,a.sampleRate*2,a.sampleRate);const c=NB.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1}return NB}
+function noise(d,v=.08,freq=1000,q=1,delay=0){const a=audio();if(!a)return;const t=a.currentTime+delay,s=a.createBufferSource();s.buffer=nbuf();s.loop=true;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;f.Q.value=q;const g=a.createGain();g.gain.setValueAtTime(0.0008,t);g.gain.linearRampToValueAtTime(v,t+Math.min(.05,d/4));g.gain.exponentialRampToValueAtTime(0.0008,t+d);s.connect(f);f.connect(g);g.connect(MASTER);s.start(t);s.stop(t+d+0.05)}
+function fanSet(v){const a=audio();if(!a)return;if(!fanS){const s=a.createBufferSource();s.buffer=nbuf();s.loop=true;const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=500;const g=a.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(MASTER);s.start();
+  const o=a.createOscillator();o.type='triangle';const og=a.createGain();og.gain.value=0;o.connect(og);og.connect(MASTER);o.start();fanS={f,g,o,og}}
+ const t=a.currentTime;fanS.g.gain.setTargetAtTime(Math.min(0.06,v*0.014),t,0.3);fanS.f.frequency.setTargetAtTime(300+v*180,t,0.3);fanS.o.frequency.setTargetAtTime(60+v*12,t,0.3);fanS.og.gain.setTargetAtTime(v>0.05?Math.min(0.012,0.004+v*0.0015):0,t,0.3)}
+// "あ〜〜" into the fan: a voice-like tone chopped by the blades
+let voice=null;function voiceOn(on){const a=audio();if(!a)return;if(on&&!voice){const o=a.createOscillator();o.type='sawtooth';o.frequency.value=230;const f1=a.createBiquadFilter();f1.type='bandpass';f1.frequency.value=800;f1.Q.value=4;const f2=a.createBiquadFilter();f2.type='bandpass';f2.frequency.value=1250;f2.Q.value=5;
+  const g=a.createGain();g.gain.value=0;const am=a.createGain();am.gain.value=1;const lfo=a.createOscillator();lfo.frequency.value=0.01;const lg=a.createGain();lg.gain.value=0;lfo.connect(lg);lg.connect(am.gain);
+  o.connect(f1);o.connect(f2);f1.connect(am);f2.connect(am);am.connect(g);g.connect(MASTER);o.start();lfo.start();g.gain.setTargetAtTime(0.09,a.currentTime,0.05);const vib=a.createOscillator();vib.frequency.value=5;const vg=a.createGain();vg.gain.value=4;vib.connect(vg);vg.connect(o.frequency);vib.start();voice={o,g,lfo,lg,vib}}
+ if(!on&&voice){const v=voice;voice=null;v.g.gain.setTargetAtTime(0,a.currentTime,0.05);setTimeout(()=>{try{v.o.stop();v.lfo.stop();v.vib.stop()}catch(e){}},300)}}
+function voiceMod(sp){if(!voice||!ac)return;const t=ac.currentTime;voice.lfo.frequency.setTargetAtTime(Math.min(80,sp*7+0.01),t,0.05);voice.lg.gain.setTargetAtTime(sp>0.1?0.85:0,t,0.05);voice.o.frequency.setTargetAtTime(230+Math.min(sp,20)*3,t,0.1)}
+document.addEventListener('visibilitychange',()=>{try{if(document.hidden){if(ac&&ac.state==='running')ac.suspend();if(window.speechSynthesis)speechSynthesis.cancel()}else if(ac&&ac.state==='suspended')ac.resume()}catch(e){}});
+addEventListener('pagehide',()=>{try{if(ac)ac.suspend();if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}});
+let lastSay=0;function say(t,force){if(MUTED)return;const n=performance.now();if(!force&&n-lastSay<1500)return;lastSay=n;try{const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=1.05;u.pitch=1.15;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+const beep=(f=2400)=>tone(f,.08,'square',.05);const chime=()=>{const f=rand(2400,3000);tone(f,1.2,'sine',.04);tone(f*1.5,0.8,'sine',.02)};
+let toastT=0;function toast(t,d=1.4,sp){const el=$('toast');el.textContent=t;el.style.opacity=1;toastT=d;if(sp)say(sp===true?t:sp)}
+// ================= renderer =================
+const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:!MOBILE});renderer.setPixelRatio(MOBILE?1:Math.min(devicePixelRatio||1,1.5));
+const scene=new THREE.Scene();const SKY=new THREE.Color(0x9ad8ff);scene.background=SKY.clone();
+const camera=new THREE.PerspectiveCamera(50,1,0.05,600);
+function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}addEventListener('resize',resize);resize();
+scene.add(new THREE.HemisphereLight(0xffffff,0x7a8a60,0.8));const sun=new THREE.DirectionalLight(0xfff4d8,0.55);sun.position.set(6,16,12);scene.add(sun);
+const MC={};const lam=c=>MC['l'+c]||(MC['l'+c]=new THREE.MeshLambertMaterial({color:c})),phong=(c,s=60)=>MC['p'+c+s]||(MC['p'+c+s]=new THREE.MeshPhongMaterial({color:c,shininess:s})),basic=c=>MC['b'+c]||(MC['b'+c]=new THREE.MeshBasicMaterial({color:c}));
+const BOX=new THREE.BoxGeometry(1,1,1),SPH=new THREE.SphereGeometry(1,14,10),CYL=new THREE.CylinderGeometry(1,1,1,16),CONE=new THREE.ConeGeometry(1,1,14);
+function mesh(g,m,x=0,y=0,z=0,p){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);(p||scene).add(o);return o}
+function grp(x=0,y=0,z=0,p){const g=new THREE.Group();g.position.set(x,y,z);if(p!==null)(p||scene).add(g);return g}
+function box(w,h,d,m,x,y,z,p){const o=mesh(BOX,m,x,y,z,p);o.scale.set(w,h,d);return o}
+function sph(r,m,x,y,z,p,sx,sy,sz){const o=mesh(SPH,m,x,y,z,p);o.scale.set(r*(sx||1),r*(sy||1),r*(sz||1));return o}
+function cyl(r,h,m,x,y,z,p){const o=mesh(CYL,m,x,y,z,p);o.scale.set(r,h,r);return o}
+function cone(r,h,m,x,y,z,p){const o=mesh(CONE,m,x,y,z,p);o.scale.set(r,h,r);return o}
+function ctex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
+// ================= outside (seen when the walls blow away) =================
+{const g=mesh(new THREE.PlaneGeometry(500,500),lam(0x8ad86a),0,-0.02,0);g.rotation.x=-Math.PI/2;for(let i=0;i<40;i++){const a=rand(0,TAU),d=rand(22,120);const t=grp(Math.cos(a)*d,0,Math.sin(a)*d);cyl(0.5,3,lam(0x8a5a2a),0,1.5,0,t);sph(rand(2,3.2),lam(0x3aa84a),0,4.5,0,t)}
+ const cm=new THREE.MeshLambertMaterial({color:0xffffff});for(let i=0;i<14;i++){const x=rand(-100,100),z=rand(-150,-30),y=rand(30,60);for(let j=0;j<3;j++)sph(rand(4,6),cm,x+j*6-6,y,z,undefined,1.5,0.8,1)}}
+// ================= room =================
+const RM={x0:-12,x1:12,z0:-3,z1:13,h:11};const WALLS=[];
+{const ft=ctex(256,256,(c,w,h)=>{c.fillStyle='#d8b078';c.fillRect(0,0,w,h);for(let i=0;i<8;i++){c.fillStyle=i%2?'#cca06a':'#ddb882';c.fillRect(0,i*32,w,31)}});ft.repeat.set(4,3);
+ const fl=mesh(new THREE.PlaneGeometry(24,16),new THREE.MeshLambertMaterial({map:ft}),0,0.01,5);fl.rotation.x=-Math.PI/2;
+ const wt=ctex(256,256,(c,w,h)=>{c.fillStyle='#f2fbf6';c.fillRect(0,0,w,h);c.fillStyle='#e0f2ea';for(let i=0;i<6;i++)for(let j=0;j<6;j++)if((i+j)%2)c.fillRect(i*44,j*44,22,22)});wt.repeat.set(3,1.5);const wm=new THREE.MeshLambertMaterial({map:wt,side:THREE.DoubleSide});
+ const mk=(w,h,x,y,z,ry,rx)=>{const g=grp(x,y,z);const m=mesh(new THREE.PlaneGeometry(w,h),wm,0,0,0,g);g.rotation.set(rx||0,ry||0,0);g.userData.home={p:g.position.clone(),r:g.rotation.clone()};WALLS.push(g);return g};
+ const back=mk(24,RM.h,0,RM.h/2,RM.z0,0);mk(16,RM.h,RM.x0,RM.h/2,5,Math.PI/2);mk(16,RM.h,RM.x1,RM.h/2,5,-Math.PI/2);mk(24,16,0,RM.h,5,0,Math.PI/2);
+ // window and curtains on the back wall
+ const sk=ctex(512,384,(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#3ab0ff');g.addColorStop(1,'#bfeaff');c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='#fff';c.beginPath();c.ellipse(w*0.3,h*0.25,80,30,0,0,TAU);c.fill();c.fillStyle='#5ab84a';c.fillRect(0,h*0.75,w,h)});
+ box(7.4,5.4,0.3,lam(0xffffff),7,0.4,0.05,back);mesh(new THREE.PlaneGeometry(6.8,4.8),new THREE.MeshBasicMaterial({map:sk}),7,0.4,0.22,back);
+ const cur=new THREE.MeshLambertMaterial({color:0xffd0e0,side:THREE.DoubleSide});back.userData.cur=[-1,1].map(s=>mesh(new THREE.PlaneGeometry(1.8,5.8,1,8),cur,7+s*4.2,0.4,0.5,back));
+ // shelf with books (they fly in a typhoon)
+ box(5,0.25,1.2,lam(0xa87a4a),-8,-0.6,0.6,back);}
+const BOOKS=[];for(let i=0;i<5;i++){const b=box(0.5,1.2,0.9,lam([0x5a8ad8,0xd85a5a,0x5ad87a,0xffd23b,0xa070ff][i]),-9.6+i*0.8,5.6,RM.z0+0.6);BOOKS.push({m:b,home:b.position.clone(),v:new V3(),fly:0})}
+// ================= the fan =================
+const FAN=grp(0,0,0);const HEAD=grp(0,4.6,0,FAN);const BL=grp(0,0,0.55,HEAD);
+{const w=phong(0xfafcfd,50),bl=new THREE.MeshPhongMaterial({color:0x7ad0ff,transparent:true,opacity:0.75,shininess:90,side:THREE.DoubleSide});
+ cyl(1.5,0.35,w,0,0.18,0,FAN);const pnl=grp(0,0.38,0.9,FAN);for(let i=0;i<5;i++){const b=cyl(0.17,0.12,lam(i===0?0xff6a6a:0x9ad8c8),-0.8+i*0.4,0,0,pnl);FAN.userData['b'+i]=b}
+ cyl(0.18,4.2,w,0,2.4,0,FAN);sph(0.8,w,0,0,-0.45,HEAD,1,1,1.2);cyl(0.12,0.5,lam(0xd0d8dc),0,0,0.2,HEAD).rotation.x=Math.PI/2;
+ for(let i=0;i<5;i++){const p=sph(1,bl,0,0,0,BL,0.55,1.25,0.06);const g=grp(0,0,0,BL);g.add(p);p.position.y=0.95;g.rotation.z=i/5*TAU;p.rotation.y=0.35}
+ sph(0.28,lam(0x5ab8ff),0,0,0.08,BL,1,1,0.5);
+ const gm=lam(0xd8dee2);mesh(new THREE.TorusGeometry(1.95,0.06,6,40),gm,0,0,0.45,HEAD);mesh(new THREE.TorusGeometry(1.95,0.06,6,40),gm,0,0,-0.15,HEAD);for(let r=0.6;r<1.9;r+=0.45)mesh(new THREE.TorusGeometry(r,0.025,4,30),gm,0,0,0.75,HEAD);
+ for(let i=0;i<16;i++){const a=i/16*TAU;const s=box(0.03,0.03,0.9,gm,Math.cos(a)*1.95,Math.sin(a)*1.95,0.15,HEAD)}
+ const cap=cyl(0.35,0.08,lam(0x5ab8ff),0,0,0.78,HEAD);cap.rotation.x=Math.PI/2}
+// ================= state =================
+const F={sp:0,spT:0,neck:false,ang:0,neckT:0,blade:0,slide:0,walls:0,wallT:0,tor:0};
+let level=0,started=false,tt=0,shake=0,aa=false;
+const SPEEDS=[0,1,2,3,4,5,6,7,8,9,10,20,50,100,999];const lvName=l=>l===0?'切':l>=999?'∞':String(l);
+const crazyLv=()=>level<=3?0:level<10?1:level<50?2:level<100?3:4;
+function windDir(){const a=F.ang;return new V3(Math.sin(a),0,Math.cos(a))}
+function windAt(x,y,z){if(F.sp<0.05)return 0;const d=windDir();const hx=FAN.position.x,hz=FAN.position.z,hy=HEAD.position.y;const dx=x-hx,dy=y-hy,dz=z-hz;const along=dx*d.x+dz*d.z;if(along<-0.5)return 0;const lx=dx-d.x*along,lz=dz-d.z*along;const lat=Math.hypot(lx,lz,dy*0.8);const cw=0.3*along+2;
+ return F.sp*Math.exp(-(lat/cw)*(lat/cw))/(1+along*0.08)}
+// ================= things =================
+function T(b){const g=new THREE.Group();b(g);return g}
+const KINDS=[
+ {ic:'🎈',nm:'ふうせん',m:0.1,float:1,make:o=>T(g=>{sph(0.55,phong(pick([0xff4a5a,0x4ab0ff,0xffd23b,0xff8ad8]),90),0,1.8,0,g,1,1.15,1);cyl(0.02,1.2,lam(0x333333),0,0.6,0,g)})},
+ {ic:'🎐',nm:'ふうりん',m:3,fixed:1,make:o=>T(g=>{box(0.1,3.4,0.1,lam(0x8a5a2a),-0.8,1.7,0,g);box(1,0.1,0.1,lam(0x8a5a2a),-0.35,3.4,0,g);const h=grp(0,3.35,0,g);mesh(new THREE.SphereGeometry(0.32,14,8,0,TAU,0,Math.PI/2),new THREE.MeshPhongMaterial({color:0xd8f4ff,transparent:true,opacity:0.7,shininess:120}),0,-0.3,0,h).rotation.x=0;
+  const str=grp(0,-0.35,0,h);cyl(0.01,0.5,lam(0xffffff),0,-0.25,0,str);box(0.3,0.6,0.01,lam(0xff6a8a),0,-0.75,0,str);o.parts={h,str}}),
+  tick(o,w,dt){o.parts.str.rotation.x=-Math.min(1.3,w*0.25)+Math.sin(tt*9+o.ph)*Math.min(0.4,w*0.08);o.parts.h.rotation.x=Math.sin(tt*7)*Math.min(0.2,w*0.03);if(w>0.3&&Math.random()<dt*Math.min(6,w*0.8))chime()}},
+ {ic:'🌀',nm:'かざぐるま',m:3,fixed:1,make:o=>T(g=>{box(0.08,2.4,0.08,lam(0x8a5a2a),0,1.2,0,g);const r=grp(0,2.4,0.1,g);const cs=[0xff4a5a,0x4ab0ff,0xffd23b,0x5ad84a];for(let i=0;i<4;i++){const b=grp(0,0,0,r);b.rotation.z=i*Math.PI/2;const p=box(0.5,0.5,0.02,lam(cs[i]),0.28,0.28,0,b);p.rotation.z=Math.PI/4;p.rotation.y=0.4}sph(0.06,lam(0xffffff),0,0,0.05,r);o.parts={r}}),
+  tick(o,w,dt){o.spin=(o.spin||0)+w*dt*8;o.parts.r.rotation.z=-o.spin;if(w>8&&!o.m1){o.m1=1;toast('かざぐるまが ブンブン〜！',1.2)}}},
+ {ic:'📄',nm:'かみ',m:0.04,paper:1,make:o=>T(g=>{mesh(new THREE.PlaneGeometry(0.8,1.1),new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}),0,0.03,0,g).rotation.x=-Math.PI/2})},
+ {ic:'🧼',nm:'シャボンだま',m:3,fixed:1,make:o=>T(g=>{cyl(0.4,0.6,lam(0xff8ad8),0,0.3,0,g);cyl(0.25,0.15,lam(0xffffff),0,0.65,0,g);const r=mesh(new THREE.TorusGeometry(0.25,0.04,6,14),lam(0xffd23b),0,0.75,0.35,g)}),
+  tick(o,w,dt){if(Math.random()<dt*(1.5+w*1.5))bubble(o.p.x,0.9,o.p.z+0.4)}},
+ {ic:'🧻',nm:'トイレットペーパー',m:3,fixed:1,make:o=>T(g=>{box(0.1,1.6,0.1,lam(0xc8ccd4),-0.5,0.8,0,g);box(0.1,1.6,0.1,lam(0xc8ccd4),0.5,0.8,0,g);const rl=cyl(0.35,0.8,lam(0xffffff),0,1.4,0,g);rl.rotation.z=Math.PI/2;const strip=grp(0,1.4,0.3,g);o.parts={rl,strip,segs:[]};o.len=0}),
+  tick(o,w,dt){o.len=Math.min(o.len+(w>1.2?w*dt*0.8:0),crazyLv()>=1?24:12);const n=Math.floor(o.len/0.5);while(o.parts.segs.length<n){const s=mesh(new THREE.PlaneGeometry(0.75,0.5),new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}),0,0,0,o.parts.strip);o.parts.segs.push(s);if(o.parts.segs.length===4)toast('トイレットペーパーが のびる〜〜！',1.4,'のびるー')}
+   o.parts.rl.rotation.x+=w*dt*3;o.parts.segs.forEach((s,i)=>{const k=i*0.5;s.position.set(0,-k*0.35/(1+w*0.3)+Math.sin(tt*6-i*0.7)*0.08*Math.min(3,w),k*Math.min(1,w*0.25)+0.1);s.rotation.x=Math.PI/2-Math.min(1.4,w*0.3)+Math.sin(tt*8-i)*0.3})}},
+ {ic:'🧢',nm:'ぼうし',m:0.3,make:o=>T(g=>{const c=lam(pick([0xe8402a,0x3a8aff,0xffd23b]));mesh(new THREE.SphereGeometry(0.45,14,8,0,TAU,0,Math.PI/2),c,0,0,0,g);const b=cyl(0.3,0.05,c,0,0.02,0.4,g);b.scale.set(0.4,0.05,0.45)})},
+ {ic:'🎏',nm:'こいのぼり',m:5,fixed:1,make:o=>T(g=>{cyl(0.06,4.6,lam(0xd8d8d8),0,2.3,0,g);sph(0.15,lam(0xffd23b),0,4.65,0,g);const c=grp(0,4,0,g);const segs=[];const cols=[0x2a5ad8,0xe8402a];for(let k=0;k<2;k++){const ch=grp(0,-k*1.3,0,c);const s=[];for(let i=0;i<6;i++){const m=cyl(0.42-i*0.04,0.4,lam(i===0?0xffffff:cols[k]),0,0,0,ch);m.rotation.x=Math.PI/2;s.push(m)}sph(0.08,basic(0x111111),0.3,0.15,0.1,s[0]);segs.push(s)}o.parts={segs}}),
+  tick(o,w,dt){const lift=Math.min(1,w*0.3);o.parts.segs.forEach((s,k)=>s.forEach((m,i)=>{const z=0.3+i*0.38;m.position.set(Math.sin(tt*5-i*0.8+k)*0.12*lift,-(1-lift)*i*0.35,z*lift+0.05);m.rotation.x=Math.PI/2-(1-lift)*1.3;m.scale.y=0.4}));if(w>1.5&&!o.m1){o.m1=1;toast('こいのぼりが およいでる〜！',1.4,'およいでる')}}},
+ {ic:'🍃',nm:'はっぱ',m:0.02,leaf:1,make:o=>T(g=>{const c=[0x5ab84a,0xd8a83a,0xe86a3a];for(let i=0;i<12;i++){const l=mesh(new THREE.CircleGeometry(0.18,5),new THREE.MeshLambertMaterial({color:pick(c),side:THREE.DoubleSide}),rand(-0.5,0.5),0.05+i*0.03,rand(-0.5,0.5),g);l.rotation.x=-Math.PI/2;l.name='lf'}o.leaves=[]})},
+ {ic:'🐸',nm:'カエル',m:0.5,make:o=>T(g=>{const c=lam(0x5ad84a);sph(0.38,c,0,0.3,0,g,1.1,0.8,1);for(const s of[-1,1]){sph(0.13,c,s*0.17,0.58,0.15,g);sph(0.1,lam(0xffffff),s*0.17,0.6,0.23,g);sph(0.05,basic(0x111111),s*0.17,0.61,0.31,g)}}),
+  tick(o,w,dt){if(w>2&&o.p.y<=0.01&&Math.random()<dt*0.8){toast('ケロ〜〜！ とばされる〜',1,'けろー');tone(300,.1,'square',.05,200)}}}];
+const OBJ=[];
+$('tray').innerHTML=KINDS.map((k,i)=>`<button class="it" data-i="${i}" title="${k.nm}">${k.ic}</button>`).join('');
+$('tray').querySelectorAll('.it').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();audio();addObj(+b.dataset.i)}));
+function addObj(i){if(OBJ.length>=20){scene.remove(OBJ[0].mesh);OBJ.shift()}const k=KINDS[i];const sx=Math.random()<0.5?-1:1;const o={k,p:k.fixed?new V3(sx*rand(2.8,5.5),0,rand(1.5,5.5)):new V3(rand(-3,3),4,rand(3,7.5)),v:new V3(),av:new V3(),ph:rand(0,6)};o.mesh=k.make(o);o.mesh.rotation.y=k.fixed?0:rand(-0.6,0.6);scene.add(o.mesh);
+ if(k.leaf){o.mesh.children.forEach(l=>{const wp=l.position.clone().add(o.p);o.leaves.push({m:l,p:new V3(o.p.x+l.position.x,0.05,o.p.z+l.position.z),v:new V3(),r:rand(0,6)})})}
+ if(k.paper){for(let j=0;j<3;j++)addObj2(o)}OBJ.push(o);tone(500,.15,'sine',.05,300);toast(k.nm+'を おいた！',0.8)}
+function addObj2(base){const k=base.k;const o={k,p:base.p.clone().add(new V3(rand(-0.6,0.6),0.05*Math.random(),rand(-0.6,0.6))),v:new V3(),av:new V3(),ph:rand(0,6)};o.mesh=k.make(o);scene.add(o.mesh);OBJ.push(o)}
+$('clean').addEventListener('click',()=>{audio();OBJ.forEach(o=>scene.remove(o.mesh));OBJ.length=0;BUB.forEach(b=>{b.on=0;b.m.visible=false});toast('ピカピカ！',0.8);tone(880,.2,'sine',.05)});
+function vortex(p,o,dt,k){// the room typhoon swirls everything around the middle
+ const c=new V3(0,0,4);const dx=p.x-c.x,dz=p.z-c.z;const r=Math.max(1,Math.hypot(dx,dz));o.v.x+=(-dz/r*14-dx*0.6)*dt*k;o.v.z+=(dx/r*14-dz*0.6)*dt*k;o.v.y+=(F.walls>0.5?18:12)*dt*k}
+function updObj(dt){const lv=crazyLv();
+ for(const o of OBJ){const k=o.k,p=o.p;const w=windAt(p.x,p.y+0.6,p.z);const d=windDir();
+  if(!k.fixed||(lv>=2&&w>6)){if(k.fixed&&!o.freed){o.freed=1;o.v.y=4;toast(k.nm+'も とんでった〜！',1.2)}
+   const push=w*(k.paper?3.5:k.float?2.2:k.leaf?3.5:Math.max(0,(0.35+lv*0.5)/k.m-0.6))*1.2;o.v.addScaledVector(d,push*dt);
+   if(k.paper||k.leaf){o.v.y+=(w*2.2-5)*dt}else if(k.float){o.v.y+=(0.6+w*0.3)*dt*2-1.5*dt}else o.v.y-=20*dt;
+   if(lv>=3)vortex(p,o,dt,1);
+   o.v.multiplyScalar(Math.exp(-dt*(p.y<=0.01&&!k.paper?3:0.6)));p.addScaledVector(o.v,dt);
+   if(p.y<0){p.y=0;o.v.y=0}const walls=F.walls<0.3;const top=walls?RM.h-1.5:80;if(p.y>top){p.y=top;o.v.y=-Math.abs(o.v.y)*0.3}
+   if(walls){if(p.x<RM.x0+0.8){p.x=RM.x0+0.8;o.v.x*=-0.5}if(p.x>RM.x1-0.8){p.x=RM.x1-0.8;o.v.x*=-0.5}if(p.z<RM.z0+0.8){p.z=RM.z0+0.8;o.v.z*=-0.5}}if(p.z>10.5&&walls){p.z=10.5;o.v.z*=-0.5}
+   if(Math.hypot(p.x-FAN.position.x,p.z-FAN.position.z)<1.6&&p.y<5){const a=Math.atan2(p.x-FAN.position.x,p.z-FAN.position.z);p.x=FAN.position.x+Math.sin(a)*1.6;p.z=FAN.position.z+Math.cos(a)*1.6}
+   if(k.paper){o.mesh.rotation.x+=o.v.y*dt*0.8;o.mesh.rotation.z+=o.v.x*dt*0.6}else if(!k.float&&p.y>0.05){o.mesh.rotation.x+=dt*o.v.length()*0.8}}
+  if(k.leaf){o.leaves.forEach(L=>{const ww=windAt(L.p.x,L.p.y,L.p.z);L.v.addScaledVector(d,ww*4*dt);L.v.y+=(ww*3-4)*dt;if(lv>=3)vortex(L.p,L,dt,1);L.v.multiplyScalar(Math.exp(-dt*(L.p.y<=0.06?3:0.7)));L.p.addScaledVector(L.v,dt);if(L.p.y<0.05){L.p.y=0.05;L.v.y=0}
+    if(F.walls<0.3){L.p.x=clamp(L.p.x,RM.x0+0.5,RM.x1-0.5);L.p.z=clamp(L.p.z,RM.z0+0.5,10.5);L.p.y=Math.min(L.p.y,RM.h-0.5)}L.m.position.copy(L.p).sub(o.p);L.m.rotation.z+=dt*L.v.length()*2;L.m.rotation.x=-Math.PI/2+(L.p.y>0.1?Math.sin(tt*5+L.r):0)})}
+  if(k.tick)k.tick(o,w,dt);o.mesh.position.copy(p)}}
+// bubbles
+const BUB=[];const bubM=new THREE.MeshPhongMaterial({color:0xe8f8ff,transparent:true,opacity:0.4,shininess:150,specular:0xffffff,depthWrite:false});
+function bubble(x,y,z){let b=BUB.find(q=>!q.on);if(!b){if(BUB.length>=60)return;b={m:mesh(new THREE.SphereGeometry(1,12,8),bubM)};BUB.push(b)}b.on=1;b.m.visible=true;b.m.position.set(x,y,z);b.s=rand(0.15,0.4);b.m.scale.setScalar(b.s);b.v=new V3(rand(-0.3,0.3),rand(0.3,0.8),rand(0,0.6));b.t=rand(3,7)}
+function updBub(dt){const d=windDir();for(const b of BUB){if(!b.on)continue;b.t-=dt;const p=b.m.position;const w=windAt(p.x,p.y,p.z);b.v.addScaledVector(d,w*1.5*dt);b.v.y+=(-0.1)*dt;b.v.multiplyScalar(Math.exp(-dt*0.8));p.addScaledVector(b.v,dt);p.x+=Math.sin(tt*2+b.s*10)*dt*0.2;
+ const out=F.walls<0.3&&(p.x<RM.x0+0.5||p.x>RM.x1-0.5||p.z<RM.z0+0.5||p.y>RM.h-0.5);if(b.t<=0||p.y<0.1||out||p.z>14){b.on=0;b.m.visible=false;if(b.t>0)noise(.04,.06,3000,3)}}}
+// wind streaks
+const STK=[];const stkM=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.35,depthWrite:false});for(let i=0;i<46;i++){const m=box(0.04,0.04,1,stkM,0,-5,0);m.visible=false;STK.push({m,on:0})}
+// particles
+const PP=[];const pG=new THREE.IcosahedronGeometry(0.2,0);
+function part(x,y,z,vx,vy,vz,c,life,size=1,g=9.8){let o=PP.find(q=>!q.on);if(!o){if(PP.length>=120)return;o={m:mesh(pG,basic(c))};PP.push(o)}o.on=1;o.m.visible=true;o.m.material=basic(c);o.m.position.set(x,y,z);o.v=[vx,vy,vz];o.t=o.l=life;o.s=size;o.g=g}
+// cat
+const CAT=grp(4.5,0,6);{const c=lam(0x8a8a90);const b=sph(1,c,0,0.7,0,CAT,1.1,0.55,0.65);const hd=grp(0.95,1.1,0,CAT);sph(0.55,c,0,0,0,hd);for(const s of[-1,1]){cone(0.18,0.35,c,0.1,0.5,s*0.25,hd);sph(0.08,lam(0x3a8a3a),0.45,0.1,s*0.18,hd,0.6,1.2,1)}sph(0.1,lam(0xff8aa0),0.55,-0.05,0,hd);
+ const t=grp(-0.9,0.7,0,CAT);cyl(0.12,1.4,c,0,0.7,0,t);t.rotation.z=0.5;CAT.userData={tail:t,hd,v:new V3(),air:0,home:new V3(4.5,0,6)};CAT.rotation.y=-2.2}
+// ================= controls =================
+function setLevel(l){audio();const old=level;level=l;beep(l>3?1600:2400);if(l===0){say('とめます',true)}else if(old===0)say(l+'で まわします',true);
+ if(old<=3&&l>3)toast('え！？ 3より つよい！？ ありえない ゾーン！',1.8,'ありえない ゾーン');if(l>=999&&old<999)toast('かぜの つよさ ∞（むげんだい）！！！',2,'むげんだい');updUI()}
+$('panel').querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>setLevel(+b.dataset.s)));
+let rep=null;const upStep=()=>{if(!started)return;const i=SPEEDS.indexOf(level);if(i<SPEEDS.length-1)setLevel(SPEEDS[i+1])};
+const bindHold=(el,fn,up)=>{el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audio();el.classList.add('prs');fn()});['pointerup','pointercancel','pointerleave'].forEach(n=>el.addEventListener(n,()=>{el.classList.remove('prs');up&&up()}))};
+bindHold($('up'),()=>{upStep();rep=setInterval(upStep,350)},()=>clearInterval(rep));
+$('neck').addEventListener('click',()=>{audio();F.neck=!F.neck;beep();toast(F.neck?'くびふり オン！':'くびふり オフ',0.9);updUI()});
+bindHold($('aa'),()=>{aa=true;voiceOn(true);if(F.sp>0.3&&!F.aam){F.aam=1;setTimeout(()=>toast('ア゙ア゙ア゙ア゙〜〜〜！',1.2),200)}},()=>{aa=false;voiceOn(false);F.aam=0});
+$('mute').addEventListener('click',()=>{MUTED=!MUTED;try{localStorage.setItem('snd-mute',MUTED?'1':'0')}catch(e){}audio();if(MASTER)MASTER.gain.value=MUTED?0:0.45;$('mute').textContent=MUTED?'🔇 なし':'🔈 おと'});
+function updUI(){const lv=crazyLv();$('sp').innerHTML=`${lvName(level)}<small>${lv?'ありえない かぜ！':'かぜの つよさ'}</small>`;$('sp').classList.toggle('crazy',lv>=1);
+ $('panel').querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('on',+b.dataset.s===level));$('neck').classList.toggle('on',F.neck)}
+// ================= camera / tap =================
+let camA=0.35,camTA=0.35,drag=null;
+$('c').addEventListener('pointerdown',e=>{audio();drag={x:e.clientX,a:camTA,cx:e.clientX,cy:e.clientY,moved:false}});
+addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>8)drag.moved=true;camTA=clamp(drag.a-dx*0.004,-0.9,0.9)});
+addEventListener('pointerup',()=>{if(drag&&!drag.moved)tapScene(drag.cx,drag.cy);drag=null});
+const ray=new THREE.Raycaster();
+function tapScene(x,y){ray.setFromCamera({x:x/innerWidth*2-1,y:-(y/innerHeight)*2+1},camera);const hits=ray.intersectObjects([FAN,CAT,...OBJ.map(o=>o.mesh)],true);if(!hits.length)return;let o=hits[0].object;while(o.parent&&o.parent!==scene)o=o.parent;
+ if(o===FAN){setLevel(level===0?1:level<3?level+1:0);return}if(o===CAT){tone(800,.16,'triangle',.06,400);tone(1100,.22,'triangle',.05,-600,.14);toast('ニャ〜',0.8);return}
+ const ob=OBJ.find(q=>q.mesh===o);if(ob&&!ob.k.fixed){ob.v.y=5;tone(600,.1,'sine',.05,300)}}
+function fitOffset(){const W=innerWidth,H=innerHeight;const pw=$('panel').offsetWidth+16,th=$('tray').offsetHeight+16,top=50;const ox=pw/2,oy=(th-top)/2;if(!camera.view||!camera.view.enabled||Math.abs(camera.view.offsetX-ox)>0.5||Math.abs(camera.view.offsetY-oy)>0.5||camera.view.fullWidth!==W)camera.setViewOffset(W,H,ox,oy,W,H)}
+// ================= main step =================
+function step(dt){tt+=dt;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
+ const lv=crazyLv();const spT=level>=999?40:level<=10?level*1.2:12+Math.log2(level/10)*7;F.sp+=(spT-F.sp)*Math.min(1,dt*(spT>F.sp?0.9:1.5));fanSet(F.sp);voiceMod(aa?F.sp:0);
+ F.blade+=F.sp*dt*3.2;BL.rotation.z=-F.blade;
+ if(F.neck){F.neckT+=dt*0.5;F.ang=Math.sin(F.neckT)*0.75}else F.ang*=Math.exp(-dt*2);HEAD.rotation.y=F.ang;
+ // recoil: the fan slides back in a crazy wind
+ if(lv>=2){F.slide=Math.min(3,F.slide+dt*0.15*lv);if(!F.m2){F.m2=1;toast('せんぷうきが うしろに すべってる〜！',1.4,'すべってる')}}else{F.slide=Math.max(0,F.slide-dt*0.5);F.m2=0}FAN.position.z=-F.slide;
+ FAN.position.x=lv>=2?Math.sin(tt*40)*0.03*lv:0;shake=lv>=2?0.04*lv:0;
+ if(lv>=3&&!F.m3){F.m3=1;toast('へやの なかに たいふうが できた〜〜！',1.8,'たいふうだ')}if(lv<3)F.m3=0;
+ // the walls blow away at infinity, and come back afterwards
+ if(lv>=4){F.wallT+=dt;if(F.wallT>1.5&&F.walls<1){if(F.walls===0){toast('いえの かべが ふきとんだ〜〜！？',2,'かべが ふきとんだ');noise(1.5,.3,200,.5)}F.walls=Math.min(1,F.walls+dt*0.6)}}else{F.wallT=0;if(F.walls>0){F.walls=Math.max(0,F.walls-dt*0.5);if(F.walls===0)toast('かべが もどってきた！ ふ〜、もとどおり',1.8,'もとどおり')}}
+ WALLS.forEach((w,i)=>{const h=w.userData.home;const k=F.walls;const dir=[new V3(0,6,-40),new V3(-40,8,0),new V3(40,8,0),new V3(0,40,10)][i];w.position.copy(h.p).addScaledVector(dir,k*k);w.rotation.set(h.r.x+k*k*(i+1)*1.7,h.r.y+k*k*2.3,h.r.z+k*k*(i%2?3:-3))});
+ BOOKS.forEach((b,i)=>{if(lv>=2&&!b.fly&&Math.random()<dt*0.8){b.fly=1;b.v.set(rand(-1,1),2,rand(2,5))}if(F.walls>0.05&&!b.fly){b.fly=1}if(b.fly){b.v.y-=12*dt;if(lv>=3)vortex(b.m.position,b,dt,1);b.m.position.addScaledVector(b.v,dt);b.v.multiplyScalar(Math.exp(-dt*0.5));if(b.m.position.y<0.6){b.m.position.y=0.6;b.v.y=0;b.v.multiplyScalar(0.8)}b.m.rotation.x+=dt*b.v.length()*0.5;if(F.walls<0.3){b.m.position.x=clamp(b.m.position.x,RM.x0+0.5,RM.x1-0.5);b.m.position.z=clamp(b.m.position.z,RM.z0+0.5,10.5);b.m.position.y=Math.min(b.m.position.y,RM.h-0.6)}}
+  if(lv===0&&level===0&&b.fly&&F.walls===0){b.fly=0;b.m.position.copy(b.home);b.m.rotation.set(0,0,0);b.v.set(0,0,0)}});
+ // curtains
+ const back=WALLS[0];back.userData.cur.forEach((c,i)=>{const w=windAt(7+(i?4.2:-4.2),5.8,RM.z0+0.6);c.rotation.x=-Math.min(1.4,w*0.25)+Math.sin(tt*6+i)*Math.min(0.3,w*0.04)});
+ // wind streaks
+ const d=windDir();for(const s of STK){if(!s.on){if(F.sp>0.3&&Math.random()<dt*Math.min(40,F.sp*4)){s.on=1;s.t=0;s.m.visible=true;const r=rand(0,1.7),a=rand(0,TAU);s.m.position.set(FAN.position.x+Math.cos(a)*r*d.z+d.x*0.8,HEAD.position.y+Math.sin(a)*r,FAN.position.z+d.z*0.8-Math.cos(a)*r*d.x);s.v=d.clone().multiplyScalar(4+F.sp*1.2);s.m.lookAt(s.m.position.clone().add(d))}continue}
+  s.t+=dt;s.m.position.addScaledVector(s.v,dt);s.m.position.y-=dt*0.4;s.m.scale.z=0.6+Math.min(3,F.sp*0.2);if(lv>=3){const p=s.m.position;s.m.position.x+=(-(p.z-4))*dt*0.4}if(s.t>1.2){s.on=0;s.m.visible=false}}
+ updObj(dt);updBub(dt);
+ for(const o of PP){if(!o.on)continue;o.t-=dt;if(o.t<=0){o.on=0;o.m.visible=false;continue}o.v[1]-=o.g*dt;const p=o.m.position;p.x+=o.v[0]*dt;p.y+=o.v[1]*dt;p.z+=o.v[2]*dt;o.m.scale.setScalar(o.s*Math.min(1,o.t/o.l*1.5))}
+ // cat: enjoys the breeze, then clings on, then gets carried round by the typhoon
+ {const C=CAT.userData;const w=windAt(CAT.position.x,0.8,CAT.position.z);if(level>0&&lv===0){C.home.set(1.6,0,6.5)}else if(level===0){C.home.set(4.5,0,6)}
+  if(lv>=3){if(!C.air){C.air=1;toast('ねこも たいふうに まきこまれた〜！',1.4,'まきこまれた')}vortex(CAT.position,C,dt,0.6);C.v.y-=6*dt;C.v.multiplyScalar(Math.exp(-dt*0.8));CAT.position.addScaledVector(C.v,dt);CAT.position.y=clamp(CAT.position.y,0,F.walls<0.3?RM.h-2:30);CAT.rotation.y+=dt*4;
+   if(F.walls<0.3){CAT.position.x=clamp(CAT.position.x,RM.x0+1,RM.x1-1);CAT.position.z=clamp(CAT.position.z,RM.z0+1,10)}}
+  else{if(C.air){C.air=0;C.dizzy=3;toast('ねこ「め、めが まわる ニャ〜」',1.6,'めがまわるにゃ')}C.v.set(0,0,0);CAT.position.y=Math.max(0,CAT.position.y-dt*6);const tx=C.home.x,tz=C.home.z;const slide=lv>=1?w*0.08:0;
+   CAT.position.x+=(tx-CAT.position.x)*dt*0.8;CAT.position.z+=(tz-CAT.position.z)*dt*0.8+slide*dt*6;C.dizzy=Math.max(0,(C.dizzy||0)-dt);CAT.rotation.y=-2.2+(C.dizzy>0?Math.sin(tt*6)*0.6:0)}
+  C.hd.rotation.z=lv>=1&&!C.air?-0.4:0;C.tail.rotation.z=0.5+Math.min(1.2,w*0.15)+Math.sin(tt*(w>1?12:2))*0.2}
+ // camera
+ camA+=(camTA-camA)*Math.min(1,dt*5);const out=F.walls>0.3;const D=out?22:14;const tg=new V3(0.3,out?5:4,3);camera.position.set(tg.x+Math.sin(camA)*D,tg.y+(out?6:2),tg.z+Math.cos(camA)*D);if(shake)camera.position.add(new V3(rand(-1,1),rand(-1,1),0).multiplyScalar(shake*0.1));camera.lookAt(tg);fitOffset();
+ if(Math.floor(tt*4)!==Math.floor((tt-dt)*4))updDisp()}
+function updDisp(){const lv=crazyLv();$('disp').innerHTML=`${level===0?'ていし':'🌀 かいてんちゅう'}　つよさ ${lvName(level)}<small>${F.neck?'くびふり ちゅう　':''}${lv>=4?'⚠ かべが ふきとぶ かぜ！':lv>=3?'⚠ へやの なかで たいふう！':lv?'⚠ ありえない かぜ！':'すずしい〜'}</small>`}
+let last=performance.now();
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-last)/1000);last=now;step(dt);renderer.render(scene,camera)}
+$('go').onclick=()=>{audio();$('title').hidden=true;started=true;toast('「1」を おして かぜを だそう！',1.8)};
+$('mute').textContent=MUTED?'🔇 なし':'🔈 おと';updUI();updDisp();$('load').hidden=true;requestAnimationFrame(frame);
+window.__F={step,F,get level(){return level},setLevel,addObj,get OBJ(){return OBJ},scene,camera,renderer,CAT};
+})();
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('../sw.js').catch(()=>{}));</script>
+</body></html>
