@@ -234,7 +234,7 @@ addEventListener('pointercancel',()=>{drag=null;ARC.forEach(a=>a.visible=false);
 function aimFrom(dx,dy){const sc=Math.min(innerWidth,innerHeight)*0.38;const pw=clamp(Math.hypot(dx,dy)/sc,0,1);const cy=camYaw;const fw=new V3(Math.sin(cy),0,Math.cos(cy)),rt=new V3(-Math.cos(cy),0,Math.sin(cy));
  const dir=fw.clone().multiplyScalar(dy).addScaledVector(rt,-dx);if(dir.lengthSq()<1e-6)dir.copy(fw);dir.normalize();return{dir,pow:pw}}
 const jumpK=()=>Math.pow(F.s,0.42)*(rain>0?1.2:1);
-function jumpVel(j){const k=jumpK()*(F.swim?0.8:1);const h=(3+9.5*j.pow)*k,v=(4.5+8*j.pow)*k;return new V3(j.dir.x*h,v,j.dir.z*h)}
+function jumpVel(j){const k=jumpK();const h=(3+9.5*j.pow)*k,v=(4.5+8*j.pow)*k;return new V3(j.dir.x*h,v,j.dir.z*h)}
 const G=18;
 function jump(j){const v=jumpVel(j);F.vx=v.x;F.vy=v.y;F.vz=v.z;F.yaw=Math.atan2(j.dir.x,j.dir.z);F.mode='air';F.air=0;if(F.swim)splash(F.x,F.z,F.s*0.6);F.swim=0;SFX.jump();if(Math.random()<0.35)SFX.kero();hintDone(0)}
 function previewArc(j){const v=jumpVel(j);let x=F.x,y=F.y,z=F.z;const dt=0.07;for(let i=0;i<ARC.length;i++){for(let k=0;k<2;k++){x+=v.x*dt/2;z+=v.z*dt/2;y+=v.y*dt/2;v.y-=G*dt/2}const a=ARC[i];a.visible=y>-0.2;a.position.set(x,Math.max(0.1,y)+0.3*F.s,z);a.scale.setScalar(0.12*Math.max(1,F.s*0.6))}}
@@ -243,7 +243,7 @@ function onPad(x,z){return PADS.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+0.3*F.s)}
 function physF(dt){if(F.mode!=='air')return;F.air+=dt;F.vy-=G*dt;F.x+=F.vx*dt;F.y+=F.vy*dt;F.z+=F.vz*dt;
  const r=Math.hypot(F.x,F.z);if(r>WR){F.x*=WR/r;F.z*=WR/r;F.vx*=-0.4;F.vz*=-0.4;toast('この さきは やま！',0.8)}
  if(F.vy<0){for(const m of MUSH){if(Math.hypot(m.x-F.x,m.z-F.z)<m.r+0.3*F.s&&F.y<m.top+0.3&&F.y>m.top-1.2){F.y=m.top;F.vy=Math.max(-F.vy*1.05,14*jumpK());SFX.boing();m.sq=1;toast('ボヨーン！',0.7);return}}}
- if(F.y<=0.08){const inPond=Math.hypot(F.x,F.z)<POND;if(inPond&&!onPad(F.x,F.z)){F.y=-0.05*F.s;F.swim=1;splash(F.x,F.z,Math.min(3,0.5+F.s*0.3));SFX.splash();if(F.air>0.4&&Math.random()<0.4)toast('ポチャン！',0.6)}else{F.y=inPond?0.1:0;F.swim=0;SFX.land();for(let i=0;i<5;i++)part(F.x,0.1,F.z,rand(-1,1)*F.s,rand(0.5,1.5)*F.s,rand(-1,1)*F.s,0xc8e8a0,0.4,F.s*0.6,6)}
+ if(F.y<=0.08&&F.vy<=0){const inPond=Math.hypot(F.x,F.z)<POND;if(inPond&&!onPad(F.x,F.z)){F.y=-0.05*F.s;F.swim=1;splash(F.x,F.z,Math.min(3,0.5+F.s*0.3));SFX.splash();if(F.air>0.4&&Math.random()<0.4)toast('ポチャン！',0.6)}else{F.y=inPond?0.1:0;F.swim=0;SFX.land();for(let i=0;i<5;i++)part(F.x,0.1,F.z,rand(-1,1)*F.s,rand(0.5,1.5)*F.s,rand(-1,1)*F.s,0xc8e8a0,0.4,F.s*0.6,6)}
   F.vx=F.vy=F.vz=0;F.mode='idle';F.lt=0}}
 // ---------- rain ----------
 let rain=0,rainCD=90,RD=[];{const m=new THREE.MeshBasicMaterial({color:0xcfe8ff});for(let i=0;i<70;i++){const d=box(0.04,0.8,0.04,m,0,-10,0);d.visible=false;RD.push(d)}}
