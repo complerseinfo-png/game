@@ -41,7 +41,7 @@ canvas{display:block;width:100vw;height:100vh}
 <div id="panel">
  <button class="pb on" data-c="0">👕 ふつう</button>
  <button class="pb" data-c="1">⚡ はやい</button>
- <button class="pb" data-c="2">🫧 あわあわ</button>
+ <button class="pb" data-c="2">🧼 あわあわ</button>
  <button class="pb crazy" data-c="3">🌀 ありえない！</button>
  <div class="row"><button class="pb" id="soap">🧴 せんざい<span id="soapL">0</span></button></div>
  <div class="row"><button class="pb" id="door">🚪 しめる</button><button class="pb" id="view">👀 なかから</button></div>
@@ -153,7 +153,7 @@ function T(b){const g=new THREE.Group();b(g);return g}
 const ITEMS=[
  {ic:'🧦',nm:'くつした',r:0.42,m:0.4,e:0.15,fl:0.25,snd:'soft',make:()=>T(g=>{const c=lam(pick([0xff6a8a,0x5aa8ff,0xffd23b]));cyl(0.2,0.75,c,0,0.15,0,g);const f=cyl(0.2,0.45,c,0.15,-0.25,0,g);f.rotation.z=Math.PI/2;cyl(0.21,0.12,lam(0xffffff),0,0.5,0,g)})},
  {ic:'👕',nm:'Tシャツ',r:0.6,m:0.5,e:0.1,fl:0.3,snd:'soft',make:()=>T(g=>{const c=lam(pick([0xff8a3a,0x3ac8a8,0xffffff,0xa070ff]));box(0.9,0.9,0.12,c,0,0,0,g);for(const s of[-1,1]){const sl=box(0.45,0.32,0.12,c,s*0.58,0.3,0,g);sl.rotation.z=s*0.5}})},
- {ic:'🩳',nm:'ズボン',r:0.6,m:0.6,e:0.1,fl:0.25,snd:'soft',make:()=>T(g=>{const c=lam(0x3a5ab8);box(0.9,0.3,0.14,c,0,0.4,0,g);for(const s of[-1,1]){const l=box(0.4,0.8,0.14,c,s*0.24,-0.1,0,g);l.rotation.z=s*0.12}})},
+ {ic:'👖',nm:'ズボン',r:0.6,m:0.6,e:0.1,fl:0.25,snd:'soft',make:()=>T(g=>{const c=lam(0x3a5ab8);box(0.9,0.3,0.14,c,0,0.4,0,g);for(const s of[-1,1]){const l=box(0.4,0.8,0.14,c,s*0.24,-0.1,0,g);l.rotation.z=s*0.12}})},
  {ic:'🧺',nm:'タオル',r:0.55,m:0.5,e:0.1,fl:0.3,snd:'soft',make:()=>T(g=>{box(1.1,0.75,0.12,lam(pick([0xffb8d8,0xb8e8ff,0xfff0a0])),0,0,0,g);box(1.1,0.1,0.13,lam(0xffffff),0,0.25,0,g)})},
  {ic:'🧢',nm:'ぼうし',r:0.45,m:0.4,e:0.2,fl:0.4,snd:'soft',make:()=>T(g=>{const c=lam(0xe8402a);mesh(new THREE.SphereGeometry(0.4,14,8,0,TAU,0,Math.PI/2),c,0,-0.05,0,g);const b=cyl(0.3,0.05,c,0.35,-0.05,0,g);b.scale.set(0.35,0.05,0.4)})},
  {ic:'⚽',nm:'ボール',r:0.4,m:0.5,e:0.75,fl:0.9,snd:'ball',make:()=>T(g=>{sph(0.4,phong(0xffffff,80),0,0,0,g);for(let i=0;i<5;i++){const a=i/5*TAU;sph(0.12,lam(0x222222),Math.cos(a)*0.32,Math.sin(a)*0.32,0.2,g,1,1,0.5)}sph(0.13,lam(0x222222),0,0,0.37,g,1,1,0.4)})},

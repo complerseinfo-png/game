@@ -63,7 +63,7 @@ canvas{display:block;width:100vw;height:100vh}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud" hidden>
- <div class="chip" id="coinC">🪙 0<small>コイン</small></div>
+ <div class="chip" id="coinC">💰 0<small>コイン</small></div>
  <div class="chip" id="dist">0 m<small>きょり</small></div>
  <div class="chip" id="altC">0 m<small>たかさ</small></div>
 </div>
@@ -125,8 +125,8 @@ let toastT=0;function toast(t,d=1.2,sp){const el=$('toast');el.textContent=t;el.
 const SKEY='buttobi-save';let SV={coins:0,lv:{can:0,fart:0,suit:0,rocket:0,wing:0},best:0,zk:{},areas:{},cleared:0,flights:0};
 try{const s=JSON.parse(localStorage.getItem(SKEY));if(s){Object.assign(SV,s);SV.lv=Object.assign({can:0,fart:0,suit:0,rocket:0,wing:0},s.lv||{});SV.zk=s.zk||{};SV.areas=s.areas||{}}}catch(e){}
 function save(){try{localStorage.setItem(SKEY,JSON.stringify(SV))}catch(e){}}
-const UPG=[{k:'can',ic:'💥',nm:'たいほう',ds:'とびだす いきおいが つよくなる'},{k:'fart',ic:'💨',nm:'おなら',ds:'おならの かいすうと パワー アップ'},{k:'suit',ic:'🟢',nm:'ボヨヨン スーツ',ds:'じめんで よく はねる'},
- {k:'rocket',ic:'🚀',nm:'ロケット',ds:'そらで ロケット ふんしゃ！'},{k:'wing',ic:'🪽',nm:'つばさ',ds:'ゆっくり おちて とおくまで'}];
+const UPG=[{k:'can',ic:'💥',nm:'たいほう',ds:'とびだす いきおいが つよくなる'},{k:'fart',ic:'💨',nm:'おなら',ds:'おならの かいすうと パワー アップ'},{k:'suit',ic:'💚',nm:'ボヨヨン スーツ',ds:'じめんで よく はねる'},
+ {k:'rocket',ic:'🚀',nm:'ロケット',ds:'そらで ロケット ふんしゃ！'},{k:'wing',ic:'🕊️',nm:'つばさ',ds:'ゆっくり おちて とおくまで'}];
 const COST=[60,150,320,640,1200],MAXLV=5;
 const launchV=()=>40+SV.lv.can*13,fartMax=()=>3+SV.lv.fart,fartPow=()=>15+SV.lv.fart*1.6,bounceK=()=>0.45+SV.lv.suit*0.07,rocketT=()=>SV.lv.rocket*1.1,wingCap=()=>SV.lv.wing?15-SV.lv.wing*1.4:999;
 // ================= renderer =================
@@ -214,7 +214,7 @@ const mkBird=(c)=>T(g=>{const w=lam(c);sph(1,w,0,0,0,g,0.5,0.35,0.3);sph(0.24,w,
  [-1,1].forEach(s=>{const p=grp(0,0.1,s*0.2,g);box(0.42,0.05,0.9,lam(c===0xffffff?0xdedede:c),0,0,s*0.45,p);p.userData.s=s;p.name='w'});g.scale.setScalar(1.5)});
 const mkCat=()=>T(g=>{const c=lam(pick([0xf0a040,0xffffff,0x2a2a2a,0x9a9a9a,0xc87a3a]));sph(1,c,0,0.32,0,g,0.42,0.3,0.28);sph(0.24,c,0.42,0.58,0,g);for(const s of[-1,1]){cone(0.08,0.17,c,0.4,0.82,s*0.11,g);sph(0.04,lam(0x2a8a3a),0.62,0.62,s*0.08,g)}
  const t=cyl(0.05,0.55,c,-0.42,0.6,0,g);t.rotation.z=0.5;for(const[a,b]of[[-0.22,-0.12],[-0.22,0.12],[0.22,-0.12],[0.22,0.12]])cyl(0.06,0.3,c,a,0.12,b,g);g.scale.setScalar(1.6)});
-def('tramp',{lab:'トランポリン',ic:'🟦',r:2.3,y:()=>0.9,g:1,make:()=>T(g=>{mesh(new THREE.TorusGeometry(2.2,0.3,8,24),lam(0x3a8aff),0,1,0,g).rotation.x=Math.PI/2;cyl(2.1,0.12,lam(0x222630),0,0.95,0,g);for(let i=0;i<6;i++){const a=i/6*TAU;cyl(0.12,1,lam(0xc8ccd2),Math.cos(a)*2,0.5,Math.sin(a)*2,g)}}),
+def('tramp',{lab:'トランポリン',ic:'🔵',r:2.3,y:()=>0.9,g:1,make:()=>T(g=>{mesh(new THREE.TorusGeometry(2.2,0.3,8,24),lam(0x3a8aff),0,1,0,g).rotation.x=Math.PI/2;cyl(2.1,0.12,lam(0x222630),0,0.95,0,g);for(let i=0;i<6;i++){const a=i/6*TAU;cyl(0.12,1,lam(0xc8ccd2),Math.cos(a)*2,0.5,Math.sin(a)*2,g)}}),
  hit(o){B.vy=Math.max(24,Math.abs(B.vy)*0.95)+SV.lv.suit*2.5;B.vx=Math.max(B.vx,14);SFX.boing();o.sq=1;toast(pick(['ボヨーン！','ポヨ〜ン！']),0.8)}});
 def('fan',{lab:'おおきな せんぷうき',ic:'🌀',r:2.7,y:()=>2.6,g:1,make:()=>T(g=>{box(2.4,0.4,2.4,lam(0x5a8ad8),0,0.2,0,g);cyl(0.2,2.2,lam(0xd8dce8),0,1.3,0,g);const h=grp(0,2.6,0,g);mesh(new THREE.TorusGeometry(2.2,0.12,6,24),lam(0xd8dce8),0,0,0,h).rotation.y=Math.PI/2;
   const bl=grp(0.1,0,0,h);for(let i=0;i<3;i++){const b=box(0.1,1.9,0.7,lam(0x8ad0ff),0,0,0,bl);b.rotation.x=i*TAU/3;b.position.set(0,Math.cos(i*TAU/3)*0.95,Math.sin(i*TAU/3)*0.95)}bl.name='spin'}),
@@ -230,7 +230,7 @@ def('rocketi',{lab:'ロケット アイテム',ic:'🚀',r:1.7,y:()=>rand(4,40),
   mesh(new THREE.TorusGeometry(1.6,0.08,6,24),basic(0xffd23b),0,0,0,g).rotation.y=Math.PI/2}),hit(o){o.mesh.visible=false;B.thrust=Math.max(B.thrust,2.4);SFX.rocket();toast('ロケット ゲット！ ぶっとべ〜！',1.2,'ロケット')}});
 def('barrel',{lab:'たる たいほう',ic:'🛢️',r:2.2,y:()=>rand(8,45),make:()=>T(g=>{const b=grp(0,0,0,g);cyl(1.3,2.8,lam(0x9a6a3a),0,0,0,b);for(const y of[-1.1,0,1.1])mesh(new THREE.TorusGeometry(1.32,0.1,6,18),lam(0x5a3a1a),0,y,0,b).rotation.x=Math.PI/2;cyl(1.05,0.05,lam(0x2a1a0a),0,1.42,0,b);b.name='b'}),
  hit(o){holdBarrel(o)}});
-def('mud',{lab:'どろんこ',ic:'🟫',r:2.8,y:()=>0.2,g:1,low:1,make:()=>T(g=>{const m=cyl(3.2,0.15,lam(0x6a4a2a),0,0.08,0,g);m.scale.z=2.2;for(let i=0;i<4;i++)sph(rand(0.3,0.5),lam(0x5a3a1a),rand(-2,2),0.15,rand(-1.5,1.5),g,1,0.4,1)}),
+def('mud',{lab:'どろんこ',ic:'🍫',r:2.8,y:()=>0.2,g:1,low:1,make:()=>T(g=>{const m=cyl(3.2,0.15,lam(0x6a4a2a),0,0.08,0,g);m.scale.z=2.2;for(let i=0;i<4;i++)sph(rand(0.3,0.5),lam(0x5a3a1a),rand(-2,2),0.15,rand(-1.5,1.5),g,1,0.4,1)}),
  hit(o){if(B.star){B.vy=20;return}B.vx*=0.35;B.vy=Math.max(B.vy,2);burst(o.x,0.5,[0x6a4a2a,0x8a6a3a],18,4,4,0.7,0.8);noise(.4,.25,300,.6);toast('べちゃっ！ どろんこ…',1,'べちゃ')}});
 def('cow',{lab:'うし',ic:'🐮',r:2,y:()=>1.5,g:1,make:()=>T(g=>{const w=lam(0xffffff),k=lam(0x2a2a2a);box(2.6,1.3,1.3,w,0,1.6,0,g);box(0.8,0.6,0.02,k,-0.4,1.8,0.66,g);box(0.6,0.5,0.02,k,0.6,1.4,-0.66,g);box(0.8,0.8,0.8,w,1.55,2,0,g);box(0.4,0.35,0.7,lam(0xffb0b0),2,1.85,0,g);
   for(const s of[-1,1]){cone(0.08,0.35,lam(0xeeeecc),1.6,2.55,s*0.32,g);sph(0.07,k,1.95,2.15,s*0.25,g)}for(const a of[-0.9,0.9])for(const b of[-0.45,0.45])box(0.25,1,0.25,w,a,0.5,b,g)}),
@@ -274,7 +274,7 @@ def('star',{lab:'スター',ic:'⭐',r:1.6,y:()=>rand(4,35),make:()=>T(g=>{const
  hit(o){o.mesh.visible=false;B.star=7;SFX.fanfare();toast('スター！ むてきだ〜！',1.4,'スター')}});
 def('hand',{lab:'おおきな て',ic:'✋',r:3,y:()=>rand(10,40),make:()=>T(g=>{const sk=lam(0xffd2b0);box(3,3.4,0.9,sk,0,0,0,g);for(let i=0;i<4;i++)box(0.65,2.4,0.7,sk,-1.1+i*0.75,2.8,0,g);const t=box(0.7,2,0.7,sk,1.9,0.4,0,g);t.rotation.z=-0.7;cyl(1.3,8,lam(0x3a7ae8),0,-5.5,0,g)}),
  hit(o){B.vx+=42;B.vy=Math.max(B.vy,18);SFX.whoosh();tone(300,.3,'square',.05,-150);toast('おおきな てが ポイッ！',1.2,'ポイッ')}});
-def('coin',{lab:'コイン',ic:'🪙',r:1.1,y:()=>5,make:()=>T(g=>{const c=cyl(0.7,0.16,phong(0xffd23b,120),0,0,0,g);c.rotation.x=Math.PI/2;c.name='coin'}),hit(o){o.mesh.visible=false;got++;coinCombo++;SFX.coin(Math.min(coinCombo,20));part(o.x,o.y,0,0,3,0,0xffe14a,0.4,0.8,0)}});
+def('coin',{lab:'コイン',ic:'💰',r:1.1,y:()=>5,make:()=>T(g=>{const c=cyl(0.7,0.16,phong(0xffd23b,120),0,0,0,g);c.rotation.x=Math.PI/2;c.name='coin'}),hit(o){o.mesh.visible=false;got++;coinCombo++;SFX.coin(Math.min(coinCombo,20));part(o.x,o.y,0,0,3,0,0xffe14a,0.4,0.8,0)}});
 const ZK_KEYS=Object.keys(K);
 const TPL={};function tpl(k){return TPL[k]||(TPL[k]=K[k].make())}
 let OBJ=[],nextX=40;
@@ -301,7 +301,7 @@ function holdTornado(o){let t=0;B.mode='hold';toast('たつまきに まきこ�
 // ================= flow =================
 const ui=(id,on)=>$(id).hidden=!on;
 function showTitle(){['title'].forEach(i=>ui(i,1));['result','shopV','zkV','hud','bar','bDive','bFart','bRock','hint','meter'].forEach(i=>ui(i,0));
- $('tStat').innerHTML=`さいこう きろく <b>${Math.floor(SV.best)}m</b>　🪙 <b class="coin">${SV.coins}</b>　📖 ${zkCount()}/${ZK_KEYS.length}${SV.cleared?'　👑 つき とうちゃく！':''}`;resetWorld();B.mode='idle'}
+ $('tStat').innerHTML=`さいこう きろく <b>${Math.floor(SV.best)}m</b>　💰 <b class="coin">${SV.coins}</b>　📖 ${zkCount()}/${ZK_KEYS.length}${SV.cleared?'　👑 つき とうちゃく！':''}`;resetWorld();B.mode='idle'}
 function zkCount(){return ZK_KEYS.filter(k=>SV.zk[k]).length}
 function resetWorld(){clearObjs();B.x=0;B.y=4.4;B.vx=B.vy=0;B.ang=0;B.av=0;B.thrust=0;B.star=0;B.slip=0;B.cats=0;while(STACK.children.length)STACK.remove(STACK.children[0]);BOY.visible=true;
  barrel.rotation.z=-0.8;bestFlag.position.x=SV.best/DM;bestFlag.visible=SV.best>5;ROCK.position.set(0,0,0);MOONFLAG.visible=false;scene.fog.far=MOBILE?520:700;STARS.material.opacity=0;ending=null;spawnTo(260);
@@ -321,13 +321,13 @@ function endFlight(){const d=ending?GOAL*DM:Math.floor(Math.max(0,B.x)*DM);const
  ui('result',1);['bDive','bFart','bRock'].forEach(i=>ui(i,0));
  $('rT').textContent=ending?'🌕 つきに とうちゃく！！':rec?'🎉 しんきろく！':pick(['とうちゃく！','おつかれさま！','ナイス ぶっとび！']);
  $('rD').innerHTML=`<b>${d}</b> m`;
- const nb=BIO.find(b=>b.x0*DM>d);$('rTxt').innerHTML=`🪙 <b class="coin">+${earned}</b>（ひろった ${got} ＋ きょり ${distC}）　いちばん たかく <b>${Math.floor(maxH*DM)}m</b><br>`+(ending?'👑 クリア！ つきまで ぶっとんだ！':nb?`つぎは「${nb.nm}」まで あと <b>${nb.x0*DM-d}m</b>！`:'')+(newArea.length?`<br>NEW エリア：${newArea.join('、')}`:'');
+ const nb=BIO.find(b=>b.x0*DM>d);$('rTxt').innerHTML=`💰 <b class="coin">+${earned}</b>（ひろった ${got} ＋ きょり ${distC}）　いちばん たかく <b>${Math.floor(maxH*DM)}m</b><br>`+(ending?'👑 クリア！ つきまで ぶっとんだ！':nb?`つぎは「${nb.nm}」まで あと <b>${nb.x0*DM-d}m</b>！`:'')+(newArea.length?`<br>NEW エリア：${newArea.join('、')}`:'');
  $('rTags').innerHTML=metKinds.map(k=>`<span>${K[k].ic} ${K[k].lab}${metNew.includes(k)?' <em>NEW!</em>':''}</span>`).join('')+`<br>📖 ずかん ${zkCount()}/${ZK_KEYS.length}`;
  if(rec&&!ending){SFX.fanfare();say('しんきろく',true)}else SFX.ding();B.mode='done'}
 // ================= shop & zukan =================
 function showShop(){['title','result','zkV'].forEach(i=>ui(i,0));ui('shopV',1);renderShop()}
 function renderShop(){$('sCoin').textContent=SV.coins;$('shopL').innerHTML=UPG.map(u=>{const l=SV.lv[u.k],max=l>=MAXLV,c=COST[l];return`<div class="item"><div class="ic">${u.ic}</div><div class="nm">${u.nm}</div><div class="ds">${u.ds}</div><div class="pips">${[0,1,2,3,4].map(i=>`<i class="${i<l?'on':''}"></i>`).join('')}</div>
- <button data-k="${u.k}" ${max||SV.coins<c?'disabled':''}>${max?'MAX！':`🪙 ${c} で かう`}</button></div>`}).join('');
+ <button data-k="${u.k}" ${max||SV.coins<c?'disabled':''}>${max?'MAX！':`💰 ${c} で かう`}</button></div>`}).join('');
  $('shopL').querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,l=SV.lv[k];if(l>=MAXLV||SV.coins<COST[l])return;SV.coins-=COST[l];SV.lv[k]++;save();SFX.fanfare();say(UPG.find(u=>u.k===k).nm+' レベルアップ',true);renderShop()})}
 function showZk(){['title','result','shopV'].forEach(i=>ui(i,0));ui('zkV',1);$('zkN').textContent=`みつけた もの ${zkCount()} / ${ZK_KEYS.length}`;
  $('zkL').innerHTML=ZK_KEYS.map(k=>SV.zk[k]?`<div><b>${K[k].ic}</b>${K[k].lab}</div>`:`<div class="no"><b>？</b>？？？</div>`).join('')}
@@ -418,7 +418,7 @@ function step(dt){tt+=dt;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.o
  WINGS.rotation.x=SV.lv.wing&&B.vy<0&&!diveHeld?0:0.9;
  // progress bar
  if(!$('bar').hidden){const f=clamp(B.x/GOAL,0,1);$('pin').style.left=(f*100)+'%';$('bpin').style.left=(clamp(SV.best/DM/GOAL,0,1)*100)+'%';
-  $('dist').innerHTML=`${ending?GOAL*DM:Math.floor(Math.max(0,B.x)*DM)} m<small>きょり</small>`;$('coinC').innerHTML=`🪙 ${got}<small>コイン</small>`;$("altC").innerHTML=`${Math.floor(Math.max(0,B.y)*DM)} m<small>たかさ</small>`}
+  $('dist').innerHTML=`${ending?GOAL*DM:Math.floor(Math.max(0,B.x)*DM)} m<small>きょり</small>`;$('coinC').innerHTML=`💰 ${got}<small>コイン</small>`;$("altC").innerHTML=`${Math.floor(Math.max(0,B.y)*DM)} m<small>たかさ</small>`}
  updParts(dt);camUpdate(dt,false)}
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-last)/1000);last=now;step(dt);renderer.render(scene,camera)}
 // progress bar colours
