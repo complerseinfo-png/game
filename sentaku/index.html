@@ -14,7 +14,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#cfe6f4;font-family:"H
 canvas{display:block;width:100vw;height:100vh}
 #tray{position:fixed;left:8px;bottom:8px;right:250px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:auto}
 .it{width:62px;height:62px;border-radius:16px;border:3px solid var(--ink);background:#fff;font-size:34px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 var(--ink);position:relative}
-.it.used{opacity:.3}
+.it .n{position:absolute;top:-8px;right:-8px;background:#ff3a5a;color:#fff;border:2px solid var(--ink);border-radius:12px;min-width:24px;height:24px;font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:center}
 .it:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 #panel{position:fixed;right:8px;top:8px;bottom:8px;width:232px;display:flex;flex-direction:column;gap:6px;pointer-events:auto}
 .pb{font-family:inherit;font-weight:900;font-size:17px;border:3px solid var(--ink);border-radius:14px;padding:6px 8px;background:#fff;box-shadow:0 4px 0 var(--ink);color:var(--ink);text-align:left}
@@ -165,12 +165,13 @@ const ITEMS=[
  {ic:'🧤',nm:'てぶくろ',r:0.4,m:0.3,e:0.15,fl:0.3,snd:'soft',make:()=>T(g=>{const c=lam(0xa070ff);box(0.45,0.5,0.14,c,0,0,0,g);for(let i=0;i<4;i++)box(0.09,0.28,0.12,c,-0.16+i*0.11,0.36,0,g);const t=box(0.1,0.25,0.12,c,0.27,0.05,0,g);t.rotation.z=-0.6})}];
 let IN=[];// items in the drum: {k,x,y,z,vx,vy,ang,av,m,mesh}
 const OUT=[];// items flying around the room
-function updTray(){$('tray').querySelectorAll('.it').forEach((b,i)=>b.classList.toggle('used',IN.some(o=>o.k===i)))}
-$('tray').innerHTML=ITEMS.map((it,i)=>`<button class="it" data-i="${i}" title="${it.nm}">${it.ic}</button>`).join('');
-$('tray').querySelectorAll('.it').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();audio();addItem(+b.dataset.i)}));
+function updTray(){$('tray').querySelectorAll('.it[data-i]').forEach(b=>{const i=+b.dataset.i;const n=IN.filter(o=>o.k===i).length+FLY.filter(f=>f.o.k===i).length;let c=b.querySelector('.n');if(!c){c=document.createElement('span');c.className='n';b.appendChild(c)}c.textContent=n;c.hidden=!n})}
+$('tray').innerHTML=ITEMS.map((it,i)=>`<button class="it" data-i="${i}" title="${it.nm}">${it.ic}</button>`).join('')+'<button class="it" id="empty" style="width:auto;padding:0 10px;font-size:16px;font-weight:900;font-family:inherit">🧺 ぜんぶ<br>だす</button>';
+$('tray').querySelectorAll('.it[data-i]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();audio();addItem(+b.dataset.i)}));
+$('empty').addEventListener('pointerdown',e=>{e.preventDefault();audio();if(state==='run'){toast('いまは せんたくちゅう！',1);return}if(!IN.length){toast('なにも はいってないよ',1);return}if(!doorOpen)openDoor(true);unload()});
 const FLY=[];// items flying from the basket into the drum
 function addItem(k){if(state!=='idle'&&state!=='done'){toast('いまは せんたくちゅう！',1);return}
- const have=IN.findIndex(o=>o.k===k);if(have>=0){removeItem(have);return}
+ if(IN.length+FLY.length>=30){toast('もう ぎゅうぎゅう！ 30こまで',1.2);beep();return}
  if(!doorOpen){openDoor(true)}clearOut();
  const it=ITEMS[k];const m=it.make();scene.add(m);const o={k,x:rand(-0.5,0.5),y:-RD+it.r+0.2,z:rand(-0.6,1.2),vx:0,vy:0,ang:rand(0,TAU),av:0,mesh:m,it};
  FLY.push({o,t:0,p0:new V3(-9,3,5),p1:new V3(DC.x+o.x,DC.y+0.5,ZF-0.3-DEPTH/2+o.z)});tone(500,.15,'sine',.06,300);updTray()}
@@ -265,7 +266,7 @@ const ray=new THREE.Raycaster();
 function tapScene(x,y){ray.setFromCamera({x:x/innerWidth*2-1,y:-(y/innerHeight)*2+1},camera);const hits=ray.intersectObjects([WM,cat],true);if(!hits.length)return;let o=hits[0].object;while(o.parent&&o!==cat&&o!==WM)o=o.parent;
  if(o===cat){tone(800,.16,'triangle',.06,400);tone(1100,.22,'triangle',.05,-600,.14);toast('ニャ〜',0.8);cat.userData.jump=0.6;return}
  if(state==='idle'||state==='done'){if(state==='done'&&doorOpen&&IN.length){unload();return}openDoor(!doorOpen)}else{beep();toast('ロック ちゅう！',0.8)}}
-function unload(){toast('ピカピカ〜！ とりだした！',1.4,'ピカピカ');for(const o of IN){OUT.push({mesh:o.mesh,p:o.mesh.position.clone(),v:new V3(rand(-4,-2),rand(6,9),rand(3,5)),av:new V3(rand(-4,4),rand(-4,4),rand(-4,4)),it:o.it,t:0,basket:1});o.mesh.position.y+=0}IN=[];updTray();tone(880,.2,'sine',.06);tone(1320,.3,'sine',.05,0,.1)}
+function unload(){if(state==='done')toast('ピカピカ〜！ とりだした！',1.4,'ピカピカ');else toast('とりだした！',1);for(const o of IN){OUT.push({mesh:o.mesh,p:o.mesh.position.clone(),v:new V3(rand(-4,-2),rand(6,9),rand(3,5)),av:new V3(rand(-4,4),rand(-4,4),rand(-4,4)),it:o.it,t:0,basket:1});o.mesh.position.y+=0}IN=[];updTray();tone(880,.2,'sine',.06);tone(1320,.3,'sine',.05,0,.1)}
 // ================= frame =================
 let last=performance.now(),tt=0;
 function step(dt){tt+=dt;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}hitCD-=dt;
@@ -281,7 +282,7 @@ function step(dt){tt+=dt;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.o
   if(o.shine>0){o.shine-=dt;if(Math.random()<dt*3)part(o.mesh.position.x,o.mesh.position.y+0.4,o.mesh.position.z,0,1,0,0xffffff,0.5,0.5,0)}}
  // items flying into the drum
  for(let i=FLY.length-1;i>=0;i--){const f=FLY[i];f.t+=dt/0.55;const u=Math.min(1,f.t);const p1=f.p1.clone().applyMatrix4(BODY.matrixWorld);const p=f.p0.clone().lerp(p1,u);p.y+=Math.sin(u*Math.PI)*5;f.o.mesh.position.copy(p);f.o.mesh.rotation.z+=dt*10;
-  if(u>=1){IN.push(f.o);FLY.splice(i,1);noise(.08,.08,400,1);toast(f.o.it.nm+' ポイッ！',0.7)}}
+  if(u>=1){IN.push(f.o);FLY.splice(i,1);noise(.08,.08,400,1);toast(f.o.it.nm+' ポイッ！',0.7);updTray()}}
  // items flying around the room
  for(const o of OUT){o.t+=dt;if(o.basket&&o.t>0.6){o.mesh.visible=false;continue}o.v.y-=G*dt;o.p.addScaledVector(o.v,dt);if(o.p.y<o.it.r){o.p.y=o.it.r;o.v.y=-o.v.y*0.35;o.v.x*=0.7;o.v.z*=0.7;o.av.multiplyScalar(0.6)}
   if(o.p.x<ROOM.x0+0.6){o.p.x=ROOM.x0+0.6;o.v.x*=-0.5}if(o.p.x>ROOM.x1-0.6){o.p.x=ROOM.x1-0.6;o.v.x*=-0.5}if(o.p.z>ROOM.z1){o.p.z=ROOM.z1;o.v.z*=-0.5}if(o.p.z<ROOM.z0+0.6){o.p.z=ROOM.z0+0.6;o.v.z*=-0.5}if(o.p.y>ROOM.h-0.5){o.p.y=ROOM.h-0.5;o.v.y*=-0.5}
