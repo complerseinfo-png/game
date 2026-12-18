@@ -97,6 +97,13 @@ a.game:focus-visible{outline:4px solid #2b7bff;outline-offset:3px}
 .heatericon{background:#ffd8b0}
 .heatericon::before{left:10px;top:8px;width:40px;height:44px;border-radius:7px;background:#faf6ee;border:3px solid #2a1a10}
 .heatericon::after{left:17px;top:16px;width:26px;height:14px;border-radius:3px;background:#120806;box-shadow:inset 0 -6px 0 #ff8a2a,0 18px 0 -4px #b8bcc4}
+.coolericon{background:#bfe6ff}
+.coolericon::before{left:6px;top:12px;width:48px;height:18px;border-radius:8px;background:#fbfbfd;border:3px solid #10243a}
+.coolericon::before{left:6px;top:14px;width:54px;height:20px}
+.coolericon::after{left:14px;top:42px;width:6px;height:14px;border:none;border-radius:3px;background:#5ab4ff;box-shadow:16px 3px 0 #5ab4ff,32px 0 0 #5ab4ff}
+.senpukiicon{background:#c8fff0}
+.senpukiicon::before{left:18px;top:6px;width:30px;height:30px;border-radius:50%;background:#7ad0ff;border:3px solid #10302a;box-shadow:inset 0 0 0 9px #fff}
+.senpukiicon::after{left:30px;top:42px;width:6px;height:18px;border-radius:2px;background:#fafcfd;border:3px solid #10302a}
 .name{font-size:24px;font-weight:800;margin:0}
 .desc{margin:4px 0 0;font-size:15px;line-height:1.5}
 </style>
@@ -195,6 +202,14 @@ a.game:focus-visible{outline:4px solid #2b7bff;outline-offset:3px}
   <a class="game" href="heater/">
     <span class="icon heatericon" aria-hidden="true"></span>
     <span><p class="name">ありえない ファンヒーター</p><p class="desc">カチカチ… ボッ！ あったかい かぜで おもちが ぷく〜っ！ おんどを あげすぎると… 999℃！？</p></span>
+  </a>
+  <a class="game" href="cooler/">
+    <span class="icon coolericon" aria-hidden="true"></span>
+    <span><p class="name">ありえない クーラー</p><p class="desc">あつ〜い へやを ひえひえに！ ゆきが ふって、ゆかが こおって… マイナス999℃！？</p></span>
+  </a>
+  <a class="game" href="senpuki/">
+    <span class="icon senpukiicon" aria-hidden="true"></span>
+    <span><p class="name">ありえない せんぷうき</p><p class="desc">あ〜〜って いうと こえが ふるえる！ かぜを つよく しすぎると へやに たいふう、かべまで ふきとぶ！？</p></span>
   </a>
 </div>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
