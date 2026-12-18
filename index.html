@@ -104,6 +104,9 @@ a.game:focus-visible{outline:4px solid #2b7bff;outline-offset:3px}
 .senpukiicon{background:#c8fff0}
 .senpukiicon::before{left:18px;top:6px;width:30px;height:30px;border-radius:50%;background:#7ad0ff;border:3px solid #10302a;box-shadow:inset 0 0 0 9px #fff}
 .senpukiicon::after{left:30px;top:42px;width:6px;height:18px;border-radius:2px;background:#fafcfd;border:3px solid #10302a}
+.kuukiicon{background:#0a1430;overflow:hidden}
+.kuukiicon::before{left:12px;top:36px;width:44px;height:44px;border-radius:50%;background:#2a7ad8;border:none;box-shadow:inset 8px -6px 0 -2px #4ab84a}
+.kuukiicon::after{left:25px;top:6px;width:16px;height:30px;border-radius:8px;background:#fbfdfc;border:3px solid #10302a;box-shadow:inset 0 -9px 0 -5px #3ad88a}
 .name{font-size:24px;font-weight:800;margin:0}
 .desc{margin:4px 0 0;font-size:15px;line-height:1.5}
 </style>
@@ -210,6 +213,10 @@ a.game:focus-visible{outline:4px solid #2b7bff;outline-offset:3px}
   <a class="game" href="senpuki/">
     <span class="icon senpukiicon" aria-hidden="true"></span>
     <span><p class="name">ありえない せんぷうき</p><p class="desc">あ〜〜って いうと こえが ふるえる！ かぜを つよく しすぎると へやに たいふう、かべまで ふきとぶ！？</p></span>
+  </a>
+  <a class="game" href="kuuki/">
+    <span class="icon kuukiicon" aria-hidden="true"></span>
+    <span><p class="name">ありえない くうきせいじょうき</p><p class="desc">ほこりも ばいきんも シュシュシュ〜！ へや → まち → ちきゅうの くうきまで ピカピカに！</p></span>
   </a>
 </div>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
