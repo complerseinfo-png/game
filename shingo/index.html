@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>しんごう マスター</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#3ab870">
+<style>
+[hidden]{display:none!important}
+:root{--ink:#1a2028}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#cfe8d8;font-family:"Hiragino Maru Gothic ProN","Rounded Mplus 1c",system-ui,sans-serif;color:var(--ink);touch-action:none}
+canvas{display:block;width:100vw;height:100vh}
+#panel{position:fixed;right:8px;top:8px;bottom:8px;width:232px;display:flex;flex-direction:column;gap:6px;overflow:auto}
+.pb{font-family:inherit;font-weight:900;font-size:17px;border:3px solid var(--ink);border-radius:14px;padding:7px 8px;background:#fff;box-shadow:0 4px 0 var(--ink);color:var(--ink);text-align:left}
+.pb:active,.pb.prs{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.pb.on{background:#ffd23b}
+.big{font-size:20px;text-align:center;padding:10px 6px}
+#swNS,#swEW{display:flex;align-items:center;gap:8px;justify-content:center}
+.lamp{display:inline-flex;gap:3px;background:#333;border-radius:10px;padding:3px 5px}
+.lamp i{width:16px;height:16px;border-radius:50%;background:#555;display:block}
+.lamp i.g{background:#2affa8;box-shadow:0 0 8px #2affa8}.lamp i.y{background:#ffd23b;box-shadow:0 0 8px #ffd23b}.lamp i.r{background:#ff3a3a;box-shadow:0 0 8px #ff3a3a}
+#all{background:#ffb0c0}
+.row{display:flex;gap:6px}.row .pb{flex:1;padding:7px 2px;font-size:15px;text-align:center}
+#hud{position:fixed;left:8px;top:8px;display:flex;gap:6px;pointer-events:none}
+.chip{background:rgba(255,255,255,.92);border:3px solid var(--ink);border-radius:14px;padding:3px 10px;font-weight:900;font-size:18px;text-align:center}
+.chip small{display:block;font-size:11px}
+#toast{position:fixed;top:20%;left:0;right:240px;text-align:center;font-size:clamp(22px,4.6vw,44px);font-weight:900;color:#fff;-webkit-text-stroke:2px var(--ink);text-shadow:0 4px 0 var(--ink);pointer-events:none;opacity:0;transition:opacity .2s}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,30,20,.35);padding:12px}
+.card{background:#f6fff8;border:5px solid var(--ink);border-radius:26px;padding:16px 22px;text-align:center;max-width:680px;box-shadow:0 10px 0 var(--ink)}
+.card h1{margin:0;font-size:clamp(30px,6.5vw,52px);color:#2aa860;text-shadow:0 3px 0 #d8f8e0;line-height:1.1}
+.card p{font-weight:800;font-size:16px;margin:8px 0}
+.go{font-family:inherit;font-size:26px;font-weight:900;border:4px solid var(--ink);border-radius:20px;padding:10px 30px;background:#7ae8a8;box-shadow:0 6px 0 var(--ink);color:var(--ink)}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;background:#cfe8d8}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud"><div class="chip" id="cC">🚗 0<small>とおった くるま</small></div><div class="chip" id="cP">🚶 0<small>わたった ひと</small></div><div class="chip" id="cJ">😊<small>どうろ</small></div></div>
+<div id="panel">
+ <button class="pb big" id="swNS"><span class="lamp"><i></i><i></i><i></i></span>たて みち</button>
+ <button class="pb big" id="swEW"><span class="lamp"><i></i><i></i><i></i></span>よこ みち</button>
+ <button class="pb" id="scr">🚶 スクランブル</button>
+ <button class="pb" id="auto">🤖 じどう で かわる</button>
+ <button class="pb" id="all">😱 ぜんぶ あお！？</button>
+ <div class="row"><button class="pb" id="amb">🚑 よぶ</button><button class="pb" id="bus">🚌 よぶ</button><button class="pb" id="fire">🚒 よぶ</button></div>
+ <div class="row"><button class="pb" id="more">➕ くるま ふやす</button><button class="pb" id="mute">🔈 おと</button></div>
+</div>
+<div id="toast"></div>
+<div class="ov" id="title"><div class="card"><h1>🚦 しんごう マスター</h1>
+ <p>きみは こうさてんの しんごう がかり！<br>「たて みち」「よこ みち」を おすと そっちが <b>あお</b>に なるよ。</p>
+ <p>くるまは あおで すすんで あかで とまる。ひとも あおで わたるよ。<br>まっている くるまが ふえすぎないように じょうずに かえてね！</p>
+ <button class="go" id="go">はじめる！</button></div></div>
+<div id="load">よみこみちゅう…</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const MOBILE=/Android|Silk|Mobile|Tablet|iPad|KF[A-Z]/i.test(navigator.userAgent);
+const TAU=Math.PI*2,rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const V3=THREE.Vector3;
+// ================= sound =================
+let ac=null,MASTER=null,MUTED=false,siren=null;try{MUTED=localStorage.getItem('snd-mute')==='1'}catch(e){}
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();MASTER=ac.createGain();MASTER.gain.value=MUTED?0:0.45;MASTER.connect(ac.destination)}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();return ac}
+function tone(f,d,type='sine',v=.06,slide=0,delay=0){const a=audio();if(!a)return;const t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.linearRampToValueAtTime(Math.max(20,f+slide),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.0008,t+d);o.connect(g);g.connect(MASTER);o.start(t);o.stop(t+d+0.05)}
+let NB=null;function nbuf(){const a=audio();if(!NB){NB=a.createBuffer(1,a.sampleRate*2,a.sampleRate);const c=NB.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1}return NB}
+function noise(d,v=.08,freq=1000,q=1,delay=0){const a=audio();if(!a)return;const t=a.currentTime+delay,s=a.createBufferSource();s.buffer=nbuf();s.loop=true;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;f.Q.value=q;const g=a.createGain();g.gain.setValueAtTime(0.0008,t);g.gain.linearRampToValueAtTime(v,t+Math.min(.05,d/4));g.gain.exponentialRampToValueAtTime(0.0008,t+d);s.connect(f);f.connect(g);g.connect(MASTER);s.start(t);s.stop(t+d+0.05)}
+document.addEventListener('visibilitychange',()=>{try{if(document.hidden){if(ac&&ac.state==='running')ac.suspend();if(window.speechSynthesis)speechSynthesis.cancel()}else if(ac&&ac.state==='suspended')ac.resume()}catch(e){}});
+addEventListener('pagehide',()=>{try{if(ac)ac.suspend();if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}});
+let lastSay=0;function say(t,force){if(MUTED)return;const n=performance.now();if(!force&&n-lastSay<1500)return;lastSay=n;try{const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=1.05;u.pitch=1.15;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+const SFX={piyo:()=>{tone(2600,.07,'sine',.035,400);tone(2600,.07,'sine',.035,400,.12)},kakko:()=>{tone(1300,.18,'sine',.04,-60);tone(1050,.25,'sine',.04,-60,.22)},
+ honk:(p=1)=>{tone(420*p,.18,'square',.03);tone(520*p,.18,'square',.025)},brake:()=>{tone(1800,.5,'sawtooth',.015,-300);noise(.4,.04,2500,3)},whistle:()=>{tone(2800,.15,'sine',.06,200);tone(2900,.5,'sine',.06,100,.2)},
+ click:()=>{noise(.05,.1,2000,2);tone(800,.05,'square',.03)}};
+let toastT=0;function toast(t,d=1.4,sp){const el=$('toast');el.textContent=t;el.style.opacity=1;toastT=d;if(sp)say(sp===true?t:sp)}
+// ================= renderer =================
+const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:!MOBILE});renderer.setPixelRatio(MOBILE?1:Math.min(devicePixelRatio||1,1.5));
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ad8ff);scene.fog=new THREE.Fog(0x9ad8ff,120,260);
+const camera=new THREE.PerspectiveCamera(45,1,0.5,600);
+function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}addEventListener('resize',resize);resize();
+scene.add(new THREE.HemisphereLight(0xffffff,0x7a8a70,0.8));const sun=new THREE.DirectionalLight(0xfff8e8,0.55);sun.position.set(30,60,20);scene.add(sun);
+const MC={};const lam=c=>MC['l'+c]||(MC['l'+c]=new THREE.MeshLambertMaterial({color:c})),basic=c=>MC['b'+c]||(MC['b'+c]=new THREE.MeshBasicMaterial({color:c}));
+const BOX=new THREE.BoxGeometry(1,1,1),SPH=new THREE.SphereGeometry(1,12,8),CYL=new THREE.CylinderGeometry(1,1,1,12);
+function mesh(g,m,x=0,y=0,z=0,p){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);(p||scene).add(o);return o}
+function grp(x=0,y=0,z=0,p){const g=new THREE.Group();g.position.set(x,y,z);if(p!==null)(p||scene).add(g);return g}
+function box(w,h,d,m,x,y,z,p){const o=mesh(BOX,m,x,y,z,p);o.scale.set(w,h,d);return o}
+function sph(r,m,x,y,z,p){const o=mesh(SPH,m,x,y,z,p);o.scale.setScalar(r);return o}
+function cyl(r,h,m,x,y,z,p){const o=mesh(CYL,m,x,y,z,p);o.scale.set(r,h,r);return o}
+// ================= the crossroads =================
+const HW=7,L=110;// half width of a road, length of an arm
+{const g=mesh(new THREE.PlaneGeometry(500,500),lam(0x8ac86a),0,-0.02,0);g.rotation.x=-Math.PI/2;
+ const road=lam(0x5a5e66);box(HW*2,0.1,L*2,road,0,0.02,0);box(L*2,0.1,HW*2,road,0,0.021,0);
+ const sw=lam(0xc8c0b0);for(const sx of[-1,1])for(const sz of[-1,1]){box(L,0.4,L,sw,sx*(HW+L/2),0.2,sz*(HW+L/2))}
+ const wm=basic(0xffffff),ym=basic(0xffd23b);
+ // centre lines (yellow, no overtaking) and stop lines
+ for(let s=HW+3;s<L;s+=4){box(0.3,0.03,2.2,wm,0,0.08,s);box(0.3,0.03,2.2,wm,0,0.08,-s);box(2.2,0.03,0.3,wm,s,0.08,0);box(2.2,0.03,0.3,wm,-s,0.08,0)}
+ box(HW,0.03,0.5,wm,-HW/2,0.08,-10.8);box(HW,0.03,0.5,wm,HW/2,0.08,10.8);box(0.5,0.03,HW,wm,-10.8,0.08,HW/2);box(0.5,0.03,HW,wm,10.8,0.08,-HW/2);
+ // zebra crossings
+ for(let i=-6;i<=6;i+=1.6){box(0.9,0.03,2.4,wm,i,0.085,-9);box(0.9,0.03,2.4,wm,i,0.085,9);box(2.4,0.03,0.9,wm,-9,0.085,i);box(2.4,0.03,0.9,wm,9,0.085,i)}
+ // buildings on the corners
+ const B=[[0xffe0b0,'コンビニ'],[0xd8e8ff,'ビル'],[0xffd0d8,'パンや'],[0xe0f0d0,'こうえん']];let k=0;
+ for(const sx of[-1,1])for(const sz of[-1,1]){const x=sx*24,z=sz*24;const kind=k++;if(kind===3){for(let i=0;i<8;i++){const t=grp(x+rand(-9,9),0.4,z+rand(-9,9));cyl(0.4,2.4,lam(0x8a5a2a),0,1.2,0,t);sph(1.8,lam(0x3aa84a),0,3.2,0,t)}continue}
+  const h=kind===1?22:7;box(14,h,14,lam(B[kind][0]),x,h/2+0.4,z);box(14.2,0.6,14.2,lam(0x8a6a4a),x,h+0.7,z);if(kind===0){box(14.1,1.2,0.3,lam(0x3ab870),x,5,z-sz*7.1);box(14.1,1.2,0.3,lam(0x3a8aff),x,5.8,z-sz*7.1)}
+  for(let i=0;i<4;i++)box(2,1.6,0.2,basic(0x9ad8ff),x-4.5+i*3,kind===1?16:3.5,z-sz*7.1)}
+ for(let i=0;i<40;i++){const a=rand(0,TAU),d=rand(45,120);const x=Math.cos(a)*d,z=Math.sin(a)*d;if(Math.abs(x)<HW+4||Math.abs(z)<HW+4)continue;const h=rand(4,14);box(rand(6,10),h,rand(6,10),lam(pick([0xffe8c0,0xe8f0ff,0xffd8d8,0xd8e8d8])),x,h/2+0.4,z)}}
+// ================= signals =================
+// state: car lights per axis 'G' | 'Y' | 'R'; pedestrian lights per axis of the crossing 'G' | 'B' | 'R'
+const SIG={NS:'G',EW:'R',pNS:'R',pEW:'G',scramble:false,all:false};
+// pNS: crossings that cut across the north-south road (north & south crosswalks) -> green when NS cars are red
+const HEADS=[];const lampG=new THREE.SphereGeometry(0.45,12,8);
+function mkHead(axis,x,z,ry){const g=grp(x,0,z);cyl(0.22,7.2,lam(0x9aa0a8),0,3.6,0,g);const arm=box(0.2,0.2,4.5,lam(0x9aa0a8),0,7,2.2,g);
+ const hd=grp(0,6.6,4.2,g);box(3.4,1.2,0.9,lam(0x2a2e34),0,0,0,hd);const L=[];['G','Y','R'].forEach((c,i)=>{const m=mesh(lampG,new THREE.MeshBasicMaterial({color:0x333333}),-1.1+i*1.1,0.45,0.3,hd);m.scale.set(1.05,1.05,1.05);L.push(m)});
+ hd.scale.setScalar(1.5);hd.position.y=6.9;g.rotation.y=ry;HEADS.push({axis,L,g});return g}
+// a car approaching from the north (heading +z) sees the head standing at the north-west corner of its lane, etc.
+mkHead('NS',HW+1.2,-HW-3,Math.PI);mkHead('NS',-HW-1.2,HW+3,0);mkHead('EW',-HW-3,-HW-1.2,Math.PI/2);mkHead('EW',HW+3,HW+1.2,-Math.PI/2);
+const PEDH=[];function mkPed(axisP,x,z,ry){const g=grp(x,0.4,z);g.scale.setScalar(1.3);cyl(0.12,3.2,lam(0x9aa0a8),0,1.6,0,g);const hd=grp(0,3.2,0,g);box(0.9,1.6,0.6,lam(0x2a2e34),0,0,0,hd);const r=mesh(lampG,new THREE.MeshBasicMaterial({color:0x333333}),0,0.55,0.25,hd),gr=mesh(lampG,new THREE.MeshBasicMaterial({color:0x333333}),0,-0.3,0.3,hd);r.scale.setScalar(0.7);gr.scale.setScalar(0.7);g.rotation.y=ry;PEDH.push({axisP,r,gr})}
+for(const s of[-1,1]){mkPed('pNS',-HW-1,s*(HW+2.2),s>0?Math.PI/2:Math.PI/2);mkPed('pNS',HW+1,s*(HW+2.2),-Math.PI/2);mkPed('pEW',s*(HW+2.2),-HW-1,0);mkPed('pEW',s*(HW+2.2),HW+1,Math.PI)}
+const COL={G:0x2affa8,Y:0xffd23b,R:0xff3a3a};
+function drawSignals(t){for(const h of HEADS){const s=SIG[h.axis];h.L.forEach((m,i)=>m.material.color.setHex(['G','Y','R'][i]===s?COL[s]:0x333333))}
+ for(const p of PEDH){const s=SIG[p.axisP];const blinkOn=Math.floor(t*4)%2===0;p.r.material.color.setHex(s==='R'?0xff3a3a:0x333333);p.gr.material.color.setHex(s==='G'||(s==='B'&&blinkOn)?0x2affa8:0x333333)}
+ for(const[id,ax]of[['swNS','NS'],['swEW','EW']]){const s=SIG[ax];const is=$(id).querySelectorAll('.lamp i');['g','y','r'].forEach((c,i)=>is[i].className=['G','Y','R'][i]===s?c:'')}}
+// ================= signal controller =================
+let seq=[],seqT=0,auto=false,autoT=0,policeT=0;
+function busy(){return seq.length>0}
+function run(steps){seq=steps;seqT=0}
+function stepSeq(dt){if(!seq.length)return;seqT+=dt;const s=seq[0];if(!s.done){s.done=1;s.f&&s.f()}if(seqT>=s.t){seq.shift();seqT=0}}
+function toGreen(axis){// make `axis` green the proper way: pedestrians blink, cars go yellow, a moment of all red, then green
+ const other=axis==='NS'?'EW':'NS';if(busy())return;if(SIG[axis]==='G'&&SIG[other]==='R'&&!SIG.scramble){toast(axis==='NS'?'たて みちは もう あおだよ':'よこ みちは もう あおだよ',1);return}
+ SFX.click();const pOther='p'+other;// crossings that are green while `other` is red... the ones beside `axis` traffic are 'p'+other
+ run([{t:0.1,f:()=>{SIG.all=false;policeT=0}},{t:SIG['p'+axis]==='G'?2.4:0.1,f:()=>{if(SIG['p'+axis]==='G')SIG['p'+axis]='B'}},{t:0.1,f:()=>{SIG['p'+axis]='R'}},
+  {t:SIG[other]==='G'?2.4:0.1,f:()=>{if(SIG[other]==='G')SIG[other]='Y'}},{t:1,f:()=>{SIG[other]='R';SIG.scramble=false;SIG.pNS=SIG.pNS==='G'&&axis==='NS'?'R':SIG.pNS;SIG.pEW=SIG.pEW==='G'&&axis==='EW'?'R':SIG.pEW}},
+  {t:0.1,f:()=>{SIG[axis]='G';SIG['p'+other]='G';say(axis==='NS'?'たて みち あお':'よこ みち あお')}}])}
+function scramble(){if(busy())return;SFX.click();run([{t:0.1,f:()=>{SIG.all=false}},{t:2.4,f:()=>{['pNS','pEW'].forEach(p=>{if(SIG[p]==='G')SIG[p]='B'});['NS','EW'].forEach(a=>{if(SIG[a]==='G')SIG[a]='Y'})}},{t:1,f:()=>{SIG.NS=SIG.EW='R';SIG.pNS=SIG.pEW='R'}},
+  {t:7,f:()=>{SIG.scramble=true;SIG.pNS=SIG.pEW='G';toast('スクランブル！ ななめにも わたれるよ',1.6,'スクランブル')}},{t:3,f:()=>{SIG.pNS=SIG.pEW='B'}},{t:1,f:()=>{SIG.pNS=SIG.pEW='R';SIG.scramble=false}},{t:0.1,f:()=>{SIG.NS='G';SIG.pEW='G'}}])}
+function allGreen(){if(busy())return;SFX.click();SIG.all=true;SIG.NS=SIG.EW='G';SIG.pNS=SIG.pEW='R';SIG.scramble=false;toast('ぜんぶ あお！？ あぶな〜い！',1.6,'ぜんぶ あお');policeT=0.01}
+$('swNS').addEventListener('click',()=>{audio();auto=false;$('auto').classList.remove('on');toGreen('NS')});
+$('swEW').addEventListener('click',()=>{audio();auto=false;$('auto').classList.remove('on');toGreen('EW')});
+$('scr').addEventListener('click',()=>{audio();scramble()});
+$('auto').addEventListener('click',()=>{audio();auto=!auto;autoT=0;$('auto').classList.toggle('on',auto);toast(auto?'じどうで かわるよ':'しゅどうに もどしたよ',1)});
+$('all').addEventListener('click',()=>{audio();allGreen()});
+$('mute').addEventListener('click',()=>{MUTED=!MUTED;try{localStorage.setItem('snd-mute',MUTED?'1':'0')}catch(e){}audio();if(MASTER)MASTER.gain.value=MUTED?0:0.45;$('mute').textContent=MUTED?'🔇 なし':'🔈 おと'});
+// ================= vehicles =================
+const TYPES={car:{len:4.2,v:12,make:c=>carMesh(pick([0xff4a4a,0x3a8aff,0xffffff,0xffd23b,0x5ad84a,0x2a2a30,0xa070ff]),c)},taxi:{len:4.2,v:12,make:c=>{carMesh(0xffd23b,c);box(0.8,0.5,0.5,lam(0xff8a2a),0,2.3,0,c)}},
+ bus:{len:10,v:9,make:c=>{box(2.5,2.8,10,lam(0x3ab870),0,1.9,0,c);box(2.55,0.9,9.6,basic(0x9ad8ff),0,2.6,0,c);box(2.6,0.5,10,lam(0xffffff),0,1.2,0,c);wheels(c,[-3.4,3.4],1.2,0.55)}},
+ truck:{len:8,v:9,make:c=>{box(2.5,3.2,5.5,lam(0xe8e8f0),0,2.2,-1.2,c);box(2.4,2.2,2.2,lam(0x3a6ad8),0,1.7,2.9,c);box(2.2,0.8,0.1,basic(0x9ad8ff),0,2.2,4.01,c);wheels(c,[-3,0,2.9],1.2,0.55)}},
+ amb:{len:5.5,v:14,emer:1,make:c=>{box(2.3,2.4,5.5,lam(0xffffff),0,1.7,0,c);box(2.35,0.3,5.5,lam(0xff3a3a),0,1.6,0,c);c.userData.bar=box(1.4,0.3,0.4,basic(0xff3a3a),0,3.05,1,c);wheels(c,[-1.8,1.8],1.1,0.5)}},
+ fire:{len:8,v:13,emer:1,make:c=>{box(2.5,2.6,8,lam(0xe8302a),0,1.8,0,c);box(2.3,0.3,6,lam(0xd8d8d8),0,3.3,-0.8,c);box(0.3,0.3,7,lam(0xc8c8c8),0,3.6,-0.5,c);c.userData.bar=box(1.4,0.3,0.4,basic(0xff3a3a),0,3.3,3.3,c);wheels(c,[-2.8,0,2.8],1.2,0.55)}},
+ police:{len:4.6,v:13,make:c=>{carMesh(0xffffff,c);box(2.05,0.6,4.3,lam(0x1a1a20),0,0.75,0,c);c.userData.bar=box(1.2,0.25,0.4,basic(0xff3a3a),0,2.25,0,c)}}};
+function wheels(c,zs,x,r){for(const z of zs)for(const s of[-1,1]){const w=cyl(r,0.4,lam(0x1a1a1a),s*x,r,z,c);w.rotation.z=Math.PI/2}}
+function carMesh(col,c){box(2.1,1.1,4.2,lam(col),0,0.95,0,c);box(1.9,0.9,2.2,lam(col),0,1.85,-0.2,c);box(1.92,0.7,1.6,basic(0x9ad8ff),0,1.85,0.2,c);wheels(c,[-1.4,1.4],1,0.42);box(0.4,0.25,0.05,basic(0xfff8c0),-0.6,0.95,2.11,c);box(0.4,0.25,0.05,basic(0xfff8c0),0.6,0.95,2.11,c)}
+// lanes: Japan drives on the left
+const DIRS={S:{axis:'NS',d:new V3(0,0,1),lane:new V3(3.3,0,0)},N:{axis:'NS',d:new V3(0,0,-1),lane:new V3(-3.3,0,0)},E:{axis:'EW',d:new V3(1,0,0),lane:new V3(0,0,-3.3)},W:{axis:'EW',d:new V3(-1,0,0),lane:new V3(0,0,3.3)}};
+const CARS=[];let passed=0,crossed=0,spawnT=0,density=1,jam=0,honkCD=0;
+function spawnCar(type,dk){dk=dk||pick(Object.keys(DIRS));const D=DIRS[dk];const T=TYPES[type];const same=CARS.filter(c=>c.dk===dk);const last=same.reduce((m,c)=>Math.min(m,c.s),999);if(last<-L+T.len+4)return null;
+ const g=grp();T.make(g);g.rotation.y=Math.atan2(D.d.x,D.d.z);const c={type,dk,D,T,s:-L,v:T.v*rand(0.8,1),len:T.len,g,wait:0,honked:0};CARS.push(c);place(c);
+ if(T.emer){c.siren=1;toast(type==='amb'?'きゅうきゅうしゃが くるよ！ ピーポー':'しょうぼうしゃが くるよ！ ウーウー',1.8,type==='amb'?'きゅうきゅうしゃが とおります':'しょうぼうしゃが とおります')}return c}
+function place(c){c.g.position.copy(c.D.d).multiplyScalar(c.s).add(c.D.lane)}
+const STOP=-10.8;// front bumper position where cars wait
+function inBox(c){const f=c.s+c.len/2,b=c.s-c.len/2;return f>-HW-1&&b<HW+1}
+function updCars(dt){honkCD-=dt;let waiting=0;const emer=CARS.some(c=>c.siren&&c.s>-60&&c.s<20);
+ for(const c of CARS){const T=c.T,front=c.s+c.len/2;let target=999;
+  // queue behind the car in front
+  let ahead=null;for(const o of CARS){if(o!==c&&o.dk===c.dk&&o.s>c.s&&(!ahead||o.s<ahead.s))ahead=o}if(ahead)target=Math.min(target,ahead.s-ahead.len/2-2);
+  const sig=SIG[c.D.axis];const before=front<STOP+0.3;
+  if(before&&!T.emer){if(sig==='R'||(sig==='Y'&&front<STOP-4))target=Math.min(target,STOP)}
+  if(before&&!T.emer&&emer)target=Math.min(target,STOP);// make way for the ambulance
+  // don't drive into a crossing car
+  if(front<STOP+0.3||(front<-HW+1&&c.v<4)){const cross=CARS.some(o=>o.D.axis!==c.D.axis&&inBox(o));if(cross){target=Math.min(target,STOP);if(sig==='G'&&c.v>3&&honkCD<=0){honkCD=1.2;SFX.brake();SFX.honk(rand(0.9,1.2));if(SIG.all)toast(pick(['キキーッ！ ぶつかる〜！','プップー！ あぶない！']),1)}}}
+  // pedestrians on the crossing in front of us
+  for(const p of PEDS){if(p.state!=='cross')continue;const ps=c.D.axis==='NS'?p.pos.z*c.D.d.z:p.pos.x*c.D.d.x;const pl=c.D.axis==='NS'?p.pos.x:p.pos.z;const laneC=c.D.axis==='NS'?c.D.lane.x:c.D.lane.z;if(Math.abs(pl-laneC)<2.4&&ps>front-0.5&&ps<front+8)target=Math.min(target,ps-1.5)}
+  const gap=target-front;const vmax=T.v*(T.emer?1:1);const vT=gap>=900?vmax:Math.max(0,Math.min(vmax,Math.sqrt(Math.max(0,2*14*(gap-0.3)))));
+  c.v+=(vT-c.v)*Math.min(1,dt*(vT<c.v?6:1.5));if(gap<0.5&&c.v<1)c.v=Math.max(0,c.v-dt*10);c.s+=c.v*dt;place(c);
+  if(c.v<0.5&&front<STOP+1){c.wait+=dt;waiting++}else c.wait=0;
+  if(c.wait>12&&!c.honked&&honkCD<=0){c.honked=1;honkCD=2;SFX.honk(rand(0.8,1.1));toast(pick(['はやく あおに して〜','まだかな〜','プップー！']),1.2)}
+  if(c.g.userData.bar)c.g.userData.bar.material.color.setHex(Math.floor(tt*6)%2?0xff3a3a:0x5a0a0a);
+  if(!c.counted&&c.s>HW+2){c.counted=1;passed++}}
+ for(let i=CARS.length-1;i>=0;i--)if(CARS[i].s>L){scene.remove(CARS[i].g);CARS.splice(i,1)}
+ jam=waiting;
+ // siren sound
+ if(emer&&Math.floor(tt*1.6)!==Math.floor((tt-dt)*1.6)){const hi=Math.floor(tt*1.6)%2;tone(hi?960:770,0.6,'square',.02)}}
+// ================= pedestrians =================
+const PEDS=[];const CW={// crosswalks: start/end of each, and which pedestrian light controls it
+ N:{a:new V3(-HW-2,0,-9),b:new V3(HW+2,0,-9),p:'pNS'},S:{a:new V3(-HW-2,0,9),b:new V3(HW+2,0,9),p:'pNS'},W:{a:new V3(-9,0,-HW-2),b:new V3(-9,0,HW+2),p:'pEW'},E:{a:new V3(9,0,-HW-2),b:new V3(9,0,HW+2),p:'pEW'}};
+function mkPerson(){const g=grp();const kid=Math.random()<0.4;const s=kid?0.75:1;const shirt=lam(pick([0xff6a8a,0x3a8aff,0xffd23b,0x5ad84a,0xff8a3a,0xa070ff,0xffffff]));
+ box(0.7*s,1.1*s,0.45*s,shirt,0,1.3*s,0,g);for(const x of[-0.18,0.18]){const l=box(0.25*s,0.8*s,0.3*s,lam(0x2a3a6a),x*s,0.4*s,0,g);l.name='leg'}sph(0.32*s,lam(0xffd9b8),0,2.15*s,0,g);sph(0.33*s,lam(0x3a2a1a),0,2.3*s,-0.05,g).scale.set(0.33*s,0.22*s,0.33*s);
+ if(kid){const hat=mesh(new THREE.SphereGeometry(0.36*s,12,8,0,TAU,0,Math.PI/2),lam(0xffd23b),0,2.32*s,0,g);box(0.6*s,0.7*s,0.35*s,lam(pick([0xe8302a,0x2a2a30,0xff8ab0])),0,1.4*s,-0.4*s,g)}
+ else if(Math.random()<0.3){const u=grp(0.45,2.4,0,g);cyl(0.03,1.2,lam(0x333333),0,-0.4,0,u);mesh(new THREE.SphereGeometry(0.8,12,6,0,TAU,0,Math.PI/2.4),lam(pick([0xff6a8a,0x3a8aff,0x5ad84a])),0,0.25,0,u)}
+ return g}
+function spawnPed(){const keys=Object.keys(CW);const k=pick(keys);const C=CW[k];const fromA=Math.random()<0.5;const a=fromA?C.a:C.b,b=fromA?C.b:C.a;
+ // they walk in along the sidewalk first
+ const out=a.clone().sub(b).normalize();let side=new V3(out.z,0,-out.x);if(side.dot(a)<0)side.negate();const start=a.clone().addScaledVector(side,rand(5,16)).setY(0);
+ const g=mkPerson();scene.add(g);const p={g,pos:start.clone(),path:[a.clone().addScaledVector(out,0.6),b.clone(),b.clone().addScaledVector(b.clone().sub(a).normalize(),1).addScaledVector(side,rand(8,22))],k,C,state:'walk',sp:rand(1.6,2.2),ph:rand(0,6),wait:0};
+ p.pos.y=0.4;PEDS.push(p);return p}
+function spawnDiag(){// scramble crossing: corner to opposite corner
+ const sx=Math.random()<0.5?-1:1,sz=Math.random()<0.5?-1:1;const a=new V3(sx*(HW+2),0.4,sz*(HW+2)),b=new V3(-sx*(HW+2),0.4,-sz*(HW+2));const g=mkPerson();scene.add(g);PEDS.push({g,pos:a.clone(),path:[b,b.clone().add(new V3(-sx*20,0,0))],k:'X',C:{p:'X'},state:'cross',sp:rand(1.8,2.4),ph:0,wait:0,diag:1})}
+let pedT=0;
+function updPeds(dt){for(let i=PEDS.length-1;i>=0;i--){const p=PEDS[i];const tgt=p.path[0];if(!tgt){scene.remove(p.g);PEDS.splice(i,1);continue}
+  let go=true;const light=p.diag?(SIG.scramble?'G':'B'):SIG[p.C.p];
+  if(p.state==='walk'&&p.path.length===3){const d=p.pos.distanceTo(tgt);if(d<0.4){// at the kerb
+    if(light==='G'){p.state='cross';p.path.shift();if(Math.random()<0.3)toast(pick(['みぎ ひだり みて わたろう！','てを あげて わたるよ！']),1)}else{go=false;p.wait+=dt}}}
+  if(p.state==='cross'&&p.path.length===2&&light==='B')p.sp=Math.max(p.sp,3.4);// hurry when blinking
+  if(p.state==='cross'&&p.path.length===2&&p.pos.distanceTo(tgt)<0.4){p.state='walk2';p.path.shift();crossed++}
+  if(p.state==='walk2'&&p.path.length===1&&p.pos.distanceTo(tgt)<0.5){p.path.shift()}
+  const kid=p.g.children.length>6;
+  if(go&&tgt){const d=tgt.clone().setY(0.4).sub(p.pos);const L=d.length();if(L>0.01){p.pos.addScaledVector(d.normalize(),Math.min(L,p.sp*dt));p.g.rotation.y=Math.atan2(d.x,d.z)}p.ph+=dt*p.sp*4}
+  p.g.position.copy(p.pos);p.g.position.y=0.4+(go?Math.abs(Math.sin(p.ph))*0.12:0);p.g.children.forEach(c=>{if(c.name==='leg')c.rotation.x=go?Math.sin(p.ph+(c.position.x>0?Math.PI:0))*0.6:0});
+  // raise a hand while crossing
+  }}
+// ================= police officer (shows up when everything is green) =================
+const COP=grp(0,0,0);{box(1,1.4,0.6,lam(0x2a3a8a),0,1.5,0,COP);sph(0.35,lam(0xffd9b8),0,2.55,0,COP);cyl(0.38,0.3,lam(0x2a3a8a),0,2.85,0,COP);box(0.9,0.1,0.4,lam(0x1a1a20),0,2.75,0.3,COP);for(const x of[-0.2,0.2])box(0.3,0.9,0.35,lam(0x2a3a8a),x,0.45,0,COP);COP.userData.arm=box(0.25,1.1,0.25,lam(0x2a3a8a),0.65,2.3,0,COP);COP.userData.arm.rotation.z=-1.2}COP.visible=false;
+// ================= camera =================
+let camA=0.65,camTA=0.65,drag=null;
+$('c').addEventListener('pointerdown',e=>{audio();drag={x:e.clientX,a:camTA,cx:e.clientX,cy:e.clientY,moved:false}});
+addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>8)drag.moved=true;camTA=drag.a-dx*0.005});
+addEventListener('pointerup',()=>{if(drag&&!drag.moved)tap(drag.cx,drag.cy);drag=null});
+const ray=new THREE.Raycaster();
+function tap(x,y){ray.setFromCamera({x:x/innerWidth*2-1,y:-(y/innerHeight)*2+1},camera);const hs=ray.intersectObjects(HEADS.map(h=>h.g),true);if(hs.length){let o=hs[0].object;while(o.parent&&o.parent!==scene)o=o.parent;const h=HEADS.find(q=>q.g===o);if(h){auto=false;$('auto').classList.remove('on');toGreen(h.axis);return}}
+ const cs=ray.intersectObjects(CARS.map(c=>c.g),true);if(cs.length){SFX.honk(rand(0.8,1.3));toast('プップー！',0.6)}}
+function fitOffset(){const W=innerWidth,H=innerHeight;const pw=$('panel').offsetWidth+16;const ox=pw/2,oy=-20;if(!camera.view||!camera.view.enabled||Math.abs(camera.view.offsetX-ox)>0.5||camera.view.fullWidth!==W)camera.setViewOffset(W,H,ox,oy,W,H)}
+// ================= main =================
+let tt=0,started=false,soundT=0;
+function step(dt){tt+=dt;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
+ stepSeq(dt);
+ if(auto&&!busy()){autoT+=dt;if(autoT>11){autoT=0;toGreen(SIG.NS==='G'?'EW':'NS')}}
+ // all green: the police officer comes and sorts it out
+ if(SIG.all){policeT+=dt;COP.visible=true;COP.position.y=0.1;COP.rotation.y+=dt*1.2;COP.userData.arm.rotation.z=-1.2+Math.sin(tt*10)*0.6;if(Math.floor(policeT*1.2)!==Math.floor((policeT-dt)*1.2))SFX.whistle();
+  if(policeT>1.2&&!SIG.copSaid){SIG.copSaid=1;toast('おまわりさん「ピピーッ！ ぜんぶ あおは あぶないよ〜！」',2.4,'ぜんぶ あおは あぶないよ')}if(policeT>7){SIG.copSaid=0;toGreen('NS')}}else COP.visible=false;
+ // crossing sounds for people
+ soundT-=dt;if(soundT<=0){soundT=1;if(SIG.pNS==='G')SFX.piyo();else if(SIG.pEW==='G')SFX.kakko()}
+ // traffic
+ if(started){spawnT-=dt;if(spawnT<=0){spawnT=rand(1.3,2.4)/density;const r=Math.random();spawnCar(r<0.06?'bus':r<0.12?'truck':r<0.18?'taxi':r<0.2?'police':'car')}
+  pedT-=dt;if(pedT<=0){pedT=rand(1.2,2.4);if(PEDS.length<26)spawnPed();if(SIG.scramble&&Math.random()<0.6)spawnDiag()}}
+ updCars(dt);updPeds(dt);drawSignals(tt);
+ $('cC').innerHTML=`🚗 ${passed}<small>とおった くるま</small>`;$('cP').innerHTML=`🚶 ${crossed}<small>わたった ひと</small>`;$('cJ').innerHTML=`${jam>=10?'😡':jam>=6?'😣':'😊'}<small>まってる ${jam}だい</small>`;
+ if(jam>=10&&honkCD<=0&&Math.random()<dt*0.5){honkCD=2;toast('じゅうたい だ〜！ しんごうを かえて！',1.6,'じゅうたいだ')}
+ camA+=(camTA-camA)*Math.min(1,dt*5);const D=44;camera.position.set(Math.sin(camA)*D,34,Math.cos(camA)*D);camera.lookAt(0,1,0);fitOffset()}
+let last=performance.now();
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-last)/1000);last=now;step(dt);renderer.render(scene,camera)}
+$('amb').addEventListener('click',()=>{audio();spawnCar('amb')});$('bus').addEventListener('click',()=>{audio();spawnCar('bus')||toast('いま いっぱい！',0.8)});$('fire').addEventListener('click',()=>{audio();spawnCar('fire')});
+$('more').addEventListener('click',()=>{audio();density=density>=2.5?0.6:density+0.6;toast(density>=2.4?'くるま いっぱい モード！':density<1?'くるま すくなめ':'くるま ふつう',1)});
+$('go').onclick=()=>{audio();$('title').hidden=true;started=true;for(let i=0;i<6;i++){spawnCar('car');}toast('「よこ みち」を おして あおに してみよう！',2.2)};
+$('mute').textContent=MUTED?'🔇 なし':'🔈 おと';drawSignals(0);$('load').hidden=true;requestAnimationFrame(frame);
+window.__S={step,SIG,CARS,PEDS,toGreen,scramble,allGreen,get passed(){return passed},get crossed(){return crossed},get jam(){return jam},scene,camera,renderer,start:()=>$('go').click(),spawnCar};
+})();
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('../sw.js').catch(()=>{}));</script>
+</body></html>
