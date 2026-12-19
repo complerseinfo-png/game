@@ -110,6 +110,9 @@ a.game:focus-visible{outline:4px solid #2b7bff;outline-offset:3px}
 .shingoicon{background:#8ac86a;overflow:hidden}
 .shingoicon::before{left:6px;top:14px;width:54px;height:20px;border-radius:10px;background:#2a2e34;border:none;box-shadow:inset 6px 0 0 -1px #2a2e34}
 .shingoicon::after{left:11px;top:18px;width:12px;height:12px;border-radius:50%;border:none;background:#2affa8;box-shadow:17px 0 0 #555,34px 0 0 #555}
+.coastericon{background:linear-gradient(#2a4a8a,#6a9ad8);overflow:hidden}
+.coastericon::before{left:4px;top:18px;width:58px;height:40px;border:5px solid #d8202a;border-bottom:none;border-radius:50% 50% 0 0;background:transparent}
+.coastericon::after{left:0;top:56px;width:72px;height:16px;border:none;border-radius:0;background:#6f8f4e}
 .name{font-size:24px;font-weight:800;margin:0}
 .desc{margin:4px 0 0;font-size:15px;line-height:1.5}
 </style>
@@ -224,6 +227,10 @@ a.game:focus-visible{outline:4px solid #2b7bff;outline-offset:3px}
   <a class="game" href="shingo/">
     <span class="icon shingoicon" aria-hidden="true"></span>
     <span><p class="name">しんごう マスター</p><p class="desc">きみは しんごう がかり！ あおで すすんで あかで とまる。スクランブルや きゅうきゅうしゃも！</p></span>
+  </a>
+  <a class="game" href="coaster/">
+    <span class="icon coastericon" aria-hidden="true"></span>
+    <span><p class="name">リアル ジェットコースター</p><p class="desc">きみが うんてんしゅ！ アクセルと ブレーキで はしって、えきの あかい せんに ぴったり とめよう</p></span>
   </a>
 </div>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
