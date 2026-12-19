@@ -37,7 +37,7 @@ canvas{display:block;width:100vw;height:100vh}
 #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;background:#9fc4e8;color:#0c1420}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="hud"><div class="g" id="spd"><b>0</b><small>km/h</small></div><div class="g" id="gg"><b>1.0</b><small>G</small></div><div class="g" id="lap"><b>0</b><small>しゅう</small></div></div>
+<div id="hud"><div class="g" id="spd"><b>0</b><small>km/h</small></div><div class="g" id="gg"><b>1.0</b><small>G</small></div><div class="g" id="lap"><b>0</b><small>コイン</small></div></div>
 <div id="tr"><button class="sb" id="view">🎥 してん: うしろ</button><button class="sb" id="qual">✨ がしつ: きれい</button><button class="sb" id="mute">🔈 おと</button></div>
 <button class="pedal" id="brk"><b>⏹</b>ブレーキ</button>
 <button class="pedal" id="acc"><b>▲</b>アクセル</button>
@@ -45,7 +45,7 @@ canvas{display:block;width:100vw;height:100vh}
 <div id="msg"></div>
 <div class="ov" id="title"><div class="card"><h1>🎢 リアル ジェットコースター</h1>
  <p>きみが うんてんしゅ！<br><b>アクセル</b>で かそく、<b>ブレーキ</b>で げんそく。<br>たかい やまは スピードが たりないと のぼれずに もどっちゃう…！</p>
- <p>1しゅう したら えきの <b style="color:#c8302a">あかい せん</b>に ぴったり とめよう！</p>
+ <p>⚠ スピードを だしすぎると レールから <b>とびだす</b>！ とちゅうの <b>ジャンプ</b>は ちょうどいい スピードで とびこえて！<br>きんの わっか＝コイン、あおい わっか＝ブースト。<br>1しゅう したら えきの <b style="color:#c8302a">あかい せん</b>に ぴったり とめよう！</p>
  <button class="big" id="go">しゅっぱつ！</button></div></div>
 <div class="ov" id="res" hidden><div class="card"><h1 id="rT"></h1><p id="rP"></p><button class="big" id="again">もう いっしゅう！</button></div></div>
 <div id="load">よみこみちゅう…</div>
@@ -116,20 +116,23 @@ for(let i=0;i<=N;i++){const a=P[(i-1+N)%N],b=P[(i+1)%N];T.push(b.clone().sub(a).
 const STATION={s0:0,s1:50/DS*DS,stop:46};// metres along the track
 function frameAt(s,o){s=((s%LEN)+LEN)%LEN;const f=s/DS,i=Math.floor(f)%N,u=f-Math.floor(f),j=(i+1)%N;o.p.lerpVectors(P[i],P[j],u);o.t.lerpVectors(T[i],T[j],u).normalize();o.u.lerpVectors(U[i],U[j],u).normalize();return o}
 const fr=()=>({p:new V3(),t:new V3(),u:new V3()});
+// the jump: rails are missing just past the crest of the first hill after the loop
+const GAPJ=(()=>{let best=0,by=-1;for(let i=0;i<N;i++){const q=P[i];if(q.x>95&&q.x<115&&q.z>90&&q.y>by){by=q.y;best=i}}const s0=best*DS+1;return{s0,s1:s0+16}})();
+const inGap=x=>{x=((x%LEN)+LEN)%LEN;return x>GAPJ.s0-0.5&&x<GAPJ.s1+0.5};
 // --- track meshes
-class Rail extends THREE.Curve{constructor(off,up){super();this.off=off;this.up=up;this.o=fr()}getPoint(t,target=new V3()){frameAt(t*LEN,this.o);const r=new V3().crossVectors(this.o.t,this.o.u).normalize();return target.copy(this.o.p).addScaledVector(r,this.off).addScaledVector(this.o.u,this.up)}}
+class Rail extends THREE.Curve{constructor(off,up){super();this.off=off;this.up=up;this.o=fr()}getPoint(t,target=new V3()){frameAt(GAPJ.s1+t*(LEN-(GAPJ.s1-GAPJ.s0)),this.o);const r=new V3().crossVectors(this.o.t,this.o.u).normalize();return target.copy(this.o.p).addScaledVector(r,this.off).addScaledVector(this.o.u,this.up)}}
 const steel=new THREE.MeshPhongMaterial({color:0xc8202a,specular:0xffffff,shininess:90,envMap:ENV,reflectivity:0.35,combine:THREE.MixOperation});
 const steelDk=new THREE.MeshPhongMaterial({color:0xa81a20,specular:0x888888,shininess:60,envMap:ENV,reflectivity:0.2,combine:THREE.MixOperation});
 const segs=Math.floor(LEN/1.2);
-for(const[off,up,r,m]of[[0.62,0,0.085,steel],[-0.62,0,0.085,steel],[0,-0.62,0.26,steelDk]]){scene.add(new THREE.Mesh(new THREE.TubeGeometry(new Rail(off,up),segs,r,8,true),m))}
+for(const[off,up,r,m]of[[0.62,0,0.085,steel],[-0.62,0,0.085,steel],[0,-0.62,0.26,steelDk]]){scene.add(new THREE.Mesh(new THREE.TubeGeometry(new Rail(off,up),segs,r,8,false),m))}
 {// ties: a little C-bracket every 1.4 m
  const n=Math.floor(LEN/1.4);const g=new THREE.BoxGeometry(1.36,0.1,0.12);const im=new THREE.InstancedMesh(g,steelDk,n),im2=new THREE.InstancedMesh(new THREE.BoxGeometry(0.1,0.62,0.1),steelDk,n*2);const m4=new THREE.Matrix4(),o=fr(),q=new THREE.Quaternion(),mx=new THREE.Matrix4();
- for(let i=0;i<n;i++){frameAt(i*1.4,o);const r=new V3().crossVectors(o.t,o.u).normalize();mx.makeBasis(r,o.u,o.t);q.setFromRotationMatrix(mx);m4.compose(o.p.clone().addScaledVector(o.u,-0.36),q,new V3(1,1,1));im.setMatrixAt(i,m4);
+ for(let i=0;i<n;i++){frameAt(i*1.4,o);if(inGap(i*1.4)){m4.makeScale(0,0,0);im.setMatrixAt(i,m4);im2.setMatrixAt(i*2,m4);im2.setMatrixAt(i*2+1,m4);continue}const r=new V3().crossVectors(o.t,o.u).normalize();mx.makeBasis(r,o.u,o.t);q.setFromRotationMatrix(mx);m4.compose(o.p.clone().addScaledVector(o.u,-0.36),q,new V3(1,1,1));im.setMatrixAt(i,m4);
   for(const s of[-1,1]){m4.compose(o.p.clone().addScaledVector(r,s*0.4).addScaledVector(o.u,-0.42),q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0,0,1),s*0.7)),new V3(1,1,1));im2.setMatrixAt(i*2+(s>0?1:0),m4)}}scene.add(im);scene.add(im2)}
 // supports: white steel columns with cross bracing and concrete footers
 {const white=new THREE.MeshPhongMaterial({color:0xe4e8ec,specular:0x666666,shininess:40,envMap:ENV,reflectivity:0.15,combine:THREE.MixOperation});const conc=new THREE.MeshLambertMaterial({color:0xa8a49c});
  const cols=[],braces=[],feet=[];const o=fr();let last=null;
- for(let s=3;s<LEN;s+=7){frameAt(s,o);if(o.u.y<0.5||s<STATION.s1+4&&s>STATION.s0-2)continue;const base=o.p.clone().addScaledVector(o.u,-0.88);const h=base.y;if(h<2.5){last=null;continue}
+ for(let s=3;s<LEN;s+=7){frameAt(s,o);if(o.u.y<0.5||s<STATION.s1+4&&s>STATION.s0-2||(s>GAPJ.s0-4&&s<GAPJ.s1+4))continue;const base=o.p.clone().addScaledVector(o.u,-0.88);const h=base.y;if(h<2.5){last=null;continue}
   const r=new V3().crossVectors(o.t,o.u).normalize();r.y=0;r.normalize();const two=h>14;
   const tops=two?[base.clone().addScaledVector(r,-0.9),base.clone().addScaledVector(r,0.9)]:[base];
   const legs=two?[new V3(base.x-r.x*(0.9+h*0.06),0,base.z-r.z*(0.9+h*0.06)),new V3(base.x+r.x*(0.9+h*0.06),0,base.z+r.z*(0.9+h*0.06))]:[new V3(base.x,0,base.z)];
@@ -148,6 +151,17 @@ for(const[off,up,r,m]of[[0.62,0,0.085,steel],[-0.62,0,0.085,steel],[0,-0.62,0.26
  const so=fr();frameAt(STATION.stop,so);const sl=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.06,3.2),new THREE.MeshBasicMaterial({color:0xff2a2a}));sl.position.copy(so.p).add(new V3(0,0.25,0));sl.lookAt(sl.position.clone().add(new V3(so.t.z,0,-so.t.x)));scene.add(sl);
  const sc=document.createElement('canvas');sc.width=512;sc.height=128;const c=sc.getContext('2d');c.fillStyle='#c8302a';c.fillRect(0,0,512,128);c.fillStyle='#fff';c.font='900 64px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('STATION えき',256,66);const st=new THREE.CanvasTexture(sc);
  const sg=new THREE.Mesh(new THREE.PlaneGeometry(10,2.5),new THREE.MeshBasicMaterial({map:st,side:THREE.DoubleSide}));sg.position.set(0,9.6,-7.05);g.add(sg)}
+// warning boards and bumpers at the jump
+{const o=fr();const sc=document.createElement('canvas');sc.width=256;sc.height=128;const c=sc.getContext('2d');c.fillStyle='#ffd23b';c.fillRect(0,0,256,128);c.fillStyle='#1a1a1a';for(let i=-2;i<8;i++){c.beginPath();c.moveTo(i*40,0);c.lineTo(i*40+20,0);c.lineTo(i*40-20,128);c.lineTo(i*40-40,128);c.fill()}c.fillStyle='#ffd23b';c.fillRect(30,30,196,68);c.fillStyle='#c8102a';c.font='900 54px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('JUMP!',128,66);
+ const tex=new THREE.CanvasTexture(sc);for(const[x,side]of[[GAPJ.s0-28,1],[GAPJ.s0-28,-1]]){frameAt(x,o);const r=new V3().crossVectors(o.t,o.u).normalize();const b=new THREE.Mesh(new THREE.PlaneGeometry(4,2),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));b.position.copy(o.p).addScaledVector(r,side*4).add(new V3(0,2.5,0));b.lookAt(b.position.clone().sub(o.t));scene.add(b)}
+ const bm=new THREE.MeshPhongMaterial({color:0xffd23b,shininess:60});for(const x of[GAPJ.s0,GAPJ.s1]){frameAt(x,o);const k=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.5,0.3),bm);k.position.copy(o.p).addScaledVector(o.u,-0.1);k.lookAt(k.position.clone().add(o.t));scene.add(k)}}
+// rings over the track: gold = coins, blue = boost
+const RINGS=[];{const gm=new THREE.MeshPhongMaterial({color:0xffc83a,specular:0xffffff,shininess:120,emissive:0x5a3a00,envMap:ENV,reflectivity:0.3,combine:THREE.MixOperation}),bm=new THREE.MeshPhongMaterial({color:0x3ab0ff,specular:0xffffff,shininess:120,emissive:0x0a3a6a});const g=new THREE.TorusGeometry(1.9,0.16,8,28);const o=fr();
+ for(let x=STATION.s1+45,k=0;x<LEN-70;x+=21,k++){if(inGap(x)||inGap(x+8)||inGap(x-8))continue;frameAt(x,o);const boost=k%5===2;const m=new THREE.Mesh(g,boost?bm:gm);m.position.copy(o.p).addScaledVector(o.u,1.15);m.lookAt(m.position.clone().add(o.t));scene.add(m);RINGS.push({s:x,m,boost,got:false})}}
+// sparks and dust
+const PP=[];const pG=new THREE.IcosahedronGeometry(0.25,0);
+function part(p,vel,c,life,size=1,g=9.8){let o=PP.find(q=>!q.on);if(!o){if(PP.length>=160)return;o={m:new THREE.Mesh(pG,new THREE.MeshBasicMaterial({color:c}))};scene.add(o.m);PP.push(o)}o.on=1;o.m.visible=true;o.m.material.color.setHex(c);o.m.position.copy(p);o.v=vel.clone();o.t=o.l=life;o.s=size;o.g=g}
+function updParts(dt){for(const o of PP){if(!o.on)continue;o.t-=dt;if(o.t<=0){o.on=0;o.m.visible=false;continue}o.v.y-=o.g*dt;o.m.position.addScaledVector(o.v,dt);if(o.m.position.y<0.1){o.m.position.y=0.1;o.v.y*=-0.3}o.m.scale.setScalar(o.s*Math.min(1,o.t/o.l*1.5))}}
 // a few low hills far away, that is all the scenery
 {const hm=new THREE.MeshLambertMaterial({color:0x7a9a6a,flatShading:true});for(let i=0;i<14;i++){const a=i/14*TAU+rand(-0.1,0.1),d=rand(700,1000);const h=new THREE.Mesh(new THREE.ConeGeometry(rand(120,220),rand(40,110),7),hm);h.position.set(Math.cos(a)*d+80,0,Math.sin(a)*d+45);scene.add(h)}}
 // ================= the train =================
@@ -173,10 +187,32 @@ for(let k=0;k<NC;k++){const g=new THREE.Group();scene.add(g);const b=new THREE.M
 // riders sit two per row: spread them
 CARS.forEach(c=>{let k=0;c.g.children.forEach(ch=>{if(ch.isGroup){ch.position.x=k%2?0.3:-0.3;k++}})});
 // ================= ride state =================
-let s=STATION.s0+2,v=0,acc=false,brk=false,lap=0,running=false,stoppedT=0,passedStation=false,view=0,G=1,maxV=0,lapStart=0,tt=0,started=false,returning=false;
+let s=STATION.s0+2,v=0,acc=false,brk=false,lap=0,running=false,stoppedT=0,passedStation=false,view=0,G=1,maxV=0,lapStart=0,tt=0,started=false,returning=false,mode='track',JP=null,CR=null,coins=0,lastLp=0;
+let REC={v:0,fly:0,coins:0};try{REC=Object.assign(REC,JSON.parse(localStorage.getItem('coaster-rec')||'{}'))}catch(e){}
+function saveRec(){try{localStorage.setItem('coaster-rec',JSON.stringify(REC))}catch(e){}}
 const O=fr(),O2=fr(),m4=new THREE.Matrix4(),qq=new THREE.Quaternion();
-function placeTrain(){for(let k=0;k<NC;k++){const c=CARS[k];frameAt(s-k*GAP,O);const r=new V3().crossVectors(O.t,O.u).normalize();m4.makeBasis(new V3().crossVectors(O.u,O.t),O.u,O.t);c.g.quaternion.setFromRotationMatrix(m4);c.g.position.copy(O.p).addScaledVector(O.u,0.1);
+function placeTrain(){if(mode==='crash')return;if(mode==='jump'){placeJump();return}for(let k=0;k<NC;k++){const c=CARS[k];frameAt(s-k*GAP,O);const r=new V3().crossVectors(O.t,O.u).normalize();m4.makeBasis(new V3().crossVectors(O.u,O.t),O.u,O.t);c.g.quaternion.setFromRotationMatrix(m4);c.g.position.copy(O.p).addScaledVector(O.u,0.1);
   const h=Math.max(0,O.p.y);c.sh.position.set(O.p.x,0.03,O.p.z);c.sh.scale.set(1.2+h*0.02,1.8+h*0.02,1);c.sh.material.opacity=clamp(0.32-h*0.006,0.05,0.32);c.sh.rotation.z=-Math.atan2(O.t.z,O.t.x)+Math.PI/2}}
+function placeJump(){// the train follows the trail of the lead car through the air
+ const tr=JP.trail;for(let k=0;k<NC;k++){const c=CARS[k];let need=k*GAP,i=tr.length-1;while(i>0&&need>0){need-=tr[i].distanceTo(tr[i-1]);i--}const p=tr[Math.max(0,i)],q=tr[Math.min(tr.length-1,i+1)];const d=q.clone().sub(p);if(d.lengthSq()<1e-6)d.copy(JP.vel);d.normalize();
+  const up=new V3(0,1,0).sub(d.clone().multiplyScalar(d.y)).normalize();m4.makeBasis(new V3().crossVectors(up,d),up,d);c.g.quaternion.setFromRotationMatrix(m4);c.g.position.copy(p);c.sh.position.set(p.x,0.03,p.z);c.sh.material.opacity=clamp(0.32-p.y*0.006,0.05,0.32)}}
+function startJump(){mode='jump';frameAt(s,O);const tr=[];for(let x=s-(NC*GAP+3);x<=s;x+=0.5){const o=fr();frameAt(x,o);tr.push(o.p.clone().addScaledVector(o.u,0.1))}JP={p:O.p.clone().addScaledVector(O.u,0.1),vel:O.t.clone().multiplyScalar(v),trail:tr,t:0};
+ msg('ジャンプ〜〜！！',1.4,'ジャンプ');noise(.6,.1,1500,.6)}
+function jumpStep(dt){JP.t+=dt;JP.vel.y-=GRAV*dt;JP.p.addScaledVector(JP.vel,dt);JP.trail.push(JP.p.clone());if(JP.trail.length>400)JP.trail.shift();
+ for(let x=GAPJ.s1;x<GAPJ.s1+90;x+=0.5){frameAt(x,O2);const dx=JP.p.x-O2.p.x,dz=JP.p.z-O2.p.z;if(dx*dx+dz*dz<2.5){const dy=JP.p.y-O2.p.y;
+   if(dy<1.2&&dy>-4.5&&JP.vel.y<1){s=x;v=Math.max(2,JP.vel.dot(O2.t));mode='track';JP=null;noise(.3,.18,300,1);tone(90,.3,'sine',.12,-30);msg(pick(['ナイス ジャンプ！！','ちゃくち せいこう！','すご〜い！ とんだ〜！']),1.6,'ナイスジャンプ');for(let i=0;i<14;i++)part(O2.p,new V3(rand(-3,3),rand(1,4),rand(-3,3)),0xffd23b,0.6,0.5);return}
+   if(dy<=-4.5){crash(x<GAPJ.s1+6?'とどかなかった〜！ スピードが たりない！':'レールに ぶつかった〜！');return}}}
+ if(JP.p.y<0.6)crash('おちた〜〜！')}
+function crash(why){if(mode==='crash')return;const from=mode==='jump'?JP.p.clone():CARS[0].g.position.clone();const baseV=mode==='jump'?JP.vel.clone():(frameAt(s,O),O.t.clone().multiplyScalar(v).addScaledVector(O.u,4));
+ mode='crash';CR={t:0,from,bodies:CARS.map((c,k)=>({p:c.g.position.clone(),v:baseV.clone().multiplyScalar(1-k*0.05).add(new V3(rand(-3,3),rand(2,6),rand(-3,3))),q:c.g.quaternion.clone(),w:new V3(rand(-4,4),rand(-3,3),rand(-4,4)),hit:0})),done:0};
+ msg(why,2,why);noise(1.2,.25,800,.5);tone(400,1,'sawtooth',.06,-300);shake=0.6}
+function crashStep(dt){CR.t+=dt;CARS.forEach((c,k)=>{const b=CR.bodies[k];b.v.y-=GRAV*dt;b.p.addScaledVector(b.v,dt);
+  if(b.p.y<0.8){b.p.y=0.8;if(b.v.y<-3){if(!CR.boom){CR.boom=1;noise(1.5,.4,120,.6);tone(50,1,'sine',.3,-20);shake=1.4;msg('ドッカーーン！！',1.6,'どっかーん')}for(let i=0;i<10;i++)part(b.p,new V3(rand(-5,5),rand(2,8),rand(-5,5)),pick([0x8a6a4a,0xb89a6a,0xffd23b,0xff8a2a]),1.2,rand(0.6,1.4))}
+   b.v.y=Math.abs(b.v.y)*0.3;b.v.x*=0.75;b.v.z*=0.75;b.w.multiplyScalar(0.7)}
+  const dq=new THREE.Quaternion().setFromEuler(new THREE.Euler(b.w.x*dt,b.w.y*dt,b.w.z*dt));b.q.multiply(dq);c.g.position.copy(b.p);c.g.quaternion.copy(b.q);c.sh.position.set(b.p.x,0.03,b.p.z)});
+ if(CR.t>4.2&&!CR.done){CR.done=1;const fly=Math.hypot(CR.bodies[0].p.x-CR.from.x,CR.bodies[0].p.z-CR.from.z);const rec=fly>REC.fly;if(rec){REC.fly=fly;saveRec()}running=false;
+  $('rT').textContent='💥 だっせん〜！';$('rP').innerHTML=`とんだ きょり <b>${fly.toFixed(0)}m</b>${rec?' 🏆 しんきろく！':''}<br>さいこう そくど <b>${Math.round(maxV*3.6)} km/h</b>　コイン <b>${coins}</b><br><small>スピードを だしすぎると とびだすよ。ジャンプは ちょうどいい スピードで！</small>`;$('res').hidden=false}}
+function resetTrain(){mode='track';JP=null;CR=null;s=STATION.s0+2;v=0;running=false;passedStation=false;returning=false;RINGS.forEach(r=>{r.got=false;r.m.visible=true});coins=0;placeTrain()}
 // pedals
 const hold=(el,on,off)=>{el.addEventListener('pointerdown',e=>{e.preventDefault();audio();el.classList.add('prs');on()});['pointerup','pointercancel','pointerleave'].forEach(n=>el.addEventListener(n,()=>{el.classList.remove('prs');off()}))};
 hold($('acc'),()=>{acc=true;if(!running&&started)depart()},()=>acc=false);hold($('brk'),()=>brk=true,()=>brk=false);
@@ -184,18 +220,25 @@ addEventListener('keydown',e=>{if(e.code==='ArrowUp'||e.code==='KeyW'){acc=true;
 const VIEWS=['うしろ','まえの せき','よこ'];$('view').addEventListener('click',()=>{view=(view+1)%3;$('view').textContent='🎥 してん: '+VIEWS[view]});
 $('qual').addEventListener('click',()=>{QUAL=(QUAL+2)%3;try{localStorage.setItem('coaster-q',QUAL)}catch(e){}applyQ()});
 $('mute').addEventListener('click',()=>{MUTED=!MUTED;try{localStorage.setItem('snd-mute',MUTED?'1':'0')}catch(e){}audio();if(MASTER)MASTER.gain.value=MUTED?0:0.5;$('mute').textContent=MUTED?'🔇 おと なし':'🔈 おと'});
-function depart(){running=true;passedStation=false;returning=false;stoppedT=0;lapStart=tt;msg('しゅっぱつ しんこう！',1.4,'しゅっぱつ しんこう');[784,988,1175].forEach((f,i)=>tone(f,.25,'sine',.06,0,i*.15))}
+function depart(){if(mode!=='track')resetTrain();RINGS.forEach(r=>{r.got=false;r.m.visible=true});coins=0;lastLp=((s%LEN)+LEN)%LEN;running=true;passedStation=false;returning=false;stoppedT=0;lapStart=tt;msg('しゅっぱつ しんこう！',1.4,'しゅっぱつ しんこう');[784,988,1175].forEach((f,i)=>tone(f,.25,'sine',.06,0,i*.15))}
 $('go').onclick=()=>{audio();$('title').hidden=true;started=true;msg('アクセルを おして しゅっぱつ！',2,'アクセルを おしてね')};
-$('again').onclick=()=>{$('res').hidden=true;msg('アクセルで しゅっぱつ！',1.6)};
+$('again').onclick=()=>{$('res').hidden=true;if(mode!=='track')resetTrain();msg('アクセルで しゅっぱつ！',1.6)};
 // ================= physics =================
 const GRAV=9.81;let warnT=0;
-function physics(dt){if(!running)return;frameAt(s,O);
+function physics(dt){if(!running)return;if(mode==='jump'){jumpStep(dt);return}if(mode==='crash'){crashStep(dt);return}frameAt(s,O);
  let a=-GRAV*O.t.y-0.0011*v*Math.abs(v)-0.12*Math.sign(v);
  if(acc&&v<36)a+=7.5;if(brk){a+=v>0?-9:v<0?9:0;if(Math.abs(v)<0.4&&!acc){v=0;a=0}}
- v+=a*dt;s+=v*dt;if(v>maxV)maxV=v;
+ v+=a*dt;s+=v*dt;if(v>maxV){maxV=v;if(v>REC.v){REC.v=v;saveRec()}}
  // G: centripetal + gravity in the car's up direction
  frameAt(s+1,O2);const curv=O2.t.clone().sub(O.t).multiplyScalar(1/1);const gv=new V3(0,GRAV,0).add(curv.multiplyScalar(v*v));G+=((gv.dot(O.u)/GRAV)-G)*Math.min(1,dt*4);
  const lapPos=((s%LEN)+LEN)%LEN;
+ if(v>0&&lastLp<GAPJ.s0&&lapPos>=GAPJ.s0&&lapPos<GAPJ.s1){lastLp=lapPos;startJump();return}
+ for(const r of RINGS){if(!r.got&&v>0&&lastLp<r.s&&lapPos>=r.s&&lapPos-lastLp<5){r.got=true;r.m.visible=false;if(r.boost){v+=9;tone(500,.4,'sawtooth',.05,700);msg('ブースト！！',0.8)}else{coins++;tone(1320,.08,'square',.04);tone(1760,.12,'square',.035,0,.06)}}}
+ lastLp=lapPos;
+ // flying off the rails: too fast over a crest, or too slow upside down
+ const outside=lapPos>STATION.s1+5&&lapPos<LEN-10;if(outside&&O.u.y>0&&G<-2.4&&v>8&&lapPos>GAPJ.s0-25&&lapPos<GAPJ.s0){startJump();msg('はやすぎて とびだした〜！ とどくか！？',1.6,'とびだした');return}
+ if(outside&&((O.u.y>0&&G<-2.4&&v>8)||(O.u.y<-0.3&&G<-0.35))){crash(O.u.y<0?'おちる〜〜！ スピードが たりない！':'とびだした〜〜！ スピード だしすぎ！');return}
+ if(outside&&O.u.y>0&&G<-1.2&&warnT<=0){warnT=1.5;msg('あぶない！ うきすぎ〜！ ブレーキ！',1.2)}
  if(!passedStation&&lapPos>STATION.s1+30&&lapPos<LEN-80)passedStation=true;
  if(passedStation&&!returning&&lapPos>LEN-70){returning=true;msg('えきが ちかいよ！ ブレーキで あかい せんに とめよう',2.2,'ブレーキで とめよう')}
  if(v<-0.5&&O.t.y>0.15&&Math.random()<dt*0.5)msg('スピードが たりない〜！ もどってる！ アクセル！',1.6,'アクセル');
@@ -204,11 +247,13 @@ function physics(dt){if(!running)return;frameAt(s,O);
  if(passedStation&&lapPos>STATION.s1+12&&lapPos<STATION.s1+40&&returning){returning=false;passedStation=false;lap++;msg('とまれなかった〜！ もう いっしゅう！',2,'もういっしゅう')}}
 function judge(pos){const err=Math.abs(pos-STATION.stop);const stars=err<0.6?3:err<2?2:err<5?1:0;const t=tt-lapStart;
  $('rT').textContent=stars===3?'🎯 ぴったり ていしゃ！':stars===2?'👍 じょうず！':stars===1?'もうすこし！':'とまったけど…';
- $('rP').innerHTML=`${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}<br>あかい せんから <b>${err.toFixed(1)}m</b><br>さいこう そくど <b>${Math.round(maxV*3.6)} km/h</b>　タイム <b>${t.toFixed(1)}びょう</b>`;
+ $('rP').innerHTML=`${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}<br>あかい せんから <b>${err.toFixed(1)}m</b><br>さいこう そくど <b>${Math.round(maxV*3.6)} km/h</b>　コイン <b>${coins}</b>/${RINGS.filter(r=>!r.boost).length}　タイム <b>${t.toFixed(1)}びょう</b><br><small>きろく: さいこう そくど ${Math.round(REC.v*3.6)}km/h　とんだ きょり ${REC.fly.toFixed(0)}m</small>`;
  setTimeout(()=>{$('res').hidden=false},900);[523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',.07,0,i*.12));say(stars===3?'ぴったり ていしゃ':'とうちゃく',true);maxV=0}
 // ================= camera =================
 const camP=new V3(),camL=new V3(),camU=new V3(0,1,0);let camInit=false,sideCam=null;
-function updCam(dt){frameAt(s,O);const lead=O.p.clone();
+function updCam(dt){if(mode!=='track'){const L=CARS[0].g.position;const vel=mode==='jump'?JP.vel:CR.bodies[0].v;const d=new V3(vel.x,0,vel.z);if(d.lengthSq()<0.1)d.set(1,0,0);d.normalize();const side=new V3(-d.z,0,d.x);
+  const want=L.clone().addScaledVector(d,-10).addScaledVector(side,9).add(new V3(0,5,0));camP.lerp(want,1-Math.exp(-dt*3));camera.position.copy(camP);if(shake>0)camera.position.add(new V3(rand(-1,1),rand(-1,1),rand(-1,1)).multiplyScalar(shake*0.4));camera.up.set(0,1,0);camera.lookAt(L);camera.fov=55;camera.updateProjectionMatrix();return}
+ frameAt(s,O);const lead=O.p.clone();
  if(view===1){const eye=O.p.clone().addScaledVector(O.u,1.55).addScaledVector(O.t,0.1);camera.position.copy(eye);frameAt(s+6,O2);camera.up.copy(O.u);camera.lookAt(O2.p.clone().addScaledVector(O2.u,0.9));camera.fov=72}
  else if(view===0){frameAt(s-(NC*GAP+4.5),O2);const back=O2.p.clone().addScaledVector(O2.u,2.4).add(new V3(0,1.2,0));const look=lead.clone().addScaledVector(O.u,0.8);const k=camInit?1-Math.exp(-dt*5):1;camP.lerp(back,k);camL.lerp(look,k);camU.lerp(new V3(0,1,0).lerp(O.u,0.35).normalize(),k);camInit=true;camera.position.copy(camP);camera.up.copy(camU);camera.lookAt(camL);camera.fov=60}
  else{// trackside: pick a camera point a bit ahead of the train and hold it
@@ -217,18 +262,19 @@ function updCam(dt){frameAt(s,O);const lead=O.p.clone();
  camera.updateProjectionMatrix()}
 // ================= main =================
 let last=performance.now();
+let shake=0;
 function step(dt){tt+=dt;if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
- const n=4;for(let i=0;i<n;i++)physics(dt/n);placeTrain();
+ const sdt=mode==='jump'?dt*0.45:dt;const n=4;for(let i=0;i<n;i++)physics(sdt/n);placeTrain();updParts(dt);shake=Math.max(0,shake-dt*1.2);RINGS.forEach(r=>{if(!r.got)r.m.rotateZ(dt*1.5)});
  // riders put their hands up when it gets exciting
  const wild=Math.abs(v)>18||G<0.4||G>2.6;ARMS.forEach((a,i)=>{a.rotation.z=(wild?(i%2?-2.6:2.6):(i%2?-0.25:0.25))+Math.sin(tt*6+i)*0.1});
  snd(running?v:0,acc&&running,brk);
- if(running&&G<0.2&&warnT<=0){warnT=3;msg(pick(['ふわっ！ エアタイム！','うく〜〜！']),1.2)}if(running&&G>3.2&&warnT<=0){warnT=3;msg('ずっしり！ '+G.toFixed(1)+'G！',1.2)}warnT-=dt;
- $('spd').firstChild.textContent=Math.round(Math.abs(v)*3.6);$('gg').firstChild.textContent=G.toFixed(1);$('lap').firstChild.textContent=lap;
+ if(running&&mode==='track'&&G<0.2&&G>-1.2&&warnT<=0){warnT=3;msg(pick(['ふわっ！ エアタイム！','うく〜〜！']),1.2)}if(running&&mode==='track'&&G>3.2&&warnT<=0){warnT=3;msg('ずっしり！ '+G.toFixed(1)+'G！',1.2)}warnT-=dt;
+ $('spd').firstChild.textContent=Math.round(Math.abs(v)*3.6);$('gg').firstChild.textContent=G.toFixed(1);$('lap').firstChild.textContent=coins;
  const lp=((s%LEN)+LEN)%LEN;$('bar').querySelector('i').style.left=(lp/LEN*100)+'%';$('bar').querySelector('s').style.left=(STATION.stop/LEN*100)+'%';
  updCam(dt)}
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-last)/1000);last=now;step(dt);renderer.render(scene,camera)}
 applyQ();$('mute').textContent=MUTED?'🔇 おと なし':'🔈 おと';placeTrain();$('load').hidden=true;requestAnimationFrame(frame);
-window.__C={step,get s(){return s},set s(x){s=x},get v(){return v},set v(x){v=x},setAcc:x=>acc=x,setBrk:x=>brk=x,depart,get running(){return running},get G(){return G},LEN,STATION,scene,camera,renderer,setView:x=>{view=x},get lap(){return lap},U,P,T,N};
+window.__C={get mode(){return mode},GAPJ,RINGS,get coins(){return coins},resetTrain,step,get s(){return s},set s(x){s=x},get v(){return v},set v(x){v=x},setAcc:x=>acc=x,setBrk:x=>brk=x,depart,get running(){return running},get G(){return G},LEN,STATION,scene,camera,renderer,setView:x=>{view=x},get lap(){return lap},U,P,T,N};
 })();
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('../sw.js').catch(()=>{}));</script>
