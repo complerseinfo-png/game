@@ -98,7 +98,7 @@ const sunL=new THREE.DirectionalLight(0xfff2dc,1.0);sunL.position.copy(SUN).mult
 {const t=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#6f8f4e';g.fillRect(0,0,256,256);for(let i=0;i<5000;i++){const v=Math.random();g.fillStyle=`rgba(${v<0.5?40:150},${v<0.5?70:170},${v<0.5?30:90},.12)`;g.fillRect(Math.random()*256,Math.random()*256,2,2)}const tx=new THREE.CanvasTexture(c);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(120,120);return tx})();
  const gr=new THREE.Mesh(new THREE.PlaneGeometry(4000,4000),new THREE.MeshLambertMaterial({map:t}));gr.rotation.x=-Math.PI/2;scene.add(gr)}
 // ================= track: a closed spline with rotation-minimising frames and banking =================
-const CP=[[-70,2.2,0],[-20,2.2,0],[25,2.4,0],[60,3.5,0],[88,14,0],[106,36,0],[122,47,0],[138,40,0],[156,12,0],[178,4,0],[208,5,3],[238,9,20],[252,14,46],[240,18,72],[212,19,86],[188,13,87],
+const CP=[[-70,2.2,0],[-20,2.2,0],[25,2.4,0],[60,3.5,0],[84,9,0],[100,27.5,0],[110,35.8,0],[120,40.8,0],[130,42.5,0],[140,40.8,0],[150,35.8,0],[160,27.5,0],[172,11,0],[188,4,0],[208,5,3],[238,9,20],[252,14,46],[240,18,72],[212,19,86],[188,13,87],
  [170,4.5,87],[154,6.5,87.6],[144,17,88.4],[148,28.5,89.2],[157,32.5,90],[166,28.5,90.8],[170,17,91.6],[162,6.5,92.4],[146,4.5,93],[122,5,93],[104,17,93],[88,5,93],[70,14,93],[54,5,93],[28,5,93],[-6,7,86],[-42,9,70],[-78,9,46],[-98,7,22],[-96,4,6],[-84,2.5,0.5]];
 const curve=new THREE.CatmullRomCurve3(CP.map(p=>new V3(p[0],p[1],p[2])),true,'centripetal');
 const LEN=curve.getLength(),DS=0.5,N=Math.floor(LEN/DS);
@@ -111,8 +111,9 @@ for(let i=0;i<=N;i++){const a=P[(i-1+N)%N],b=P[(i+1)%N];T.push(b.clone().sub(a).
  // remove the twist that piles up around the closed circuit
  const end=U[N],st=U[0];const ang=Math.atan2(new V3().crossVectors(end,st).dot(T[0]),end.dot(st));for(let i=0;i<=N;i++){U[i].applyAxisAngle(T[i],ang*i/N).normalize()}}
 // banking into flat curves (not on the loop)
-{const B=[];for(let i=0;i<=N;i++){const a=T[(i-6+N)%N],b=T[(i+6)%N];const ha=Math.atan2(a.x,a.z),hb=Math.atan2(b.x,b.z);let d=hb-ha;d=Math.atan2(Math.sin(d),Math.cos(d));const k=d/(12*DS);const flat=Math.abs(T[i].y)<0.45&&U[i].y>0.6;B.push(flat?clamp(Math.atan(18*18*k/9.81),-1.1,1.1):0)}
- for(let i=0;i<=N;i++){let s=0,c=0;for(let j=-24;j<=24;j++){s+=B[(i+j+N)%N];c++}const b=s/c;if(Math.abs(b)>0.01)U[i].applyAxisAngle(T[i],-b).normalize()}}
+{const B=[];for(let i=0;i<=N;i++){const a=T[(i-6+N)%N],b=T[(i+6)%N];const k=b.clone().sub(a).multiplyScalar(1/(12*DS));k.y=0;// horizontal curvature, points to the inside
+  const right=new V3().crossVectors(T[i],U[i]).normalize();const kr=k.dot(right);const flat=Math.abs(T[i].y)<0.45&&U[i].y>0.6;B.push(flat?clamp(Math.atan(18*18*kr/9.81),-1.1,1.1):0)}
+ for(let i=0;i<=N;i++){let sm=0,c=0;for(let j=-24;j<=24;j++){sm+=B[(i+j+N)%N];c++}const b=sm/c;if(Math.abs(b)>0.01){const right=new V3().crossVectors(T[i],U[i]).normalize();U[i].multiplyScalar(Math.cos(b)).addScaledVector(right,Math.sin(b)).normalize()}}}
 const STATION={s0:0,s1:50/DS*DS,stop:46};// metres along the track
 function frameAt(s,o){s=((s%LEN)+LEN)%LEN;const f=s/DS,i=Math.floor(f)%N,u=f-Math.floor(f),j=(i+1)%N;o.p.lerpVectors(P[i],P[j],u);o.t.lerpVectors(T[i],T[j],u).normalize();o.u.lerpVectors(U[i],U[j],u).normalize();return o}
 const fr=()=>({p:new V3(),t:new V3(),u:new V3()});
@@ -200,7 +201,7 @@ function startJump(){mode='jump';frameAt(s,O);const tr=[];for(let x=s-(NC*GAP+3)
  msg('ジャンプ〜〜！！',1.4,'ジャンプ');noise(.6,.1,1500,.6)}
 function jumpStep(dt){JP.t+=dt;JP.vel.y-=GRAV*dt;JP.p.addScaledVector(JP.vel,dt);JP.trail.push(JP.p.clone());if(JP.trail.length>400)JP.trail.shift();
  for(let x=GAPJ.s1;x<GAPJ.s1+90;x+=0.5){frameAt(x,O2);const dx=JP.p.x-O2.p.x,dz=JP.p.z-O2.p.z;if(dx*dx+dz*dz<2.5){const dy=JP.p.y-O2.p.y;
-   if(dy<1.2&&dy>-4.5&&JP.vel.y<1){s=x;v=Math.max(2,JP.vel.dot(O2.t));mode='track';JP=null;noise(.3,.18,300,1);tone(90,.3,'sine',.12,-30);msg(pick(['ナイス ジャンプ！！','ちゃくち せいこう！','すご〜い！ とんだ〜！']),1.6,'ナイスジャンプ');for(let i=0;i<14;i++)part(O2.p,new V3(rand(-3,3),rand(1,4),rand(-3,3)),0xffd23b,0.6,0.5);return}
+   if(dy<1.2&&dy>-4.5&&JP.vel.y<1){s=x;v=Math.max(2,JP.vel.dot(O2.t));mode='track';JP=null;G=1;negT=0;lastLp=((s%LEN)+LEN)%LEN;noise(.3,.18,300,1);tone(90,.3,'sine',.12,-30);msg(pick(['ナイス ジャンプ！！','ちゃくち せいこう！','すご〜い！ とんだ〜！']),1.6,'ナイスジャンプ');for(let i=0;i<14;i++)part(O2.p,new V3(rand(-3,3),rand(1,4),rand(-3,3)),0xffd23b,0.6,0.5);return}
    if(dy<=-4.5){crash(x<GAPJ.s1+6?'とどかなかった〜！ スピードが たりない！':'レールに ぶつかった〜！');return}}}
  if(JP.p.y<0.6)crash('おちた〜〜！')}
 function crash(why){if(mode==='crash')return;const from=mode==='jump'?JP.p.clone():CARS[0].g.position.clone();const baseV=mode==='jump'?JP.vel.clone():(frameAt(s,O),O.t.clone().multiplyScalar(v).addScaledVector(O.u,4));
@@ -224,7 +225,7 @@ function depart(){if(mode!=='track')resetTrain();RINGS.forEach(r=>{r.got=false;r
 $('go').onclick=()=>{audio();$('title').hidden=true;started=true;msg('アクセルを おして しゅっぱつ！',2,'アクセルを おしてね')};
 $('again').onclick=()=>{$('res').hidden=true;if(mode!=='track')resetTrain();msg('アクセルで しゅっぱつ！',1.6)};
 // ================= physics =================
-const GRAV=9.81;let warnT=0;
+const GRAV=9.81;let warnT=0,negT=0;
 function physics(dt){if(!running)return;if(mode==='jump'){jumpStep(dt);return}if(mode==='crash'){crashStep(dt);return}frameAt(s,O);
  let a=-GRAV*O.t.y-0.0011*v*Math.abs(v)-0.12*Math.sign(v);
  if(acc&&v<36)a+=7.5;if(brk){a+=v>0?-9:v<0?9:0;if(Math.abs(v)<0.4&&!acc){v=0;a=0}}
@@ -236,9 +237,10 @@ function physics(dt){if(!running)return;if(mode==='jump'){jumpStep(dt);return}if
  for(const r of RINGS){if(!r.got&&v>0&&lastLp<r.s&&lapPos>=r.s&&lapPos-lastLp<5){r.got=true;r.m.visible=false;if(r.boost){v+=9;tone(500,.4,'sawtooth',.05,700);msg('ブースト！！',0.8)}else{coins++;tone(1320,.08,'square',.04);tone(1760,.12,'square',.035,0,.06)}}}
  lastLp=lapPos;
  // flying off the rails: too fast over a crest, or too slow upside down
- const outside=lapPos>STATION.s1+5&&lapPos<LEN-10;if(outside&&O.u.y>0&&G<-2.4&&v>8&&lapPos>GAPJ.s0-25&&lapPos<GAPJ.s0){startJump();msg('はやすぎて とびだした〜！ とどくか！？',1.6,'とびだした');return}
- if(outside&&((O.u.y>0&&G<-2.4&&v>8)||(O.u.y<-0.3&&G<-0.35))){crash(O.u.y<0?'おちる〜〜！ スピードが たりない！':'とびだした〜〜！ スピード だしすぎ！');return}
- if(outside&&O.u.y>0&&G<-1.2&&warnT<=0){warnT=1.5;msg('あぶない！ うきすぎ〜！ ブレーキ！',1.2)}
+ const outside=lapPos>STATION.s1+5&&lapPos<LEN-10;const lift=(O.u.y>0&&G<-3.0&&v>8)||(O.u.y<-0.3&&G<-0.6);negT=lift?negT+dt:0;
+ if(outside&&lift&&negT>0.15&&lapPos>GAPJ.s0-25&&lapPos<GAPJ.s0){startJump();msg('はやすぎて とびだした〜！ とどくか！？',1.6,'とびだした');return}
+ if(outside&&lift&&negT>(O.u.y<0?0.2:0.25)){crash(O.u.y<0?'おちる〜〜！ スピードが たりない！':'とびだした〜〜！ スピード だしすぎ！');return}
+ if(outside&&O.u.y>0&&G<-1.8&&warnT<=0){warnT=1.5;msg('あぶない！ うきすぎ〜！ ブレーキ！',1.2)}
  if(!passedStation&&lapPos>STATION.s1+30&&lapPos<LEN-80)passedStation=true;
  if(passedStation&&!returning&&lapPos>LEN-70){returning=true;msg('えきが ちかいよ！ ブレーキで あかい せんに とめよう',2.2,'ブレーキで とめよう')}
  if(v<-0.5&&O.t.y>0.15&&Math.random()<dt*0.5)msg('スピードが たりない〜！ もどってる！ アクセル！',1.6,'アクセル');
