@@ -86,10 +86,10 @@ function ctex(w,h,fn,rep){const c=document.createElement('canvas');c.width=w;c.h
 {const gt=ctex(256,256,(g)=>{g.fillStyle='#6f8f4e';g.fillRect(0,0,256,256);for(let i=0;i<5000;i++){const v=Math.random();g.fillStyle=`rgba(${v<0.5?40:150},${v<0.5?70:170},${v<0.5?30:90},.12)`;g.fillRect(Math.random()*256,Math.random()*256,2,2)}},140);
  const gr=new THREE.Mesh(new THREE.PlaneGeometry(4000,4000),new THREE.MeshLambertMaterial({map:gt}));gr.rotation.x=-Math.PI/2;scene.add(gr);
  const pt=ctex(256,256,(g)=>{g.fillStyle='#b9b4aa';g.fillRect(0,0,256,256);g.strokeStyle='rgba(0,0,0,.12)';g.lineWidth=2;for(let i=0;i<=256;i+=64){g.beginPath();g.moveTo(i,0);g.lineTo(i,256);g.moveTo(0,i);g.lineTo(256,i);g.stroke()}for(let i=0;i<2500;i++){g.fillStyle=`rgba(0,0,0,${Math.random()*.06})`;g.fillRect(Math.random()*256,Math.random()*256,2,2)}},12);
- const pad=new THREE.Mesh(new THREE.PlaneGeometry(76,70),new THREE.MeshLambertMaterial({map:pt}));pad.rotation.x=-Math.PI/2;pad.position.set(12,0.02,-3);scene.add(pad);
+ const pad=new THREE.Mesh(new THREE.PlaneGeometry(64,82),new THREE.MeshLambertMaterial({map:pt}));pad.rotation.x=-Math.PI/2;pad.position.set(12,0.02,-1.2);scene.add(pad);
  const hm=new THREE.MeshLambertMaterial({color:0x7a9a6a,flatShading:true});for(let i=0;i<14;i++){const a=i/14*TAU+rand(-0.1,0.1),d=rand(600,900);const h=new THREE.Mesh(new THREE.ConeGeometry(rand(120,220),rand(40,110),7),hm);h.position.set(Math.cos(a)*d,0,Math.sin(a)*d);scene.add(h)}
  const tg=new THREE.IcosahedronGeometry(2.2,0),tm=new THREE.MeshLambertMaterial({color:0x3f8a3a,flatShading:true}),trk=new THREE.MeshLambertMaterial({color:0x7a5030});const n=60;const ti=new THREE.InstancedMesh(tg,tm,n),tt=new THREE.InstancedMesh(new THREE.CylinderGeometry(.25,.35,3,6),trk,n);const d=new THREE.Object3D();
- for(let i=0;i<n;i++){const a=i/n*TAU,r=48+rand(0,25);d.position.set(12+Math.cos(a)*r,4,-3+Math.sin(a)*r);const k=rand(.8,1.4);d.scale.set(k,k*1.2,k);d.updateMatrix();ti.setMatrixAt(i,d.matrix);d.position.y=1.5;d.scale.set(1,1,1);d.updateMatrix();tt.setMatrixAt(i,d.matrix)}scene.add(ti);scene.add(tt)}
+ for(let i=0;i<n;i++){const a=i/n*TAU,r=48+rand(0,25);d.position.set(12+Math.cos(a)*r*0.9,4,-1.2+Math.sin(a)*r*1.1);const k=rand(.8,1.4);d.scale.set(k,k*1.2,k);d.updateMatrix();ti.setMatrixAt(i,d.matrix);d.position.y=1.5;d.scale.set(1,1,1);d.updateMatrix();tt.setMatrixAt(i,d.matrix)}scene.add(ti);scene.add(tt)}
 // ================= track layout: plan (x,z) pieces with an elevation profile =================
 function Lp(a,b,y,zone){return{len:Math.hypot(b[0]-a[0],b[1]-a[1]),pt:u=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u],y,zone}}
 function Ap(c,r,a0,sw,y,zone){return{len:Math.abs(sw*D2R)*r,pt:u=>{const a=(a0+sw*u)*D2R;return[c[0]+r*Math.cos(a),c[1]+r*Math.sin(a)]},y,zone,r}}
@@ -99,7 +99,7 @@ const R=2.2;
 function hair(x,z0,dirX,y,lastZone){// hairpin at lane end x, from lane z0 to z0+6. dirX: +1 when arriving heading +x
  if(dirX>0)return[Ap([x,z0+R],R,-90,90,K(y)),Lp([x+R,z0+R],[x+R,z0+6-R],K(y)),Ap([x,z0+6-R],R,0,90,K(y))];
  return[Ap([x,z0+R],R,-90,-90,K(y)),Lp([x-R,z0+R],[x-R,z0+6-R],K(y)),Ap([x,z0+6-R],R,180,-90,K(y))]}
-const BIGDROP=u=>u<.85?13.4-11.2*trap(u/.85,.4):2.2;
+const BIGDROP=u=>u<.8?13.4-11.2*trap(u/.8,.38):2.2;
 const PIECES=[
  Lp([0,0],[8,0],K(1.2),'station'),
  Lp([8,0],[26,0],RAMP(1.2,15,.15),'lift'),
@@ -110,12 +110,12 @@ const PIECES=[
  ...hair(26,12,1,13.4),
  Lp([26,18],[2,18],BIGDROP,{trim:6.2,last:4}),
  ...hair(2,18,-1,2.2),
- Lp([2,24],[26,24],u=>2.2+1.0*Math.pow(Math.sin(TAU*u),2)),
- Ap([26,18],6,90,-90,RAMP(2.2,3.2,.3)),
- Lp([32,18],[32,-2],RAMP(3.2,1.2,.3)),
- Ap([26,-2],6,0,-90,K(1.2),{trim:7}),
- Lp([26,-8],[-4,-8],K(1.2),{trim:3,last:8}),
- Ap([-4,-4],4,-90,-180,K(1.2),{trim:2.4,brake:1}),
+ Lp([2,24],[26,24],u=>2.2+1.4*Math.pow(Math.sin(TAU*u),2)),
+ Ap([26,27],3,-90,180,RAMP(2.2,3.6,.3)),
+ Lp([26,30],[-4,30],RAMP(3.6,1.4,.35)),
+ Ap([-4,26],4,90,90,K(1.4),{trim:7}),
+ Lp([-8,26],[-8,4],K(1.3),{trim:3,last:10}),
+ Ap([-4,4],4,180,90,K(1.2),{trim:2.2,brake:1}),
  Lp([-4,0],[0,0],K(1.2),{trim:1.6,brake:1})];
 let acc=0;PIECES.forEach(p=>{p.s0=acc;acc+=p.len});
 const LEN=acc,DS=0.25,N=Math.ceil(LEN/DS);
@@ -125,7 +125,7 @@ for(let it=0;it<2;it++){const ys=PTS.map(p=>p.y);for(let i=0;i<N;i++){let s=0;fo
 const TS=[],US=[];for(let i=0;i<N;i++){const t=PTS[(i+1)%N].clone().sub(PTS[(i-1+N)%N]).normalize();TS.push(t);const u=new V3(0,1,0).addScaledVector(t,-t.y).normalize();US.push(u)}
 const zoneAt=s=>{s=((s%LEN)+LEN)%LEN;const p=PIECES.find(p=>s<p.s0+p.len)||PIECES[PIECES.length-1];return{p,u:(s-p.s0)/p.len}};
 // the two tracks: A as built, B mirrored beside it
-const TRK=[{sign:1,off:0},{sign:-1,off:-18}];
+const TRK=[{sign:1,off:0},{sign:-1,off:-2.4}];
 function frameAt(tr,s,o){s=((s%LEN)+LEN)%LEN;const f=s/DS,i=Math.floor(f)%N,u=f-Math.floor(f),j=(i+1)%N;o.p.lerpVectors(PTS[i],PTS[j],u);o.t.lerpVectors(TS[i],TS[j],u).normalize();o.u.lerpVectors(US[i],US[j],u).normalize();
  if(tr.sign<0){o.p.z=-o.p.z+tr.off;o.t.z=-o.t.z;o.u.z=-o.u.z}return o}
 const fr=()=>({p:new V3(),t:new V3(),u:new V3()});
@@ -136,9 +136,9 @@ const LOWER=[];
 TRK.forEach((tr,ti)=>{const segs=Math.floor(LEN/0.35);
  for(const[off,up,r,m]of[[0.48,0,0.055,railM],[-0.48,0,0.055,railM],[0,-0.28,0.15,spineM[ti]]])scene.add(new THREE.Mesh(new THREE.TubeGeometry(new Rail(tr,off,up),segs,r,7,true),m));
  const n=Math.floor(LEN/0.9),o=fr(),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),mx=new THREE.Matrix4();const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1.06,0.07,0.1),dark,n);
- for(let i=0;i<n;i++){frameAt(tr,i*0.9,o);const r=new V3().crossVectors(o.t,o.u).normalize();mx.makeBasis(r,o.u,o.t);q.setFromRotationMatrix(mx);m4.compose(o.p.clone().addScaledVector(o.u,-0.14),q,new V3(1,1,1));im.setMatrixAt(i,m4)}scene.add(im);
+ for(let i=0;i<n;i++){frameAt(tr,i*0.9,o);const r=new V3().crossVectors(o.u,o.t).normalize();mx.makeBasis(r,o.u,o.t);q.setFromRotationMatrix(mx);m4.compose(o.p.clone().addScaledVector(o.u,-0.14),q,new V3(1,1,1));im.setMatrixAt(i,m4)}scene.add(im);
  // lift chain + walkway
- const lp=PIECES[1];const cn=Math.floor(lp.len/0.25);const ch=new THREE.InstancedMesh(new THREE.BoxGeometry(0.16,0.06,0.18),dark,cn);for(let i=0;i<cn;i++){frameAt(tr,lp.s0+i*0.25,o);const r=new V3().crossVectors(o.t,o.u).normalize();mx.makeBasis(r,o.u,o.t);q.setFromRotationMatrix(mx);m4.compose(o.p.clone().addScaledVector(o.u,-0.08),q,new V3(1,1,1));ch.setMatrixAt(i,m4)}scene.add(ch);tr.chain=ch;
+ const lp=PIECES[1];const cn=Math.floor(lp.len/0.25);const ch=new THREE.InstancedMesh(new THREE.BoxGeometry(0.16,0.06,0.18),dark,cn);for(let i=0;i<cn;i++){frameAt(tr,lp.s0+i*0.25,o);const r=new V3().crossVectors(o.u,o.t).normalize();mx.makeBasis(r,o.u,o.t);q.setFromRotationMatrix(mx);m4.compose(o.p.clone().addScaledVector(o.u,-0.08),q,new V3(1,1,1));ch.setMatrixAt(i,m4)}scene.add(ch);tr.chain=ch;
  for(let i=0;i<N;i+=4){const p=PTS[i].clone();if(tr.sign<0)p.z=-p.z+tr.off;LOWER.push(p)}});
 // supports: white columns with a cross head, skipping spots where a lower track runs below
 {const cols=[],heads=[],o=fr();
@@ -153,8 +153,8 @@ TRK.forEach((tr,ti)=>{const segs=Math.floor(LEN/0.35);
   const rf=new THREE.Mesh(new THREE.CylinderGeometry(4,4,14,16,1,true,0,Math.PI),ph(roofC[ti],{side:THREE.DoubleSide,reflectivity:0.1}));rf.rotation.z=Math.PI/2;rf.scale.set(1,1,.5);rf.position.set(3,5,zc+side*1);scene.add(rf);
   for(const x of[-3.5,3,9.5])for(const z of[-1.3,1.3+2]){const p=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,5,8),white);p.position.set(x,2.5,zc+side*(z));scene.add(p)}});
  const st=ctex(1024,160,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'#d0202a');gr.addColorStop(1,'#2a6ad8');g.fillStyle=gr;g.fillRect(0,0,w,h);g.fillStyle='#fff';g.font='900 92px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('🐭 ダブル ワイルドマウス 🐭',w/2,h/2+6)});
- const sg=new THREE.Mesh(new THREE.PlaneGeometry(14,2.2),new THREE.MeshBasicMaterial({map:st,side:THREE.DoubleSide}));sg.position.set(3,7.6,-9);sg.rotation.y=0;scene.add(sg);const sg2=sg.clone();sg2.position.x=3;sg2.rotation.y=Math.PI;sg2.position.z=-8.98;scene.add(sg2);
- for(const x of[-4,10]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,7.6,8),white);p.position.set(x,3.8,-9);scene.add(p)}}
+ const sg=new THREE.Mesh(new THREE.PlaneGeometry(14,2.2),new THREE.MeshBasicMaterial({map:st,side:THREE.DoubleSide}));sg.position.set(-6,7.6,-1.2);sg.rotation.y=Math.PI/2;scene.add(sg);
+ for(const z of[-8,5.6]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,7.6,8),white);p.position.set(-6,3.8,z);scene.add(p)}}
 // ================= cars =================
 const skin=new THREE.MeshLambertMaterial({color:0xf0c8a0});
 const seatM=ph(0x22242a,{shininess:20,reflectivity:0}),barM=ph(0xffc020,{reflectivity:0.3}),wheelM=ph(0x2a2a2e,{shininess:30,reflectivity:0});
@@ -182,9 +182,9 @@ function makeCar(col){const g=new THREE.Group();scene.add(g);const b=new THREE.G
 const CAR=[makeCar(0xd0202a),makeCar(0x2a6ad8)];
 const RC=[0,1].map(i=>({tr:TRK[i],car:CAR[i],s:2,v:0,done:false,time:0,trim:1,ph:'wait'}));
 // ================= ride =================
-const GRAV=9.81;let running=false,view=0,hands=false,tt=0,G=1,maxV=0,maxG=0,winner=null,events={};
+const GRAV=9.81;let JOLT=0,GL=0,running=false,view=0,hands=false,tt=0,G=1,maxV=0,maxG=0,winner=null,events={};
 const O=fr(),O2=fr(),m4=new THREE.Matrix4(),qq=new THREE.Quaternion();
-function place(rc){frameAt(rc.tr,rc.s,O);const r=new V3().crossVectors(O.t,O.u).normalize();m4.makeBasis(r,O.u,O.t);qq.setFromRotationMatrix(m4);rc.car.g.position.copy(O.p).addScaledVector(O.u,0.08);rc.car.g.quaternion.copy(qq);rc.car.sh.position.set(O.p.x+O.t.x*0.6,0.04,O.p.z+O.t.z*0.6);rc.car.sh.rotation.z=Math.atan2(O.t.x,O.t.z);rc.car.sh.material.opacity=clamp(0.3-O.p.y*0.012,0.08,0.3)}
+function place(rc){frameAt(rc.tr,rc.s,O);const r=new V3().crossVectors(O.u,O.t).normalize();m4.makeBasis(r,O.u,O.t);qq.setFromRotationMatrix(m4);rc.car.g.position.copy(O.p).addScaledVector(O.u,0.08);rc.car.g.quaternion.copy(qq);rc.car.sh.position.set(O.p.x+O.t.x*0.6,0.04,O.p.z+O.t.z*0.6);rc.car.sh.rotation.z=Math.atan2(O.t.x,O.t.z);rc.car.sh.material.opacity=clamp(0.3-O.p.y*0.012,0.08,0.3)}
 function phys(rc,dt){if(rc.done)return;rc.time+=dt;const z=zoneAt(rc.s),p=z.p;frameAt(rc.tr,rc.s,O);let a=-GRAV*O.t.y-0.015*rc.v-0.0016*rc.v*rc.v;let v=rc.v+a*dt,brake=false;
  if(rc.s<PIECES[1].s0)v=Math.max(v,1.6);
  if(p.zone==='lift')v=Math.max(v,3.2);
@@ -192,7 +192,7 @@ function phys(rc,dt){if(rc.done)return;rc.time+=dt;const z=zoneAt(rc.s),p=z.p;fr
  const END=LEN+3.2;if(rc.s>LEN-4){const cap=Math.max(0.25,(END-rc.s)*0.7);if(v>cap){v=cap;brake=true}}else if(v<0.5)v=0.5;
  rc.v=v;rc.s+=v*dt;rc.brake=brake;if(rc.s>=END-0.08){rc.s=END;rc.v=0;rc.done=true;if(!winner)winner=rc}}
 function curvG(rc){const s=rc.s;frameAt(rc.tr,s-1,O);const t0=O.t.clone();frameAt(rc.tr,s+1,O2);const k=O2.t.clone().sub(t0).multiplyScalar(0.5);frameAt(rc.tr,s,O);const acc=k.multiplyScalar(rc.v*rc.v).add(new V3(0,GRAV,0));const r=new V3().crossVectors(O.t,O.u).normalize();return{v:acc.dot(O.u)/GRAV,l:acc.dot(r)/GRAV}}
-function start(){audio();RC.forEach((rc,i)=>{rc.s=2;rc.v=0;rc.done=false;rc.time=0;rc.trim=i?rand(.9,1.1):rand(.9,1.1)});winner=null;maxV=0;maxG=0;events={};running=true;$('title').hidden=true;$('res').hidden=true;msg('しゅっぱつ〜！',1.6,'しゅっぱつ〜！ ネズミカーで きょうそうだ！');tone(880,0.25,'square',0.05);tone(1175,0.4,'square',0.05,0,0.25)}
+function start(){audio();RC.forEach((rc,i)=>{rc.s=i?3.4:2;rc.v=0;rc.done=false;rc.time=0;rc.trim=i?rand(.9,1.1):rand(.9,1.1)});winner=null;maxV=0;maxG=0;events={};running=true;$('title').hidden=true;$('res').hidden=true;msg('しゅっぱつ〜！',1.6,'しゅっぱつ〜！ ネズミカーで きょうそうだ！');tone(880,0.25,'square',0.05);tone(1175,0.4,'square',0.05,0,0.25)}
 $('go').onclick=start;$('again').onclick=start;
 const VIEWS=['まえの せき','うしろから','そらから','あおい くるま'];$('view').onclick=()=>{view=(view+1)%VIEWS.length;$('view').textContent='🎥 してん: '+VIEWS[view]};
 $('hands').addEventListener('pointerdown',e=>{e.preventDefault();audio();hands=!hands;$('hands').classList.toggle('on',hands);if(hands)say('ばんざ〜い！')});
@@ -202,6 +202,7 @@ let clack=0;
 function rideEvents(rc,dt){const z=zoneAt(rc.s),p=z.p,k=PIECES.indexOf(p);
  if(p.zone==='lift'){clack-=dt;if(clack<=0){clack=0.22;tone(300,0.04,'square',0.04);noise(0.03,0.05,2500,3)}if(!events.lift){events.lift=1;msg('カタカタカタ…',2,'のぼっていくよ〜')}}
  if(k===2&&!events.top){events.top=1;msg('たか〜い！ 15メートル！',2,'たかーい！')}
+ if(p.r===R&&z.u<0.25&&!events['j'+k]){events['j'+k]=1;JOLT=0.5;tone(140,0.12,'square',0.06)}
  if(p.r===R&&z.u>0.3&&!events['h'+k]){events['h'+k]=1;if(!events.hn){events.hn=1;msg('わっ！ おちる〜！？',1.4,'わっ！ おちるー！')}else msg(pick(['カクッ！','うわっ！','ギリギリ〜！']),1,true);noise(0.3,0.05,1800,2)}
  if(p.y===BIGDROP&&z.u>0.05&&!events.drop){events.drop=1;msg('きゃ〜〜！！',1.8,'きゃーーー！');noise(1.5,0.08,600,0.6)}
  if(k===PIECES.length-7&&!events.hop){events.hop=1;msg('ぴょん ぴょん！',1.4,true)}
@@ -213,13 +214,13 @@ function finish(){running=false;const me=RC[0],ai=RC[1];const d=me.time-ai.time;
 // ================= camera =================
 const camP=new V3(),camL=new V3();let camInit=false;
 function updCam(dt){const me=RC[view===3?1:0];RC.forEach(rc=>rc.car.face.forEach(m=>m.visible=!((view===0||view===3)&&rc===me)));place(me);const car=me.car.g;
- if(view===0||view===3){const eye=new V3(-0.3,1.62,1.15).applyMatrix4(car.matrixWorld);frameAt(me.tr,me.s,O);const fw=new V3(0,0,1).applyQuaternion(car.quaternion);const look=eye.clone().addScaledVector(fw,6).addScaledVector(O.u,-0.8);camera.position.copy(eye);camera.up.copy(O.u);camera.lookAt(look);camInit=false;return}
+ if(view===0||view===3){const eye=new V3(-0.3,1.62,1.15).applyMatrix4(car.matrixWorld);frameAt(me.tr,me.s,O);const fw=new V3(0,0,1).applyQuaternion(car.quaternion);const look=eye.clone().addScaledVector(fw,6).addScaledVector(O.u,-0.8);camera.position.copy(eye);camera.up.copy(O.u);camera.lookAt(look);if(JOLT>0){JOLT=Math.max(0,JOLT-dt*1.6);camera.position.x+=(Math.random()-.5)*JOLT*0.25;camera.position.y+=(Math.random()-.5)*JOLT*0.25;camera.rotateZ((Math.random()-.5)*JOLT*0.15)}camera.rotateZ(clamp(GL*0.09,-0.25,0.25));camInit=false;return}
  camera.up.set(0,1,0);
  let tp,tl;if(view===1){frameAt(me.tr,me.s,O);tp=O.p.clone().addScaledVector(O.t,-5.5).add(new V3(0,3.2,0));tl=O.p.clone().addScaledVector(O.t,3).add(new V3(0,0.6,0))}
- else{const a=tt*0.08;tp=new V3(12+Math.cos(a)*42,26,-4+Math.sin(a)*42);tl=car.position.clone().lerp(new V3(14,7,-3),0.5)}
+ else{const a=tt*0.08;tp=new V3(12+Math.cos(a)*46,28,-1.2+Math.sin(a)*46);tl=car.position.clone().lerp(new V3(12,6,-1.2),0.5)}
  if(!camInit){camP.copy(tp);camL.copy(tl);camInit=true}const k=Math.min(1,dt*4);camP.lerp(tp,k);camL.lerp(tl,k);camera.position.copy(camP);camera.lookAt(camL)}
 // mini map
-const mapC=$('map').getContext('2d');const MB={x0:-26,x1:34,z0:-30,z1:26};
+const mapC=$('map').getContext('2d');const MB={x0:-12,x1:34,z0:-35,z1:33};
 function drawMap(){const c=mapC,W=170,H=150;c.clearRect(0,0,W,H);const sx=x=>8+(x-MB.x0)/(MB.x1-MB.x0)*(W-16),sz=z=>H-8-(z-MB.z0)/(MB.z1-MB.z0)*(H-16);
  TRK.forEach((tr,i)=>{c.strokeStyle=i?'#4fc3f7':'#ffc21a';c.lineWidth=2;c.beginPath();for(let j=0;j<N;j+=4){const p=PTS[j];const z=tr.sign>0?p.z:-p.z+tr.off;j?c.lineTo(sz(z),sx(p.x)):c.moveTo(sz(z),sx(p.x))}c.closePath();c.stroke()});
  RC.forEach((rc,i)=>{frameAt(rc.tr,rc.s,O);c.fillStyle=i?'#2a6ad8':'#ff3a3a';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(sz(O.p.z),sx(O.p.x),6,0,7);c.fill();c.stroke()})}
@@ -229,7 +230,7 @@ function step(dt){tt+=dt;if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0
  if(running){const sub=4;for(let i=0;i<sub;i++)RC.forEach(rc=>phys(rc,dt/sub));rideEvents(RC[0],dt);
   if(RC[0].done&&RC[1].done)finish();else if(RC[0].done&&!events.fin){events.fin=1;msg(winner===RC[0]?'ゴール！ いちばん！':'ゴール！',2,true)}}
  RC.forEach(rc=>{place(rc);const up=hands&&rc===RC[0]||rc===RC[1]&&RC[1].v>7;rc.car.arms.forEach((a,i)=>{const tgt=up?Math.PI*0.92+Math.sin(tt*6+i)*0.12:0.15;a.rotation.z+=((i%2?-1:1)*(up?0.25:0.05)-a.rotation.z)*0.2;a.rotation.x+=(-(up?tgt:-0.6)-a.rotation.x)*0.2})});
- const me=RC[0];const g=curvG(me);G+=(g.v-G)*Math.min(1,dt*5);if(running){maxV=Math.max(maxV,me.v);maxG=Math.max(maxG,G)}
+ const me=RC[0];const g=curvG(me);G+=(g.v-G)*Math.min(1,dt*5);GL+=(g.l-GL)*Math.min(1,dt*6);if(running){maxV=Math.max(maxV,me.v);maxG=Math.max(maxG,G)}
  hudT-=dt;if(hudT<=0){hudT=0.1;$('spd').firstChild.textContent=Math.round(me.v*3.6);$('gg').firstChild.textContent=G.toFixed(1);const d=RC[0].s-RC[1].s;$('race').firstChild.textContent=running?(Math.abs(d)<1?'ならんでる！':d>0?'あか リード！':'あお リード！'):'-';drawMap()}
  snd(running?me.v:0,me.brake);updCam(dt);renderer.render(scene,camera)}
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-last)/1000);last=now;step(dt)}
