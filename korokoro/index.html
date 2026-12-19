@@ -41,11 +41,11 @@ h1{margin:0;font-size:44px;color:#e53935;text-shadow:0 3px 0 #ffd23b}
 <canvas id="c"></canvas>
 <div id="hud" hidden><div id="hearts"></div><div id="dist" style="flex:1;font-weight:900;font-size:24px;text-align:center;text-shadow:0 2px 0 #fff">0m</div><div id="score">💥 0</div><button id="mute"></button></div>
 <div id="banner"></div>
-<div id="warn"></div><div id="trail"></div><div id="hint" hidden>うえ・したに シュッ！で ころがる　タップで ジャンプ</div>
+<div id="warn"></div><div id="trail"></div><div id="hint" hidden>シュッ！と スワイプした ほうに ころがる　タップで ジャンプ</div>
 <div id="title" class="screen"><div class="card"><h1>ころころ にげろ！</h1>
 <p class="ani">🐱🐶🐰🐷🐻🐘🦁🦖</p>
 <p>どうぶつが おくからも てまえからも<br>つぎつぎ おいかけてくる！</p>
-<p>うえ・したに シュッ！と スワイプして ころがろう<br>いきおいよく ぶつけると どうぶつが ぶっとぶ！<br>タップで ジャンプ。どうぶつどうしの けんかにも ちゅうい！</p>
+<p>まえ・うしろ・よこ に シュッ！と スワイプして ころがろう<br>いきおいよく ぶつけると どうぶつが ぶっとぶ！<br>タップで ジャンプ。どうぶつどうしの けんかにも ちゅうい！</p>
 <p id="best"></p></div><button class="big" id="start">スタート！</button></div>
 <div id="result" class="screen" hidden><div class="card"><h1 id="rTitle"></h1><p id="rText"></p></div><button class="big" id="again">もういちど</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -107,7 +107,7 @@ const ballG=new THREE.Group();scene.add(ballG);
  for(let i=0;i<pos.count;i++){const a=Math.atan2(pos.getZ(i),pos.getX(i));const k=Math.floor(((a+Math.PI)/(Math.PI*2))*6)%6;const c=Math.abs(pos.getY(i))>.47?new THREE.Color(0xffffff):cols[k];ca.push(c.r,c.g,c.b)}
  geo.setAttribute('color',new THREE.Float32BufferAttribute(ca,3));var ballM=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({vertexColors:true,shininess:80}));ballM.rotation.z=Math.PI/2;var ballSpin=new THREE.Group();ballSpin.add(ballM);ballG.add(ballSpin)}
 const ballSh=blob(1.2);
-const B={z:0,vz:0,y:.5,vy:0,inv:0,hearts:3,score:0};
+const B={x:0,vx:0,z:0,vz:0,y:.5,vy:0,inv:0,hearts:3,score:0};
 
 /* animals */
 const SPH=new THREE.SphereGeometry(1,14,10),CYL=new THREE.CylinderGeometry(1,1,1,10),CONE=new THREE.ConeGeometry(1,1,10);
@@ -122,7 +122,7 @@ const TYPES={
  elephant:{n:'ぞう',e:'🐘',c:0x9aa3ad,c2:0xf5f5f5,s:1.9,sp:5.4,v:'ぱおーん！'},
  lion:{n:'ライオン',e:'🦁',c:0xf2c14e,c2:0xb5651d,s:1.4,sp:7.4,v:'がおーっ！'},
  dino:{n:'きょうりゅう',e:'🦖',c:0x4caf50,c2:0xfafafa,s:2.2,sp:7.6,v:'ぎゃおーん！'}};
-for(const k in TYPES)TYPES[k].s*=1.35;
+for(const k in TYPES){TYPES[k].s*=1.35;TYPES[k].sp*=1.45}
 const SEQ=['cat','dog','rabbit','pig','bear','elephant','lion','dino'];
 function makeAnimal(type){const T=TYPES[type];const root=new THREE.Group();const b=new THREE.Group();b.scale.setScalar(T.s);root.add(b);
  const c=T.c,c2=T.c2;const body=part(SPH,c,.55,.5,.85,0,.78,0,b);
@@ -152,7 +152,7 @@ let bTimer=0;function banner(s){$('banner').textContent=s;$('banner').style.opac
 function popScreen(s,x,y,col='#fff'){const d=document.createElement('div');d.className='pop';d.textContent=s;d.style.left=x+'px';d.style.top=y+'px';d.style.color=col;document.body.appendChild(d);setTimeout(()=>d.remove(),1000)}
 const V=new THREE.Vector3();function popAt(a,s,col){V.set(a.x,2.2*a.T.s,a.z).project(camera);if(V.z>1)return;popScreen(s,(V.x+1)/2*innerWidth,(1-V.y)/2*innerHeight,col)}
 function blast(a,power=1){a.st='fly';a.t=0;a.g.visible=true;a.fv=new THREE.Vector3((Math.random()-.5)*10,12+Math.random()*5*power,(Math.sign(a.z-B.z)||1)*(8+Math.random()*6));a.spin=new THREE.Vector3(Math.random()*8-4,Math.random()*8-4,Math.random()*8-4);a.ex.visible=a.stars.visible=false;SFX.boom();shake=Math.max(shake,.35);slow=.12}
-function caught(a){B.hearts--;B.inv=1.8;B.vz=-Math.sign(a.z-B.z||1)*12;B.vy=6;a.st='cheer';a.t=0;a.vz=0;SFX.ouch();say(a.T.v);popAt(a,'つかまえた！','#ffd23b');shake=.4;updHUD();if(B.hearts<=0){setTimeout(()=>end(),900)}}
+function caught(a){B.hearts--;B.inv=1.8;B.vz=-Math.sign(a.z-B.z||1)*16;B.vx=(B.x>a.x?1:-1)*5;B.vy=6;a.st='cheer';a.t=0;a.vz=0;SFX.ouch();say(a.T.v);popAt(a,'つかまえた！','#ffd23b');shake=.4;updHUD();if(B.hearts<=0){setTimeout(()=>end(),900)}}
 function startFight(a,b){const c={a,b,z:(a.z+b.z)/2,x:(a.x+b.x)/2,t:2.4,g:new THREE.Group(),puffs:[],limbs:[]};a.st=b.st='fight';a.g.visible=b.g.visible=false;a.ex.visible=b.ex.visible=false;
  for(let i=0;i<8;i++){const m=new THREE.Mesh(SPH,M(0xf2f2f2));c.g.add(m);c.puffs.push(m)}
  for(let i=0;i<6;i++){const m=new THREE.Mesh(CYL,M(i%2?a.T.c:b.T.c));m.scale.set(.15,1,.15);c.g.add(m);c.limbs.push(m)}
@@ -166,20 +166,20 @@ function endFight(c,both){scene.remove(c.g);CLOUDS.splice(CLOUDS.indexOf(c),1);c
 const K={fwd:0,back:0};
 function jump(){if(state!=='play')return;if(B.y<=.51){B.vy=8.5;SFX.jump()}}
 let sw=null;const cv=$('c');
-function push(dx,dy,ms){if(Math.abs(dy)<14)return;const sp=Math.abs(dy)/Math.max(16,ms)*1000;const imp=Math.min(7,2.5+sp/500);B.vz=Math.max(-12,Math.min(12,B.vz+(dy<0?1:-1)*imp));showTrail(dx,dy)}
+const VMAX=22,XMAX=12;function push(dx,dy,ms){const L=Math.hypot(dx,dy);if(L<14)return;const sp=L/Math.max(16,ms)*1000;const imp=Math.min(12,5+sp/250);B.vz=Math.max(-VMAX,Math.min(VMAX,B.vz-dy/L*imp));B.vx=Math.max(-XMAX,Math.min(XMAX,B.vx+dx/L*imp*.8));showTrail(dx,dy)}
 function showTrail(dx,dy){if(!sw)return;const t=$('trail'),L=Math.hypot(dx,dy);t.style.left=sw.x+'px';t.style.top=sw.y+'px';t.style.width=Math.min(170,L)+'px';t.style.transform='rotate('+Math.atan2(dy,dx)+'rad)';t.style.opacity=1;clearTimeout(showTrail.t);showTrail.t=setTimeout(()=>t.style.opacity=0,180)}
 cv.addEventListener('pointerdown',e=>{audio();if(state!=='play')return;sw={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now()};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
-cv.addEventListener('pointermove',e=>{if(!sw||e.pointerId!==sw.id)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;if(Math.abs(dy)>70){const now=performance.now();push(dx,dy,now-sw.t);sw={id:sw.id,x:e.clientX,y:e.clientY,t:now}}});
+cv.addEventListener('pointermove',e=>{if(!sw||e.pointerId!==sw.id)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;if(Math.hypot(dx,dy)>70){const now=performance.now();push(dx,dy,now-sw.t);sw={id:sw.id,x:e.clientX,y:e.clientY,t:now}}});
 cv.addEventListener('pointerup',e=>{if(!sw||e.pointerId!==sw.id)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y,ms=performance.now()-sw.t;if(Math.hypot(dx,dy)<14&&ms<400)jump();else push(dx,dy,ms);sw=null});
 cv.addEventListener('pointercancel',()=>{sw=null});
-addEventListener('keydown',e=>{if(state==='play'&&!e.repeat){if(e.key==='ArrowDown')B.vz=Math.max(-12,B.vz-3.5);if(e.key==='ArrowUp')B.vz=Math.min(12,B.vz+3.5)}if(e.key===' '){jump();e.preventDefault()}});
+addEventListener('keydown',e=>{if(state==='play'&&!e.repeat){if(e.key==='ArrowDown')B.vz=Math.max(-VMAX,B.vz-6);if(e.key==='ArrowUp')B.vz=Math.min(VMAX,B.vz+6);if(e.key==='ArrowLeft')B.vx=Math.max(-XMAX,B.vx-5);if(e.key==='ArrowRight')B.vx=Math.min(XMAX,B.vx+5)}if(e.key===' '){jump();e.preventDefault()}});
 
 /* flow */
 let walked=0,nextT=0,front=0;
 function updHUD(){$('hearts').textContent='❤️'.repeat(Math.max(0,B.hearts))+'🤍'.repeat(Math.max(0,3-B.hearts));$('score').textContent='💥 '+B.score;$('dist').textContent='🏃 '+Math.floor(walked)+'m'}
 function getBest(){try{return JSON.parse(ls('koro-best2')||'{}')}catch(e){return{}}}
 function showBest(){const b=getBest();$('best').textContent=b.score!=null?'さいこう: ぶっとばし '+b.score+'ひき / '+(b.dist||0)+'m':''}showBest();
-function start(){audio();for(const a of AN.slice())removeA(a);for(const c of CLOUDS.slice()){scene.remove(c.g)}CLOUDS=[];Object.assign(B,{z:0,vz:0,y:.5,vy:0,inv:0,hearts:3,score:0});walked=0;nextT=T+1.5;seqI=0;front=0;
+function start(){audio();for(const a of AN.slice())removeA(a);for(const c of CLOUDS.slice()){scene.remove(c.g)}CLOUDS=[];Object.assign(B,{x:0,vx:0,z:0,vz:0,y:.5,vy:0,inv:0,hearts:3,score:0});walked=0;nextT=T+1.5;seqI=0;front=0;
  state='play';['title','result'].forEach(i=>$(i).hidden=true);$('hud').hidden=false;$('hint').hidden=false;setTimeout(()=>$('hint').hidden=true,6000);updHUD();banner('シュッ！と スワイプして にげろ！')}
 function end(){if(state!=='play')return;state='over';const b=getBest();const d=Math.floor(walked);const rec=b.score==null||B.score>b.score||d>(b.dist||0);b.score=Math.max(B.score,b.score||0);b.dist=Math.max(d,b.dist||0);ls('koro-best2',JSON.stringify(b));
  setTimeout(()=>{$('rTitle').textContent='つかまっちゃった〜';$('rText').innerHTML='ころがった きょり: '+d+'m<br>ぶっとばした どうぶつ: '+B.score+'ひき'+(rec?'<br>🏆 さいこう きろく！':'');$('result').hidden=false;$('warn').textContent='';showBest()},300);say('つかまっちゃった〜')}
@@ -189,7 +189,7 @@ $('start').onclick=start;$('again').onclick=start;
 function update(dt){T+=dt;if(bTimer>0&&(bTimer-=dt)<=0)$('banner').style.opacity=0;
  if(state==='play'){
   // ball
-  B.vz*=Math.max(0,1-.55*dt);const oz=B.z;B.z+=B.vz*dt;walked+=Math.abs(B.z-oz);B.vy-=20*dt;B.y+=B.vy*dt;if(B.y<.5){if(B.vy<-6)SFX.boing();B.y=.5;B.vy=B.vy<-6?-B.vy*.35:0}
+  B.vz*=Math.max(0,1-.4*dt);B.vx*=Math.max(0,1-1.6*dt);const oz=B.z;B.z+=B.vz*dt;walked+=Math.abs(B.z-oz);B.x+=B.vx*dt;if(Math.abs(B.x)>2.7){B.x=Math.sign(B.x)*2.7;B.vx*=-.5;if(Math.abs(B.vx)>2)SFX.boing()}B.vy-=20*dt;B.y+=B.vy*dt;if(B.y<.5){if(B.vy<-6)SFX.boing();B.y=.5;B.vy=B.vy<-6?-B.vy*.35:0}
   B.inv=Math.max(0,B.inv-dt);
   // spawn
   const act=AN.filter(a=>a.st==='run'||a.st==='daze'||a.st==='fight');
@@ -201,7 +201,7 @@ function update(dt){T+=dt;if(bTimer>0&&(bTimer-=dt)<=0)$('banner').style.opacity
  // animals
  for(const a of AN.slice()){a.t+=dt;const T_=a.T;
   if(a.st==='run'){const dz=B.z-a.z,dir=Math.sign(dz)||-1;a.dashCd-=dt;if(a.dashT>0)a.dashT-=dt;else if(a.dashCd<0&&Math.abs(dz)<22&&state==='play'){a.dashT=1.1;a.dashCd=2.5+Math.random()*3;SFX.alert()}
-   const sp=T_.sp*(a.dashT>0?1.65:1)*(state==='play'?1:0);a.vz+=(dir*sp-a.vz)*Math.min(1,dt*3);a.x+=((Math.abs(dz)<9?0:a.lane)-a.x)*Math.min(1,dt*1.5)}
+   const sp=T_.sp*(a.dashT>0?1.65:1)*(state==='play'?1:0);a.vz+=(dir*sp-a.vz)*Math.min(1,dt*3);const tx=Math.abs(dz)<12?B.x:a.lane,dx=tx-a.x;a.x+=Math.sign(dx)*Math.min(Math.abs(dx),(a.dashT>0?4:2.6)*dt)}
   else if(a.st==='daze'){a.vz*=1-dt*3;if((a.t-=dt*2)<0)a.st='run'}
   else if(a.st==='tired'){a.vz*=1-dt*2;if(Math.abs(B.z-a.z)>60||a.t>8){removeA(a);continue}}
   else if(a.st==='cheer'){a.vz=0;a.y=Math.abs(Math.sin(a.t*10))*.6;if(a.t>1.2){a.st='run';a.y=0}}
@@ -213,21 +213,21 @@ function update(dt){T+=dt;if(bTimer>0&&(bTimer-=dt)<=0)$('banner').style.opacity
   a.g.position.set(a.x,a.y,a.z);if(a.st==='tired'){a.b.rotation.x=-.3;a.b.position.y=-.2}a.sh.position.set(a.x,.03,a.z);a.sh.visible=a.st!=='fly'&&a.st!=='fight';
   // ball collision
   if(state==='play'&&(a.st==='run'||a.st==='daze')){const dz=a.z-B.z,reach=.5+.85*T_.s,wx=.5+.55*T_.s;
-   if(Math.abs(dz)<reach&&Math.abs(a.x)<wx&&B.y<1.5*T_.s){const toward=B.vz*Math.sign(dz);if(toward>2.5||(a.st==='daze'&&toward>.5)){blast(a);B.score++;B.vz*=-.35;updHUD();popAt(a,pick(['ドーン！','ぶっとべ〜！','バコーン！']),'#fff')}else if(B.inv<=0)caught(a)}}}
+   if(Math.abs(dz)<reach&&Math.abs(a.x-B.x)<wx&&B.y<1.5*T_.s){const toward=B.vz*Math.sign(dz);if(toward>2.5||(a.st==='daze'&&toward>.5)){blast(a);B.score++;B.vz*=-.35;updHUD();popAt(a,pick(['ドーン！','ぶっとべ〜！','バコーン！']),'#fff')}else if(B.inv<=0)caught(a)}}}
  // animal vs animal
  const run=AN.filter(a=>a.st==='run');for(let i=0;i<run.length;i++)for(let j=i+1;j<run.length;j++){const a=run[i],b=run[j];if(a.st!=='run'||b.st!=='run')continue;a.fightCd-=dt*0;
   if(Math.abs(a.z-b.z)<.6*(a.T.s+b.T.s)&&Math.abs(a.x-b.x)<.5*(a.T.s+b.T.s)&&a.fightCd<=0&&b.fightCd<=0)startFight(a,b)}
  for(const a of AN)if(a.fightCd>0)a.fightCd-=dt;
  for(const c of CLOUDS.slice()){c.t-=dt;c.g.position.set(c.x+(Math.random()-.5)*.15,0,c.z);c.puffs.forEach((p,i)=>{const s=.55+Math.random()*.35;p.scale.set(s,s,s);p.position.set(Math.cos(i*.8+T*3)*.55,.9+Math.sin(i*1.7+T*4)*.45,Math.sin(i*.8)*.4)});
   c.limbs.forEach((l,i)=>{l.position.set(Math.cos(i+T*9)*.9,.9+Math.sin(i*2+T*7)*.6,Math.sin(i+T*5)*.5);l.rotation.set(T*7+i,0,i+T*6)});if(Math.random()<dt*6)SFX.pokapoka.call(null);c.txt.material.rotation=Math.sin(T*10)*.15;
-  if(state==='play'){const dz=c.z-B.z;if(Math.abs(dz)<1.4*c.g.scale.x&&B.y<2){if(B.vz*Math.sign(dz)>2.5){endFight(c,true);B.vz*=-.35;continue}else{B.vz=-Math.sign(dz)*5;SFX.boing()}}}
+  if(state==='play'){const dz=c.z-B.z;if(Math.abs(dz)<1.4*c.g.scale.x&&Math.abs(c.x-B.x)<1.5*c.g.scale.x&&B.y<2){if(B.vz*Math.sign(dz)>2.5){endFight(c,true);B.vz*=-.35;continue}else{B.vz=-Math.sign(dz)*5;SFX.boing()}}}
   if(c.t<=0)endFight(c,false)}
  // ball visuals
- ballG.position.set(0,B.y,B.z);ballSpin.rotation.x+=B.vz*dt/.5;ballG.visible=B.inv<=0||Math.floor(T*12)%2===0;ballSh.position.set(0,.03,B.z);ballSh.scale.setScalar(1.2/(1+(B.y-.5)*.3));
+ ballG.position.set(B.x,B.y,B.z);ballSpin.rotation.x+=B.vz*dt/.5;ballSpin.rotation.z-=B.vx*dt/.5;ballG.visible=B.inv<=0||Math.floor(T*12)%2===0;ballSh.position.set(B.x,.03,B.z);ballSh.scale.setScalar(1.2/(1+(B.y-.5)*.3));
  // camera
- SCN.position.z=Math.round(B.z/P)*P;updMarks();const cz=B.z-8;camera.position.set(Math.sin(T*.3)*.3,5,lerp(camera.position.z||cz,cz,Math.min(1,dt*5)));
+ SCN.position.z=Math.round(B.z/P)*P;updMarks();const cz=B.z-8;camera.position.set(B.x*.4,5,lerp(camera.position.z||cz,cz,Math.min(1,dt*12)));
  if(shake>0){shake-=dt;camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake}
- camera.lookAt(0,1,camera.position.z+18);
+ camera.lookAt(B.x*.4,1,camera.position.z+18);
 }
 const lerp=(a,b,t)=>a+(b-a)*t,pick=a=>a[Math.floor(Math.random()*a.length)];
 let last=performance.now();
