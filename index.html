@@ -119,6 +119,9 @@ a.game:focus-visible{outline:4px solid #2b7bff;outline-offset:3px}
 .koroicon{background:linear-gradient(#9fd8ff 0 45%,#5cbf4a 45%);overflow:hidden}
 .koroicon::before{left:16px;top:22px;width:40px;height:40px;border:3px solid #333;border-radius:50%;background:conic-gradient(#e53935 0 60deg,#fdd835 0 120deg,#43a047 0 180deg,#1e88e5 0 240deg,#fff 0 300deg,#fb8c00 0)}
 .koroicon::after{left:26px;top:2px;width:22px;height:18px;border:2px solid #333;border-radius:50%;background:#f0a040}
+.wmicon{background:linear-gradient(#7ec0ee 0 60%,#6f8f4e 60%);overflow:hidden}
+.wmicon::before{left:10px;top:26px;width:44px;height:22px;border:3px solid #333;border-radius:12px 18px 8px 8px;background:#d0202a}
+.wmicon::after{left:34px;top:14px;width:22px;height:18px;border:3px solid #333;border-radius:50%;background:#d0202a;box-shadow:-16px 0 0 -3px #d0202a}
 .name{font-size:24px;font-weight:800;margin:0}
 .desc{margin:4px 0 0;font-size:15px;line-height:1.5}
 </style>
@@ -245,6 +248,10 @@ a.game:focus-visible{outline:4px solid #2b7bff;outline-offset:3px}
   <a class="game" href="korokoro/">
     <span class="icon koroicon" aria-hidden="true"></span>
     <span><p class="name">ころころ にげろ！</p><p class="desc">ねこ、いぬ、ぞう、きょうりゅう… どうぶつが つぎつぎ おいかけてくる！ ボールで ぶつけて ぶっとばせ！</p></span>
+  </a>
+  <a class="game" href="wildmouse/">
+    <span class="icon wmicon" aria-hidden="true"></span>
+    <span><p class="name">ダブル ワイルドマウス</p><p class="desc">あかと あおの ネズミカーで きょうそう！ たかい ところの ヘアピンカーブは おちそうで ドキドキ！</p></span>
   </a>
 </div>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
