@@ -166,13 +166,13 @@ function endFight(c,both){scene.remove(c.g);CLOUDS.splice(CLOUDS.indexOf(c),1);c
 const K={fwd:0,back:0};
 function jump(){if(state!=='play')return;if(B.y<=.51){B.vy=8.5;SFX.jump()}}
 let sw=null;const cv=$('c');
-const VMAX=22,XMAX=12;function push(dx,dy,ms){const L=Math.hypot(dx,dy);if(L<14)return;const sp=L/Math.max(16,ms)*1000;const imp=Math.min(12,5+sp/250);B.vz=Math.max(-VMAX,Math.min(VMAX,B.vz-dy/L*imp));B.vx=Math.max(-XMAX,Math.min(XMAX,B.vx+dx/L*imp*.8));showTrail(dx,dy)}
+const VMAX=22,XMAX=12;function push(dx,dy,ms){const L=Math.hypot(dx,dy);if(L<14)return;const sp=L/Math.max(16,ms)*1000;const imp=Math.min(12,5+sp/250);B.vz=Math.max(-VMAX,Math.min(VMAX,B.vz-dy/L*imp));B.vx=Math.max(-XMAX,Math.min(XMAX,B.vx-dx/L*imp*.8));showTrail(dx,dy)}
 function showTrail(dx,dy){if(!sw)return;const t=$('trail'),L=Math.hypot(dx,dy);t.style.left=sw.x+'px';t.style.top=sw.y+'px';t.style.width=Math.min(170,L)+'px';t.style.transform='rotate('+Math.atan2(dy,dx)+'rad)';t.style.opacity=1;clearTimeout(showTrail.t);showTrail.t=setTimeout(()=>t.style.opacity=0,180)}
 cv.addEventListener('pointerdown',e=>{audio();if(state!=='play')return;sw={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now()};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
-cv.addEventListener('pointermove',e=>{if(!sw||e.pointerId!==sw.id)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;if(Math.hypot(dx,dy)>70){const now=performance.now();push(dx,dy,now-sw.t);sw={id:sw.id,x:e.clientX,y:e.clientY,t:now}}});
-cv.addEventListener('pointerup',e=>{if(!sw||e.pointerId!==sw.id)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y,ms=performance.now()-sw.t;if(Math.hypot(dx,dy)<14&&ms<400)jump();else push(dx,dy,ms);sw=null});
+cv.addEventListener('pointermove',e=>{if(!sw||e.pointerId!==sw.id)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;if(Math.hypot(dx,dy)>70){const now=performance.now();push(dx,dy,now-sw.t);sw={id:sw.id,x:e.clientX,y:e.clientY,t:now,moved:1}}});
+cv.addEventListener('pointerup',e=>{if(!sw||e.pointerId!==sw.id)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y,ms=performance.now()-sw.t;if(Math.hypot(dx,dy)<14){if(!sw.moved&&ms<400)jump()}else push(dx,dy,ms);sw=null});
 cv.addEventListener('pointercancel',()=>{sw=null});
-addEventListener('keydown',e=>{if(state==='play'&&!e.repeat){if(e.key==='ArrowDown')B.vz=Math.max(-VMAX,B.vz-6);if(e.key==='ArrowUp')B.vz=Math.min(VMAX,B.vz+6);if(e.key==='ArrowLeft')B.vx=Math.max(-XMAX,B.vx-5);if(e.key==='ArrowRight')B.vx=Math.min(XMAX,B.vx+5)}if(e.key===' '){jump();e.preventDefault()}});
+addEventListener('keydown',e=>{if(state==='play'&&!e.repeat){if(e.key==='ArrowDown')B.vz=Math.max(-VMAX,B.vz-6);if(e.key==='ArrowUp')B.vz=Math.min(VMAX,B.vz+6);if(e.key==='ArrowLeft')B.vx=Math.min(XMAX,B.vx+5);if(e.key==='ArrowRight')B.vx=Math.max(-XMAX,B.vx-5)}if(e.key===' '){jump();e.preventDefault()}});
 
 /* flow */
 let walked=0,nextT=0,front=0;
