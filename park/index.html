@@ -544,6 +544,56 @@ function coaster(pts,opt){
 // kids coaster with a red barn
 {const[cx,cz]=W(1235,905);const pts=[];for(let i=0;i<12;i++){const a=i/12*Math.PI*2;pts.push([cx+Math.cos(a)*9,[2,2,5,7,4,2,3,5,3,2,2,2][i],cz+Math.sin(a)*6])}const KC=coaster(pts,{rail:0xff6a3a,sup:0xffd23b,car:0x3fa9f5,cars:3,v:6,speed:0.7});RIDES.push({name:'こどもコースター',x:pts[0][0]+2.5,z:pts[0][2],r:4.5,open:true,board:()=>startRide(coasterRide(KC,'こどもコースター'))});
   const[bx,bz]=W(1225,830);boxm(5,4,4,lam(0xd84a3a),bx,2,bz);const r=cone(3.8,2,lam(0xffffff),bx,5,bz,null,4);r.rotation.y=Math.PI/4;blockW(bx,bz,3)}
+// ===== ラウディ: little crocodile coaster next to the carousel (twin crocs, a green one and a pink one) =====
+{const CP=[[51.5,0.9,3.2,0],[54,0.9,3.2,0],[56.5,1.1,3.2,0],[58.6,2.0,3.2,0],[60.4,2.9,3.4,0],[62.6,3.2,4.4,0.3],[63.9,3.1,6.5,0.45],[62.6,2.9,8.6,0.3],[60.4,2.6,9.7,0],[58.4,1.2,9.8,0],[56.5,0.8,9.8,0],[54.6,1.7,9.8,0],[52.6,1.0,9.8,0],[50.6,1.1,9.3,0.3],[49.2,1.2,6.5,0.45],[49.8,1.0,4.2,0.25]];
+ const V=CP.map(p=>new THREE.Vector3(p[0],p[1],p[2]));const curve=new THREE.CatmullRomCurve3(V,true,'centripetal');const L=curve.getLength();const n=CP.length;
+ const wrap=a=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a};
+ const rollAt=u=>{const t=curve.getUtoTmapping(u)*n;const i=Math.floor(t)%n,j=(i+1)%n,f=t-Math.floor(t);const a=CP[i][3];return a+wrap(CP[j][3]-a)*f};
+ const NS=Math.ceil(L/0.2),T=[],U=[];{const W0=new THREE.Vector3(0,1,0);for(let i=0;i<=NS;i++){const u=(i/NS)%1;const t=curve.getTangentAt(u);const q=W0.clone().addScaledVector(t,-t.y).normalize();T.push(t);U.push(q.applyAxisAngle(t,rollAt(u)).normalize())}}
+ const frame=s=>{const w=((s%L)+L)%L;const k=w/L*NS;const i=Math.floor(k),f=k-i;const j=Math.min(i+1,NS);return[curve.getPointAt(w/L),T[i].clone().lerp(T[j],f).normalize(),U[i].clone().lerp(U[j],f).normalize()]};
+ // rails: pink and green, white spine, yellow posts
+ {const RS=Math.ceil(L/0.25);const ra=[],rb=[],sp=[];for(let i=0;i<RS;i++){const[p,t,up]=frame(i/RS*L);const sd=new THREE.Vector3().crossVectors(t,up).normalize();ra.push(p.clone().addScaledVector(sd,0.36));rb.push(p.clone().addScaledVector(sd,-0.36));sp.push(p.clone().addScaledVector(up,-0.25))}
+  mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ra,true),RS,0.06,6,true),phong(0x5ac83a,80));mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rb,true),RS,0.06,6,true),phong(0xff7ab0,80));
+  mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp,true),RS,0.13,6,true),lam(0xffffff));
+  const col=[];for(let s=0.8;s<L;s+=1.8){const[p]=frame(s);if(p.y<1.05)continue;col.push([p.x,p.y-0.3,p.z])}const ci=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.11,0.14,1,6),lam(0xffd23b),col.length);const m4=new THREE.Matrix4();col.forEach(([x,y,z],i)=>{m4.makeScale(1,y,1);m4.setPosition(x,y/2,z);ci.setMatrixAt(i,m4)});scene.add(ci)}
+ // a little pond with lily pads and a croc egg inside the loop
+ {const pd=cyl(2.4,2.4,0.08,lam(0x5ab8e8),56.5,0.05,6.5,null,20);pd.scale.set(1.6,1,0.75);for(let i=0;i<6;i++){const a=i;cyl(0.35,0.35,0.04,lam(0x4fae3a),56.5+Math.cos(a)*2.4,0.1,6.5+Math.sin(a)*1.2,null,8)}ball(0.12,lam(0xff8ab8),55,0.18,6.2);ball(0.12,lam(0xff8ab8),58.6,0.18,7)}
+ // the twin crocs: each train is one crocodile in three cars
+ function croTrain(col,pink){const dk=new THREE.Color(col).multiplyScalar(0.7).getHex(),belly=pink?0xffe0ec:0xe8f5b0;const cars=[];let jaw=null;const tail=[];
+  for(let i=0;i<3;i++){const c=grp();boxm(1.1,0.5,1.3,lam(col),0,0.25,0,c);boxm(1.12,0.14,1.32,lam(belly),0,0.06,0,c);boxm(0.95,0.36,0.14,lam(dk),0,0.62,-0.5,c);
+   for(let k=0;k<3;k++){cone(0.09,0.2,lam(dk),-0.3,0.56,-0.4+k*0.4,c,4);cone(0.09,0.2,lam(dk),0.3,0.56,-0.4+k*0.4,c,4)}
+   for(const x of[-0.25,0.25]){const me=!pink&&i===0&&x>0;ball(0.18,lam(me?0xf0c8a0:pick([0xffd9b8,0xf0c8a0,0xe8b890])),x,0.95,-0.05,c);ball(0.19,lam(me?0x7a4a2a:pick([0x3a2a1a,0x7a4a2a,0x2a1a0a,0xffd23b])),x,1.04,-0.08,c,1,0.7,1)}
+   if(i===0){const h=grp(0,0.32,0.85,c);ball(1,lam(col),0,0.08,0,h,0.5,0.4,0.5);
+    const low=grp(0,-0.06,0.25,h);ball(1,lam(belly),0,-0.02,0.42,low,0.38,0.11,0.5);for(let k=0;k<4;k++)for(const sd of[-1,1])cone(0.035,0.1,lam(0xffffff),sd*0.32,0.07,0.15+k*0.16,low,4);
+    const jw=grp(0,0.1,0.25,h);ball(1,lam(col),0,0.07,0.42,jw,0.4,0.14,0.52);ball(1,lam(0xd85a6a),0,-0.03,0.4,jw,0.32,0.05,0.44);for(let k=0;k<4;k++)for(const sd of[-1,1]){const t=cone(0.035,0.1,lam(0xffffff),sd*0.33,-0.05,0.15+k*0.16,jw,4);t.rotation.x=Math.PI}
+    for(const sd of[-1,1]){ball(0.05,lam(dk),sd*0.09,0.18,0.92,jw);const e=grp(sd*0.22,0.4,0.02,h);ball(0.19,lam(col),0,0,0,e);ball(0.15,lam(0xffffff),0,0.04,0.08,e);ball(0.08,lam(0x1a1a1a),0,0.05,0.18,e);ball(0.03,lam(0xffffff),0.03,0.09,0.23,e);ball(0.08,lam(0xff9ab8),sd*0.22,-0.02,0.36,h,1,0.6,0.4)}
+    if(pink){const bw=grp(0.25,0.62,-0.05,h);ball(0.13,lam(0xff2a7a),-0.12,0,0,bw,1,0.7,0.5);ball(0.13,lam(0xff2a7a),0.12,0,0,bw,1,0.7,0.5);ball(0.06,lam(0xffd23b),0,0,0.02,bw)}
+    jaw=jw}
+   if(i===2){const tl=grp(0,0.35,-0.7,c);let p=tl;for(let k=0;k<4;k++){const q=grp(0,0,k?-0.34:0,p);ball(1,lam(col),0,0,-0.17,q,0.36-k*0.07,0.24-k*0.04,0.28);cone(0.06,0.14,lam(dk),0,0.22-k*0.04,-0.17,q,4);tail.push(q);p=q}}
+   for(const sd of[-1,1]){const lg=grp(sd*0.6,0.18,0.3,c);ball(1,lam(col),0,-0.08,0,lg,0.11,0.2,0.12);c.userData.legs=(c.userData.legs||[]).concat([lg])}
+   cars.push(c)}
+  return{cars,jaw,tail}}
+ const GT=croTrain(0x4fbf4a,false),PT=croTrain(0xff86b8,true);
+ const GAP=1.35;let liftA=0,liftB=0;for(let s=2;s<L*0.4;s+=0.2){const t=frame(s)[1];if(t.y>0.1&&!liftA)liftA=s;if(liftA&&t.y>0.1)liftB=s}
+ const C={curve,L,cars:GT.cars,s:0,v:2,opt:{lift:[liftA/L,liftB/L]},laps:0};let hmax=0;for(const p of CP)hmax=Math.max(hmax,p[1]);
+ const P2={s:L/2};const _cx=new THREE.Vector3(),_cm=new THREE.Matrix4();
+ const speedAt=s=>{const p=frame(s)[0];const w=((s%L)+L)%L;if(w>liftA&&w<liftB)return 2.6;return Math.max(2.6,Math.sqrt(Math.max(0,2*9.8*(hmax+0.5-p.y)))*0.85)};
+ const place=(T,s0)=>T.cars.forEach((c,i)=>{const s=((s0-i*GAP)%L+L)%L;const[q,tg,up]=frame(s);c.position.copy(q);_cx.crossVectors(up,tg).normalize();_cm.makeBasis(_cx,new THREE.Vector3().crossVectors(tg,_cx),tg);c.quaternion.setFromRotationMatrix(_cm)});
+ ANIM.push((dt,t)=>{t=t||0;let v=speedAt(C.s);if(C.riding&&C.laps>=2&&((C.s%L)+L)%L>L-6)v=Math.min(v,1.2+(L-C.s%L)*0.3);if(C.riding&&C.laps>=3)v=0;C.v=v;const prev=C.s;C.s+=v*dt;if(C.s>=L){C.s-=L;C.laps++;if(C.riding&&C.laps<3){toast(C.laps===1?'もう いっしゅう〜！':'さいごの いっしゅう！',1.4);[660,880].forEach((f,i)=>tone(f,.15,'square',.04,0,i*.1))}}
+   P2.s=C.s+L/2;place(GT,C.s);place(PT,P2.s);
+   [GT,PT].forEach((T,k)=>{T.jaw.rotation.x=-Math.abs(Math.sin(t*2.4+k*1.5))*0.5;T.tail.forEach((q,j)=>q.rotation.y=Math.sin(t*6+j*0.8+k)*0.3);T.cars.forEach((c,i)=>(c.userData.legs||[]).forEach((lg,j)=>lg.rotation.x=Math.sin(t*9+i+j*Math.PI)*0.7))})});
+ // station deck with a roof, sign and two croc statues waving
+ {const st=grp(54,0,2.2);boxm(6,0.5,1.4,lam(0xfff0f5),0,0.25,-0.9,st);for(const x of[-2.8,2.8])cyl(0.12,0.12,2.8,lam(0xffffff),x,1.4,-1.4,st,8);const rf=boxm(6.6,0.25,2.4,lam(0x5ac83a),0,2.9,-0.6,st);for(let i=0;i<7;i++)ball(0.3,lam(i%2?0xff86b8:0x4fbf4a),-3+i,2.85,0.6,st,1,0.6,1);
+  board('ラウディ',0,3.7,-0.6,4.4,'#ff5a9a',0,st);board('ラウディ',0,3.7,-0.62,4.4,'#4faf4a',Math.PI,st)}
+ for(const[x,z,colr,ry]of[[48,1.5,0x4fbf4a,0.6],[60.5,1.4,0xff86b8,-0.6]]){const g=grp(x,0,z);g.rotation.y=ry;ball(0.6,lam(colr),0,0.6,0,g,0.8,1,0.7);ball(0.45,lam(colr),0,1.35,0.1,g,1,0.9,1.2);ball(0.3,lam(colr),0,1.25,0.5,g,1,0.6,1.1);for(const sd of[-1,1]){ball(0.14,lam(0xffffff),sd*0.18,1.62,0.2,g);ball(0.07,lam(0x1a1a1a),sd*0.18,1.64,0.32,g)}
+  const arm=grp(0.5,0.9,0,g);ball(1,lam(colr),0,0.25,0,arm,0.12,0.3,0.12);ANIM.push((dt,t)=>{arm.rotation.z=-2.2+Math.sin((t||0)*5+x)*0.4});blockW(x,z,0.8)}
+ blockW(56.5,6.5,5.5);blockW(51,6.5,2.5);blockW(62,6.5,2.5);
+ floatSign('ラウディ',56.5,7,6.5,'#ff5a9a',6);
+ RIDES.push({name:'ラウディ',x:54,z:-0.6,r:3.2,open:true,board:()=>{const cfg=coasterRide(C,'ラウディ');cfg.eye=new THREE.Vector3(0.25,1.35,0.1);cfg.me=new THREE.Vector3(0.25,0.22,-0.05);cfg.meS=0.42;cfg.out=6;
+   const st0=cfg.onStart;cfg.onStart=r=>{st0(r);C.laps=0;C.riding=true;toast('みどりの ワニで しゅっぱつ！ ピンクの ワニを おいかけろ〜！',2.4);[523,659,784].forEach((f,i)=>tone(f,.16,'triangle',.05,0,i*.12))};
+   cfg.done=r=>C.laps>=3;cfg.onEnd=()=>{C.riding=false;C.laps=0};startRide(cfg)}});
+ window.__ROWDY={C,frame,L};
+}
 // peekaboo kids town with a little ferris wheel
 {const[x,z]=W(760,175);const g=grp(x,0,z);const w=grp(0,6,0,g);const mcars=[];for(let i=0;i<8;i++){const a=i/8*Math.PI*2;boxm(0.15,5,0.15,lam(0xffd23b),Math.cos(a)*2.5,Math.sin(a)*2.5,0,w).rotation.z=a+Math.PI/2;mcars.push(boxm(0.9,0.9,0.9,lam(pick([0xff5a5a,0x6ab8ff,0x8ad06a])),Math.cos(a)*5,Math.sin(a)*5,0,w))}cyl(0.3,0.3,6,lam(0xffffff),0,3,0,g);
   ANIM.push((dt,t)=>{w.rotation.z=t*0.4;w.children.forEach((c,i)=>{if(c.geometry.parameters&&c.geometry.parameters.width===0.9)c.rotation.z=-t*0.4})});blockW(x,z,3);
@@ -758,7 +808,7 @@ function cycleRide(){const b=SC.bikes[0];return{name:'そらの じてんしゃ'
   done(r){return r.dist>=SC.L-0.5}}}
 
 // ================= boarding pads with a picture of each ride =================
-const ICON_OF={'かんらんしゃ':'ferris','もくもくコースター':'coaster','まっかっか ファルコン':'loop','こどもコースター':'coaster','くるくる ブランコ':'swing','かさ グルグル':'umbrella','かいぞくせん':'ship','くるくる タコ':'octopus','メリーゴーラウンド':'carousel','コーヒーカップ':'cup','ひこうき':'plane','ストン タワー':'drop','ミニきしゃ':'train','ちびっこ かんらんしゃ':'ferris','ぐるぐる ラフティング':'raft','おばけやしき':'ghost','ゴーカート':'kart','バンパーカー':'bumper','ざぶーん スプラッシュ':'splash','ぶらんぶらん ディスク':'pendulum','そらの じてんしゃ':'cycle'};
+const ICON_OF={'ラウディ':'coaster','かんらんしゃ':'ferris','もくもくコースター':'coaster','まっかっか ファルコン':'loop','こどもコースター':'coaster','くるくる ブランコ':'swing','かさ グルグル':'umbrella','かいぞくせん':'ship','くるくる タコ':'octopus','メリーゴーラウンド':'carousel','コーヒーカップ':'cup','ひこうき':'plane','ストン タワー':'drop','ミニきしゃ':'train','ちびっこ かんらんしゃ':'ferris','ぐるぐる ラフティング':'raft','おばけやしき':'ghost','ゴーカート':'kart','バンパーカー':'bumper','ざぶーん スプラッシュ':'splash','ぶらんぶらん ディスク':'pendulum','そらの じてんしゃ':'cycle'};
 function drawIcon(g,type,S){const c=S/2;g.lineCap='round';g.lineJoin='round';const ink='#2a2430';g.strokeStyle=ink;g.lineWidth=S*0.03;
   const circle=(x,y,r,f)=>{g.beginPath();g.arc(x,y,r,0,7);if(f){g.fillStyle=f;g.fill()}g.stroke()};const line=(pts)=>{g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()};const fillPoly=(pts,f)=>{g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=f;g.fill();g.stroke()};
   const k=S/256;const cols=['#ff4a4a','#ff9a2a','#ffd23b','#6fdc6f','#4fb3ff','#b36ad1'];
@@ -1100,7 +1150,7 @@ $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'おと OFF':'�
 $('startBtn').onclick=()=>{audio();goFull();$('title').hidden=true;started=true;chime();toast('ようこそ ひらひらパークへ！',2.5)};
 resize();camYaw=B.head+Math.PI;camera.position.set(B.x+Math.sin(camYaw)*9,5,B.z+Math.cos(camYaw)*9);
 boy.g.position.set(B.x,0,B.z);boy.g.rotation.y=B.head;
-window.__merge=staticMerge();$('loading').hidden=true;requestAnimationFrame(frame);
+window.__P={scene,RIDES,OBST,ANIM,frame,renderer,camera,set near(r){nearRide=r},set started(v){started=v},get mode(){return mode}};window.__merge=staticMerge();$('loading').hidden=true;requestAnimationFrame(frame);
 })();
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('../sw.js').catch(()=>{}));</script></body>
