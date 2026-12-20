@@ -122,6 +122,9 @@ a.game:focus-visible{outline:4px solid #2b7bff;outline-offset:3px}
 .wmicon{background:linear-gradient(#7ec0ee 0 60%,#6f8f4e 60%);overflow:hidden}
 .wmicon::before{left:10px;top:26px;width:44px;height:22px;border:3px solid #333;border-radius:12px 18px 8px 8px;background:#d0202a}
 .wmicon::after{left:34px;top:14px;width:22px;height:18px;border:3px solid #333;border-radius:50%;background:#d0202a;box-shadow:-16px 0 0 -3px #d0202a}
+.slidericon{background:#9fd8ff;overflow:hidden}
+.slidericon::before{left:6px;top:20px;width:60px;height:60px;border:none;border-radius:0;background:linear-gradient(90deg,#ff5a5a 0 17%,#ff9a3a 0 33%,#ffd23b 0 50%,#5ad06a 0 67%,#4fb3ff 0 83%,#9a6ad8 0);transform:perspective(60px) rotateX(55deg)}
+.slidericon::after{left:28px;top:16px;width:16px;height:16px;border:3px solid #333;border-radius:50%;background:#ffd9b8}
 .name{font-size:24px;font-weight:800;margin:0}
 .desc{margin:4px 0 0;font-size:15px;line-height:1.5}
 </style>
@@ -252,6 +255,10 @@ a.game:focus-visible{outline:4px solid #2b7bff;outline-offset:3px}
   <a class="game" href="wildmouse/">
     <span class="icon wmicon" aria-hidden="true"></span>
     <span><p class="name">ダブル ワイルドマウス</p><p class="desc">あかと あおの ネズミカーで きょうそう！ たかい ところの ヘアピンカーブは おちそうで ドキドキ！</p></span>
+  </a>
+  <a class="game" href="slider/">
+    <span class="icon slidericon" aria-hidden="true"></span>
+    <span><p class="name">スーパー スライダー</p><p class="desc">はばの ひろ〜い にじいろ すべりだい！ おしり・ソリ・うきわ・バナナ!? で すべって ジャンプ！</p></span>
   </a>
 </div>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
