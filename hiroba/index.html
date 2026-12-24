@@ -35,7 +35,7 @@ h1{margin:0 0 6px;font-size:clamp(30px,6vw,46px);color:#e8702a;text-shadow:0 3px
 <button id="mute"></button>
 <button class="btn" id="bBanana" hidden><i></i><b>🍌</b><span id="banN">バナナ 3</span></button>
 <button class="btn" id="bPunch" hidden><i></i><b>👊</b><span>パンチ！</span></button>
-<div id="trail"></div><div id="msg"></div><div id="hint" hidden>シュッ！と フリックした ほうへ はしる　「！」が でたら よけろ！</div>
+<div id="trail"></div><div id="msg"></div><div id="hint" hidden>シュッ！と フリックした ほうへ はしる　さわるのは セーフ！「！」の とびかかりだけ よけろ！</div>
 <div class="ov" id="title"><div class="card"><h1>🐶 にげろ！ ひろば わんこ</h1>
 <p>にほんあしの わんこが <b>ひろば</b>を にげまわる！<br>まわりから <b>でっかい ねこ</b>が どんどん ふえて おいかけてくる〜！</p>
 <p>🖐 <b>シュッ！</b>と フリックした ほうへ はしる（つよく フリックすると はやい）<br>👊 <b>パンチ</b>で ふっとばせ！ 🍌 <b>バナナ</b>で ツルッ！ <b>？はこ</b>で ゴロゴロ おおだま！</p>
@@ -180,14 +180,15 @@ function update(dt){T+=dt;if(msgT>0&&(msgT-=dt)<=0)$('msg').style.opacity=0;
  for(const b of beasts.slice()){const dx=P.x-b.x,dz=P.z-b.z,d=Math.hypot(dx,dz)||1,reach=0.6+0.35*b.m.T.s,rank=near.indexOf(b);let sp=b.sp;
   if(state==='play'){b.cd-=dt;
    if(b.warn>0){b.warn-=dt;b.m.ex.visible=true;sp=0.5;if(b.warn<=0){b.lunge=0.4;b.lx=b.lockX-b.x;b.lz=b.lockZ-b.z;const l=Math.hypot(b.lx,b.lz)||1;b.lx/=l;b.lz/=l;b.m.ex.visible=false;noise(.25,.12,2200);if(b.type==='cat'||b.boss)meow(0,0.7);else bark(0,0.8)}}
-   else if(rank<1&&b.cd<=0&&d<reach+3&&P.stun<=0&&P.hurt<=0){b.warn=0.85;b.lockX=P.x;b.lockZ=P.z;b.cd=rand(3.5,5.5);tone(1200,.08,'square',.05);tone(900,.08,'square',.05,.1)}
+   else if(rank<2&&b.cd<=0&&d<reach+3&&P.stun<=0&&P.hurt<=0&&!beasts.some(o=>o.warn>0||o.lunge>0)){b.warn=0.85;b.lockX=P.x;b.lockZ=P.z;b.cd=rand(3.5,5.5);tone(1200,.08,'square',.05);tone(900,.08,'square',.05,.1)}
    if(b.lunge>0){b.lunge-=dt;b.x+=b.lx*13*dt;b.z+=b.lz*13*dt;if(b.lunge<=0&&P.hurt<=0&&Math.random()<0.5)msg(pick(['スカッ！','よけた〜！','セーフ！']),0.8)}
    else if(!(b.warn>0)){// rubber band: never far away
     const ring=d>8?b.orb:Math.max(0,b.orb*(d-2)/6);const gx=P.x+Math.sin(b.off+T*0.3)*ring-b.x,gz=P.z+Math.cos(b.off+T*0.3)*ring-b.z;const want=d>14?b.sp*1.6:b.sp;const a=Math.atan2(gx,gz);let dy=a-b.yaw;while(dy>Math.PI)dy-=Math.PI*2;while(dy<-Math.PI)dy+=Math.PI*2;b.yaw+=dy*Math.min(1,dt*4);
     if(d>reach+0.6){b.x+=Math.sin(b.yaw)*want*dt;b.z+=Math.cos(b.yaw)*want*dt}}
-   if(d<reach&&P.y<0.8)hurt(b.boss?'きょだいねこに つかまった〜！':pick(['つかまった〜！','ニャ〜！ かまれた！','いたた〜！']));
+   if(b.lunge>0&&d<reach+0.3&&P.y<0.8)hurt(b.boss?'きょだいねこに つかまった〜！':pick(['つかまった〜！','ニャ〜！ かまれた！','いたた〜！']));
    for(const bn of bananas.slice()){if(Math.hypot(bn.x-b.x,bn.z-b.z)<0.6+0.2*b.m.T.s&&!b.boss){noise(.2,.12,2500);tone(800,.3,'sine',.06,0,200);knock(b,0.7);scene.remove(bn.m);bananas.splice(bananas.indexOf(bn),1);msg('ツルッ〜！',0.8);break}}}
   if(!beasts.includes(b))continue;
+  if(state==='play'&&!(b.lunge>0)&&d<reach){const k=(reach-d)/(d||1);b.x-=dx*k;b.z-=dz*k}
   const inside=Math.hypot(b.x,b.z)<AR-1;if(inside)collide(b,0.4*b.m.T.s);else{const l=Math.hypot(b.x,b.z);b.x-=b.x/l*b.sp*dt*0.6;b.z-=b.z/l*b.sp*dt*0.6}
   b.ph+=dt*sp*2.4;b.m.g.position.set(b.x,b.type==='rabbit'?Math.abs(Math.sin(b.ph*0.6))*0.5:0,b.z);b.m.g.rotation.y=b.lunge>0?Math.atan2(b.lx,b.lz):b.yaw;b.m.legs.forEach((l,i)=>l.rotation.x=Math.sin(b.ph+(i===0||i===3?0:Math.PI))*0.8)}
  // keep chasers apart so they surround instead of stacking
