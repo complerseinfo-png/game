@@ -31,6 +31,7 @@ canvas{display:block;width:100vw;height:100vh}
 .card{background:#fffdf3;border:5px solid #333;border-radius:28px;padding:16px 22px;box-shadow:0 8px 0 #333;text-align:center;max-width:680px}
 h1{margin:0 0 6px;font-size:clamp(30px,6vw,46px);color:#e8702a;text-shadow:0 3px 0 #ffd23b}
 .card p{margin:6px 0;font-size:16px;font-weight:700;line-height:1.55}
+.mb{font-family:inherit;font-weight:900;font-size:20px;padding:8px 16px;border:4px solid #333;border-radius:16px;background:#fff;box-shadow:0 4px 0 #333;color:#333}.mb.sel{background:#ffd23b}
 .big{font-family:inherit;font-weight:900;font-size:30px;padding:10px 40px;border:4px solid #333;border-radius:22px;background:#ff7043;color:#fff;box-shadow:0 6px 0 #333}
 </style></head><body>
 <canvas id="c"></canvas>
@@ -44,7 +45,7 @@ h1{margin:0 0 6px;font-size:clamp(30px,6vw,46px);color:#e8702a;text-shadow:0 3px
 <p>なぜか にほんあしで たつ わんこが、<b>らせん かいだん</b>を のぼるよ！<br>うしろから <b>ねこの だいぐん</b>や いぬ・うさぎが おいかけてくる〜！</p>
 <p>🖐 <b>シュッ！</b>と フリックした ほうへ うごく（すすむ ほうへ フリックで ダッシュ、よこで よける）<br>タップで ジャンプ（かいだんの すきまや はこを とびこえる）</p>
 <p>👊 <b>パンチ</b>で うしろの どうぶつを ふっとばせ！ 🍌 <b>バナナ</b>で ツルッ！ <b>？はこ</b>で ゴロゴロ おおだま！<br>てっぺん（100メートル）まで にげきろう！</p>
-<p id="best"></p><button class="big" id="go">にげる！</button></div></div>
+<p><button class="mb" id="mRound">🌀 まるい らせん</button> <button class="mb" id="mSquare">🔲 しかくい らせん</button></p><p id="best"></p><button class="big" id="go">にげる！</button></div></div>
 <div class="ov" id="res" hidden><div class="card"><h1 id="rT"></h1><p id="rP"></p><button class="big" id="again">もういっかい</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -80,15 +81,30 @@ const R=6,STEP=0.6,RISE=0.25,K=RISE/STEP,HALF=1.6,GOAL=240;// GOAL in metres alo
 const NSTEP=Math.ceil(GOAL/STEP)+12;
 const GAPS=new Set();for(let s0=45;s0<GOAL-15;s0+=rand(34,46)){const i=Math.floor(s0/STEP);for(let k=0;k<3;k++)GAPS.add(i+k)}
 const stepIdx=s=>Math.floor(s/STEP);const yAt=s=>(stepIdx(s)+1)*RISE;const isGap=s=>GAPS.has(stepIdx(s));
-function posAt(s,u,o){const th=s/R,r=R+u;return(o||new THREE.Vector3()).set(r*Math.cos(th),yAt(s),r*Math.sin(th))}
-{const cols=[0xff7a5a,0xffb03a,0xffd23b,0x7ad06a,0x4fb3ff,0xa07ad8];const im=new THREE.InstancedMesh(BOX,new THREE.MeshLambertMaterial({color:0xffffff}),NSTEP);const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),c=new THREE.Color();let k=0;
- for(let i=0;i<NSTEP;i++){if(GAPS.has(i)){m4.makeScale(0,0,0);im.setMatrixAt(i,m4);continue}const th=(i+0.5)*STEP/R;q.setFromAxisAngle(new THREE.Vector3(0,1,0),-th);m4.compose(new THREE.Vector3(R*Math.cos(th),(i+1)*RISE-0.18,R*Math.sin(th)),q,new THREE.Vector3(HALF*2+0.4,0.36,STEP*1.08*(R+HALF)/R));im.setMatrixAt(i,m4);im.setColorAt(i,c.setHex(cols[Math.floor(i/8)%cols.length]))}scene.add(im)
- // the tower in the middle
- const H=GOAL*K+12;const bt=ctex(128,128,(g,w,h)=>{g.fillStyle='#e8d8b8';g.fillRect(0,0,w,h);g.strokeStyle='#c8b090';g.lineWidth=3;for(let y=0;y<h;y+=16){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();for(let x=(y/16)%2?0:16;x<w;x+=32){g.beginPath();g.moveTo(x,y);g.lineTo(x,y+16);g.stroke()}}},6,H/4);
- const tw=new THREE.Mesh(new THREE.CylinderGeometry(R-HALF-0.25,R-HALF-0.25,H,28),new THREE.MeshLambertMaterial({map:bt}));tw.position.y=H/2-2;scene.add(tw);
- for(let y=4;y<H;y+=7){for(let a=0;a<6;a++){const ang=a/6*Math.PI*2+y*0.3;const w=part(BOX,0x4a6a9a,0.1,1.4,0.9,(R-HALF-0.2)*Math.cos(ang),y,(R-HALF-0.2)*Math.sin(ang));w.rotation.y=-ang}}
+let MODE=ls('rasen-mode')||'round';const HS=6,RC=2.2,LS=2*(HS-RC),PER=4*LS+2*Math.PI*RC;
+const F={x:0,z:0,tx:0,tz:1,k:0};
+function f2(s,mode){const o=F;if((mode||MODE)==='round'){const th=s/R;o.x=R*Math.cos(th);o.z=R*Math.sin(th);o.tx=-Math.sin(th);o.tz=Math.cos(th);o.k=1/R;return o}
+ let w=((s+LS/2)%PER+PER)%PER;const C=[[HS-RC,HS-RC],[-HS+RC,HS-RC],[-HS+RC,-HS+RC],[HS-RC,-HS+RC]];
+ for(let i=0;i<4;i++){const a0=i*Math.PI/2;// straight then a quarter turn
+  if(w<LS){const st=[[HS,-HS+RC],[HS-RC,HS],[-HS,HS-RC],[-HS+RC,-HS]][i],dir=[[0,1],[-1,0],[0,-1],[1,0]][i];o.x=st[0]+dir[0]*w;o.z=st[1]+dir[1]*w;o.tx=dir[0];o.tz=dir[1];o.k=0;return o}w-=LS;
+  const al=Math.PI/2*RC;if(w<al){const a=a0+w/RC;o.x=C[i][0]+RC*Math.cos(a);o.z=C[i][1]+RC*Math.sin(a);o.tx=-Math.sin(a);o.tz=Math.cos(a);o.k=1/RC;return o}w-=al}
+ return o}
+const yawAt=(s,mode)=>{const f=f2(s,mode);return Math.atan2(f.tx,f.tz)};
+function posAt(s,u,o,mode){const f=f2(s,mode);return(o||new THREE.Vector3()).set(f.x+f.tz*u,yAt(s),f.z-f.tx*u)}
+function tanAt(s){const f=f2(s);return new THREE.Vector3(f.tx,0,f.tz)}function outAt(s){const f=f2(s);return new THREE.Vector3(f.tz,0,-f.tx)}
+const GROUP={round:new THREE.Group(),square:new THREE.Group()};scene.add(GROUP.round);scene.add(GROUP.square);
+{const cols=[0xff7a5a,0xffb03a,0xffd23b,0x7ad06a,0x4fb3ff,0xa07ad8];
+ for(const mode of['round','square']){const im=new THREE.InstancedMesh(BOX,new THREE.MeshLambertMaterial({color:0xffffff}),NSTEP);const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),c=new THREE.Color();
+  for(let i=0;i<NSTEP;i++){if(GAPS.has(i)){m4.makeScale(0,0,0);im.setMatrixAt(i,m4);continue}const sm=(i+0.5)*STEP;const f=f2(sm,mode);const k=f.k;q.setFromAxisAngle(new THREE.Vector3(0,1,0),Math.atan2(f.tx,f.tz));
+   m4.compose(new THREE.Vector3(f.x,(i+1)*RISE-0.18,f.z),q,new THREE.Vector3(HALF*2+0.4,0.36,STEP*1.08*(1+k*HALF)));im.setMatrixAt(i,m4);im.setColorAt(i,c.setHex(cols[Math.floor(i/8)%cols.length]))}GROUP[mode].add(im)}
+ const H=GOAL*K+12;
+ // round: a clear glass pillar so you can see through it
+ const glass=new THREE.Mesh(new THREE.CylinderGeometry(R-HALF-0.25,R-HALF-0.25,H,32,1,true),new THREE.MeshPhongMaterial({color:0xbfe8ff,transparent:true,opacity:0.18,shininess:120,specular:0xffffff,side:THREE.DoubleSide,depthWrite:false}));glass.position.y=H/2-2;GROUP.round.add(glass);
+ for(let y=0;y<H;y+=6){const ring=new THREE.Mesh(new THREE.TorusGeometry(R-HALF-0.25,0.06,6,40),lam(0xffffff));ring.rotation.x=Math.PI/2;ring.position.y=y;GROUP.round.add(ring)}
+ // square: four thin white posts at the inner corners, open in the middle
+ for(const[x,z]of[[1,1],[-1,1],[-1,-1],[1,-1]]){const p=new THREE.Mesh(CYL,lam(0xffffff));p.scale.set(0.15,H,0.15);p.position.set(x*(HS-HALF-0.1),H/2-2,z*(HS-HALF-0.1));GROUP.square.add(p)}
  // goal platform with a flag and a big bone
- const gy=GOAL*K+RISE;const gp=new THREE.Mesh(new THREE.CylinderGeometry(R+HALF+1,R+HALF+1,0.6,32),lam(0xffd23b));gp.position.y=gy-0.3;scene.add(gp);part(CYL,0xffffff,.12,6,.12,0,gy+3,0);const fl=part(BOX,0xe8402a,2.4,1.4,0.05,1.2,gy+5.2,0);
+ const gy=GOAL*K+RISE;const gp=new THREE.Mesh(new THREE.CylinderGeometry(R+HALF+1,R+HALF+1,0.6,32),lam(0xffd23b));gp.position.y=gy-0.3;GROUP.round.add(gp);const gq=new THREE.Mesh(new THREE.BoxGeometry(2*(HS+HALF)+2,0.6,2*(HS+HALF)+2),lam(0xffd23b));gq.position.y=gy-0.3;GROUP.square.add(gq);part(CYL,0xffffff,.12,6,.12,0,gy+3,0);const fl=part(BOX,0xe8402a,2.4,1.4,0.05,1.2,gy+5.2,0);
  const bone=new THREE.Group();bone.position.set(0,gy+1.5,0);scene.add(bone);part(CYL,0xfff4e0,.35,3,.35,0,0,0,bone).rotation.z=Math.PI/2;for(const x of[-1.5,1.5])for(const y of[-.35,.35])part(SPH,0xfff4e0,.5,.5,.5,x,y,0,bone);
  // ground far below, clouds
  const gr=new THREE.Mesh(new THREE.CircleGeometry(200,40),lam(0x7ccf5a));gr.rotation.x=-Math.PI/2;gr.position.y=-0.4;scene.add(gr);
@@ -108,7 +124,7 @@ function makeHero(){const g=new THREE.Group();const b=new THREE.Group();g.add(b)
  const band=part(CONE,0xe8402a,0.26,0.24,0.1,0,1.27,0.2,b);band.rotation.x=Math.PI;band.rotation.z=0;part(CYL,0xe8402a,0.25,0.06,0.25,0,1.32,0,b);
  const tail=new THREE.Group();tail.position.set(0,0.75,-0.26);b.add(tail);const tl=part(CYL,SKIN,0.05,0.35,0.05,0,0.15,-0.06,tail);tl.rotation.x=-0.6;
  const shd=new THREE.Mesh(new THREE.CircleGeometry(0.45,14),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.25,depthWrite:false}));shd.rotation.x=-Math.PI/2;shd.position.y=0.02;g.add(shd);
- scene.add(g);return{g,b,legs,arms,head,ears,tail,tongue}}
+ g.scale.setScalar(1.5);scene.add(g);return{g,b,legs,arms,head,ears,tail,tongue}}
 const TYPES={cat:{c:[0xf0a040,0x5a5a62,0xffffff,0x2a2a2e,0xc8b08a],s:0.95,sp:5.2,n:'ねこ'},dog:{c:[0xb5793f,0xe8d0a8,0x3a2a1a],s:0.9,sp:5.6,n:'いぬ'},rabbit:{c:[0xffffff,0xc8a080],s:0.7,sp:6.2,n:'うさぎ'},pig:{c:[0xf7a8b8],s:0.9,sp:4.6,n:'ぶた'},boss:{c:[0xf0a040],s:2.2,sp:4.2,n:'きょだいねこ'}};
 function makeBeast(type){const T=TYPES[type];const col=pick(T.c);const g=new THREE.Group();const b=new THREE.Group();b.scale.setScalar(T.s);g.add(b);
  part(SPH,col,0.3,0.27,0.45,0,0.45,0,b);const head=new THREE.Group();head.position.set(0,0.68,0.42);b.add(head);part(SPH,col,0.26,0.24,0.24,0,0,0,head);
@@ -131,7 +147,7 @@ function start(){audio();clearAll();if(!hero)hero=makeHero();Object.assign(P,{s:
  // pickups along the stairs
  for(let s=12;s<GOAL-5;s+=rand(5,9)){if(isGap(s))continue;const q=Math.random()<0.18;const m=q?qBox():boneM();const u=rand(-1.1,1.1);posAt(s,u,m.position);m.position.y+=0.6;scene.add(m);items.push({s,u,m,q,t:rand(0,6)})}
  // crates to dodge
- for(let s=20;s<GOAL-5;s+=rand(9,15)){if(isGap(s)||isGap(s+1)||isGap(s-1))continue;const m=new THREE.Mesh(BOX,lam(0xa8703f));m.scale.set(0.9,0.8,0.9);const u=pick([-1,0,1])*1.0;posAt(s,u,m.position);m.position.y+=0.4;m.rotation.y=-s/R;scene.add(m);items.push({s,u,m,crate:1})}
+ for(let s=20;s<GOAL-5;s+=rand(9,15)){if(isGap(s)||isGap(s+1)||isGap(s-1))continue;const m=new THREE.Mesh(BOX,lam(0xa8703f));m.scale.set(0.9,0.8,0.9);const u=pick([-1,0,1])*1.0;posAt(s,u,m.position);m.position.y+=0.4;m.rotation.y=yawAt(s);scene.add(m);items.push({s,u,m,crate:1})}
  state='play';$('title').hidden=true;$('res').hidden=true;['hud','bar','bPunch','bBanana','hint'].forEach(i=>$(i).hidden=false);setTimeout(()=>$('hint').hidden=true,7000);updHUD();msg('にげろ〜〜！',1.4);say('にげろー！');meow(0.3);meow(0.5,1.2)}
 function boneM(){const g=new THREE.Group();part(CYL,0xfff4e0,.07,.42,.07,0,0,0,g).rotation.z=Math.PI/2;for(const x of[-.22,.22])for(const y of[-.06,.06])part(SPH,0xfff4e0,.08,.08,.08,x,y,0,g);return g}
 function qBox(){const t=ctex(64,64,(g,w,h)=>{g.fillStyle='#ffb02a';g.fillRect(0,0,w,h);g.strokeStyle='#8a4a10';g.lineWidth=6;g.strokeRect(3,3,w-6,h-6);g.fillStyle='#fff';g.font='900 46px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('?',w/2,h/2+3)});t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.repeat.set(1,1);return new THREE.Mesh(new THREE.BoxGeometry(0.7,0.7,0.7),new THREE.MeshLambertMaterial({map:t}))}
@@ -140,7 +156,7 @@ function spawnWave(){const h=yAt(P.s);const n=Math.min(14,3+Math.floor(h/12)+ran
  if(h>25&&Math.random()<0.35){const m=makeBeast('boss');beasts.push({m,s:Math.max(0.5,base-8),u:0,sp:m.T.sp,ph:0,boss:1,hp:2});msg('きょだいねこが きた〜！',1.6);tone(150,.8,'sawtooth',.1,0,80)}
  meow(0,0.9);meow(0.2,1.1);if(Math.random()<0.5)bark(0.4)}
 // ---------- actions ----------
-function knock(b,dir,pow=1){const p=posAt(b.s,b.u);const th=b.s/R;const out=new THREE.Vector3(Math.cos(th),0,Math.sin(th));const back=new THREE.Vector3(Math.sin(th),0,-Math.cos(th));
+function knock(b,dir,pow=1){const p=posAt(b.s,b.u);const out=outAt(b.s);const back=tanAt(b.s).negate();
  const v=out.multiplyScalar(rand(5,9)*pow).addScaledVector(back,dir*rand(3,6)*pow).add(new THREE.Vector3(0,rand(5,9)*pow,0));flyers.push({m:b.m,p:p.clone(),v,spin:new THREE.Vector3(rand(-8,8),rand(-8,8),rand(-8,8)),t:0});ko++;beasts.splice(beasts.indexOf(b),1)}
 function doPunch(){if(state!=='play'||punchCD>0)return;punchCD=4;punchT=0.7;glove.visible=true;noise(.3,.25,300);tone(90,.4,'square',.14,0,50);msg('ボコ〜ン！！',1);say('パンチ！');
  let n=0;for(const b of beasts.slice()){const d=P.s-b.s;if(d>-0.5&&d<11){if(b.boss&&--b.hp>0){b.s-=4;b.m.b.scale.multiplyScalar(0.85);continue}knock(b,1,b.boss?1.4:1);n++}}if(n>=3)setTimeout(()=>msg(n+'ひき ふっとばした〜！',1.4),400);updHUD()}
@@ -148,6 +164,8 @@ function doBanana(){if(state!=='play'||banN<=0)return;banN--;const m=new THREE.G
  const s=Math.max(0.5,P.s-1.2);posAt(s,P.u,m.position);m.position.y+=0.06;scene.add(m);bananas.push({s,u:P.u,m,t:0});tone(500,.1,'sine',.08,0,300);updHUD()}
 function doJump(){if(state!=='play'||P.jump>0||P.stun>0)return;P.vy=6.5;P.jump=1;tone(420,.18,'square',.06,0,900)}
 function bigBall(){const m=new THREE.Mesh(new THREE.SphereGeometry(1.2,18,12),new THREE.MeshLambertMaterial({map:ctex(64,64,(g,w,h)=>{for(let i=0;i<8;i++){g.fillStyle=i%2?'#ff5a5a':'#ffffff';g.fillRect(i*8,0,8,h)}})}));scene.add(m);boulder={m,s:P.s-1,u:0,t:0};msg('ゴロゴロ おおだま〜！',1.4);say('ごろごろー！');noise(1.5,.15,200)}
+function setMode(m){MODE=m;ls('rasen-mode',m);GROUP.round.visible=m==='round';GROUP.square.visible=m==='square';$('mRound').classList.toggle('sel',m==='round');$('mSquare').classList.toggle('sel',m==='square')}
+$('mRound').onclick=()=>{audio();setMode('round');tone(700,.08,'square',.06)};$('mSquare').onclick=()=>{audio();setMode('square');tone(700,.08,'square',.06)};setMode(MODE);
 $('go').onclick=start;$('again').onclick=start;
 function btn(id,fn){const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audio();el.classList.add('on');fn()});['pointerup','pointercancel','pointerleave'].forEach(n=>el.addEventListener(n,()=>el.classList.remove('on')))}
 btn('bPunch',doPunch);btn('bBanana',doBanana);
@@ -155,7 +173,7 @@ btn('bPunch',doPunch);btn('bBanana',doBanana);
 let sw=null;const cv=$('c');const _a=new THREE.Vector3(),_b=new THREE.Vector3();
 function scrDir(vec){const p=posAt(P.s,P.u);_a.copy(p).project(camera);_b.copy(p).add(vec).project(camera);const dx=(_b.x-_a.x)*innerWidth,dy=-(_b.y-_a.y)*innerHeight;const l=Math.hypot(dx,dy)||1;return[dx/l,dy/l]}
 function flick(dx,dy,ms){const L=Math.hypot(dx,dy);if(L<14||state!=='play'||P.stun>0)return;const sp=L/Math.max(16,ms)*1000;const imp=Math.min(7,2.6+sp/300);
- const th=P.s/R;const fwd=scrDir(new THREE.Vector3(-Math.sin(th),0.4,Math.cos(th))),out=scrDir(new THREE.Vector3(Math.cos(th),0,Math.sin(th)));const fx=dx/L,fy=dy/L;
+ const fwd=scrDir(tanAt(P.s).setY(0.4)),out=scrDir(outAt(P.s));const fx=dx/L,fy=dy/L;
  const a=fx*fwd[0]+fy*fwd[1],b=fx*out[0]+fy*out[1];if(Math.abs(a)>=Math.abs(b)*0.6)P.vs=clamp(P.vs+a*imp*1.3,-3,11);if(Math.abs(b)>Math.abs(a)*0.6)P.vu=clamp(P.vu+b*imp*0.9,-6,6);
  const t=$('trail');t.style.left=sw.x+'px';t.style.top=sw.y+'px';t.style.width=Math.min(170,L)+'px';t.style.transform='rotate('+Math.atan2(dy,dx)+'rad)';t.style.opacity=1;clearTimeout(flick.t);flick.t=setTimeout(()=>t.style.opacity=0,180)}
 cv.addEventListener('pointerdown',e=>{audio();if(state!=='play')return;sw={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),moved:0};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
@@ -170,7 +188,7 @@ function end(win){if(state!=='play')return;state=win?'win':'over';const h=yAt(P.
  $('rT').textContent=win?'🏆 てっぺん とうちゃく！':'つかまっちゃった〜！';$('rP').innerHTML=`のぼった たかさ <b>${h.toFixed(0)}メートル</b><br>ふっとばした どうぶつ 💥${ko}ひき　ほね 🦴${bones}こ<br>さいこう きろく ${best.toFixed(0)}メートル`;
  setTimeout(()=>{$('res').hidden=false;['bPunch','bBanana'].forEach(i=>$(i).hidden=true)},win?1800:900);if(win){say('てっぺん とうちゃく！やったー！');[523,659,784,1047,1319].forEach((f,i)=>tone(f,.3,'triangle',.08,i*.12))}else{say('つかまっちゃったー');meow(0,0.8);meow(.2,1);meow(.4,1.2)}}
 const _p=new THREE.Vector3(),camP=new THREE.Vector3(),camL=new THREE.Vector3();let camInit=false;
-function placeOnStairs(obj,s,u,lift=0){posAt(s,u,obj.position);obj.position.y+=lift;obj.rotation.set(0,-s/R,0)}// faces +s
+function placeOnStairs(obj,s,u,lift=0){posAt(s,u,obj.position);obj.position.y+=lift;obj.rotation.set(0,yawAt(s),0)}// faces +s
 function update(dt){T+=dt;if(msgT>0&&(msgT-=dt)<=0)$('msg').style.opacity=0;
  if(state==='play'){
   // hero: walks by itself, flicks add speed
@@ -197,7 +215,7 @@ function update(dt){T+=dt;if(msgT>0&&(msgT-=dt)<=0)$('msg').style.opacity=0;
    if(b.s>P.s-0.4)b.s=P.s-0.4;
    if(state==='play'&&P.s-b.s<0.75&&Math.abs(b.u-P.u)<0.8&&P.y<0.8)hurt(b.boss?'きょだいねこに つかまった〜！':pick(['つかまった〜！','ニャ〜！ かまれた！','いたた〜！']));
    for(const bn of bananas.slice()){if(Math.abs(bn.s-b.s)<0.5&&Math.abs(bn.u-b.u)<0.7){if(!b.boss){noise(.2,.12,2500);tone(800,.3,'sine',.06,0,200);knock(b,-1,0.8);scene.remove(bn.m);bananas.splice(bananas.indexOf(bn),1);if(state==='play')msg('ツルッ〜！',0.8)}break}}}
-  if(!beasts.includes(b))continue;b.ph+=dt*b.sp*2.4;const hop=b.type==='rabbit'?Math.abs(Math.sin(b.ph*0.6))*0.5:(isGap(b.s)?0.6:0);placeOnStairs(b.m.g,b.s,b.u,hop);b.m.g.rotation.y=-b.s/R;
+  if(!beasts.includes(b))continue;b.ph+=dt*b.sp*2.4;const hop=b.type==='rabbit'?Math.abs(Math.sin(b.ph*0.6))*0.5:(isGap(b.s)?0.6:0);placeOnStairs(b.m.g,b.s,b.u,hop);b.m.g.rotation.y=yawAt(b.s);
   b.m.legs.forEach((l,i)=>l.rotation.x=Math.sin(b.ph+(i===0||i===3?0:Math.PI))*0.8);if(P.s-b.s>40){scene.remove(b.m.g);beasts.splice(beasts.indexOf(b),1)}}
  // knocked-off animals fly away and fall
  for(const f of flyers.slice()){f.t+=dt;f.v.y-=14*dt;f.p.addScaledVector(f.v,dt);f.m.g.position.copy(f.p);f.m.g.rotation.x+=f.spin.x*dt;f.m.g.rotation.z+=f.spin.z*dt;if(f.t>0.8&&!f.kira){f.kira=1;tone(1800,.1,'sine',.05);tone(2400,.2,'sine',.05,.08)}if(f.t>4){scene.remove(f.m.g);flyers.splice(flyers.indexOf(f),1)}}
@@ -206,15 +224,15 @@ function update(dt){T+=dt;if(msgT>0&&(msgT-=dt)<=0)$('msg').style.opacity=0;
  for(const bn of bananas.slice()){if(P.s-bn.s>40){scene.remove(bn.m);bananas.splice(bananas.indexOf(bn),1)}}
  items.forEach(it=>{if(!it.crate){it.m.rotation.y+=dt*2;it.m.position.y=yAt(it.s)+0.6+Math.sin(T*3+it.s)*0.1}});
  // punch glove sweeps backwards behind the hero
- if(punchT>0){punchT-=dt;const k=1-punchT/0.7;const ext=Math.sin(Math.min(1,k*1.6)*Math.PI/2)*9;const s=P.s-1-ext;posAt(s,P.u*0.5,glove.position);glove.position.y+=1;const th=s/R;glove.lookAt(glove.position.clone().add(new THREE.Vector3(Math.sin(th),0,-Math.cos(th))));glove.scale.setScalar(0.8+k*0.6);if(punchT<=0)glove.visible=false}
+ if(punchT>0){punchT-=dt;const k=1-punchT/0.7;const ext=Math.sin(Math.min(1,k*1.6)*Math.PI/2)*9;const s=P.s-1-ext;posAt(s,P.u*0.5,glove.position);glove.position.y+=1;glove.lookAt(glove.position.clone().add(tanAt(s).negate()));glove.scale.setScalar(0.8+k*0.6);if(punchT<=0)glove.visible=false}
  const pcd=$('bPunch').querySelector('i');pcd.style.height=(punchCD/4*100)+'%';$('bBanana').querySelector('i').style.height=banN>0?'0%':'100%';
  // hero pose
- if(hero){placeOnStairs(hero.g,P.s,P.u,P.y);hero.g.rotation.y=-P.s/R;const run=state==='play'?P.vs:0;const ph=T*(4+run*2);
+ if(hero){placeOnStairs(hero.g,P.s,P.u,P.y);hero.g.rotation.y=yawAt(P.s);const run=state==='play'?P.vs:0;const ph=T*(4+run*2);
   hero.legs.forEach((l,i)=>l.rotation.x=Math.sin(ph+(i?Math.PI:0))*Math.min(1.1,0.3+run*0.12));hero.arms.forEach((a,i)=>{a.rotation.x=-Math.sin(ph+(i?Math.PI:0))*Math.min(1.3,0.4+run*0.12);a.rotation.z=(i?-1:1)*0.35});
   hero.b.rotation.x=Math.min(0.35,run*0.03);hero.b.position.y=Math.abs(Math.sin(ph))*0.06;hero.ears.forEach((e,i)=>e.rotation.x=-0.2-Math.sin(ph*2+i)*0.3);hero.tail.rotation.y=Math.sin(T*18)*0.6;hero.tongue.position.x=0.06+Math.sin(ph)*0.03;
   hero.g.visible=!(P.hurt>0&&Math.floor(T*12)%2===0);if(P.stun>0)hero.b.rotation.z=Math.sin(T*30)*0.3;else hero.b.rotation.z=0}
  // camera: outside the tower, a little behind the dog, looking up the stairs
- const s=hero?P.s:T*3%80;const th=(s-9)/R;const cy=yAt(s);const tp=new THREE.Vector3((R+7)*Math.cos(th),cy+8.5,(R+7)*Math.sin(th));const tl=posAt(s+1.5,0.2).add(new THREE.Vector3(0,0.6,0));
+ const s=hero?P.s:T*3%80;const cy=yAt(s);const tp=posAt(s-10,MODE==='round'?7:6.5);tp.y=cy+9.5;const tl=posAt(s+1.5,0.2).add(new THREE.Vector3(0,0.6,0));
  if(!camInit){camP.copy(tp);camL.copy(tl);camInit=true}const k=Math.min(1,dt*4);camP.lerp(tp,k);camL.lerp(tl,k);camera.position.copy(camP);camera.lookAt(camL)}
 let last=performance.now();function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);renderer.render(scene,camera)}requestAnimationFrame(frame);
 window.__R={isGap,step:dt=>{update(dt);renderer.render(scene,camera)},start,P,get beasts(){return beasts},doPunch,doBanana,doJump,flick:(a,b)=>{P.vs+=a;P.vu+=b},get state(){return state},GOAL};
