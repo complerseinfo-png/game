@@ -131,6 +131,9 @@ a.game:focus-visible{outline:4px solid #2b7bff;outline-offset:3px}
 .dogicon{background:linear-gradient(#9fd8ff 0 45%,#7ccf5a 45%);overflow:hidden}
 .dogicon::before{left:10px;top:30px;width:40px;height:26px;border:3px solid #333;border-radius:50%;background:#e0913a}
 .dogicon::after{left:38px;top:16px;width:24px;height:24px;border:3px solid #333;border-radius:50%;background:#e0913a}
+.rasenicon{background:#9fd8ff;overflow:hidden}
+.rasenicon::before{left:10px;top:8px;width:50px;height:56px;border:none;border-radius:0;background:repeating-linear-gradient(-25deg,#ff7a5a 0 6px,#ffd23b 6px 12px,#4fb3ff 12px 18px)}
+.rasenicon::after{left:26px;top:22px;width:20px;height:20px;border:3px solid #333;border-radius:50%;background:#e0a050}
 .name{font-size:24px;font-weight:800;margin:0}
 .desc{margin:4px 0 0;font-size:15px;line-height:1.5}
 </style>
@@ -273,6 +276,10 @@ a.game:focus-visible{outline:4px solid #2b7bff;outline-offset:3px}
   <a class="game" href="dogrun/">
     <span class="icon dogicon" aria-hidden="true"></span>
     <span><p class="name">わんわん ドッグラン</p><p class="desc">きみは いぬ！ ワン！で なかまを あつめて むれで はしろう。ボール・ほねほり・みずあびも！</p></span>
+  </a>
+  <a class="game" href="rasen/">
+    <span class="icon rasenicon" aria-hidden="true"></span>
+    <span><p class="name">にげろ！ らせん わんこ</p><p class="desc">にほんあしの わんこが らせんかいだんを にげる！ ねこの だいぐんを パンチで ふっとばせ！</p></span>
   </a>
 </div>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
