@@ -31,15 +31,15 @@ h1{margin:0 0 6px;font-size:clamp(30px,6vw,46px);color:#e8702a;text-shadow:0 3px
 .big{font-family:inherit;font-weight:900;font-size:30px;padding:10px 40px;border:4px solid #333;border-radius:22px;background:#ff7043;color:#fff;box-shadow:0 6px 0 #333}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="hud" hidden><div class="pill" id="hearts"></div><div class="pill" id="bn">🦴 0/10</div><div class="pill" id="tm">0.0</div><div class="pill" id="ko">💥 0</div></div>
+<div id="hud" hidden><div class="pill" id="hearts"></div><div class="pill" id="bn">🦴 0/8</div><div class="pill" id="tm">0.0</div><div class="pill" id="ko">💥 0</div></div>
 <button id="mute"></button>
 <button class="btn" id="bBanana" hidden><i></i><b>🍌</b><span id="banN">バナナ 3</span></button>
 <button class="btn" id="bPunch" hidden><i></i><b>👊</b><span>パンチ！</span></button>
 <div id="trail"></div><div id="msg"></div><div id="hint" hidden>シュッ！と フリックした ほうへ はしる　「！」が でたら よけろ！</div>
 <div class="ov" id="title"><div class="card"><h1>🐶 にげろ！ ひろば わんこ</h1>
-<p>にほんあしの わんこが <b>ひろば</b>を にげまわる！<br>まわりから <b>でっかい ねこ</b>や いぬ・うさぎ・ぶたが どんどん おいかけてくる〜！</p>
+<p>にほんあしの わんこが <b>ひろば</b>を にげまわる！<br>まわりから <b>でっかい ねこ</b>が どんどん ふえて おいかけてくる〜！</p>
 <p>🖐 <b>シュッ！</b>と フリックした ほうへ はしる（つよく フリックすると はやい）<br>👊 <b>パンチ</b>で ふっとばせ！ 🍌 <b>バナナ</b>で ツルッ！ <b>？はこ</b>で ゴロゴロ おおだま！</p>
-<p>🦴 ほねを <b>10こ</b> あつめると でぐちが ひらくよ。でぐちまで にげきろう！</p>
+<p>🦴 ほねを <b>8こ</b> あつめると でぐちが ひらくよ。でぐちまで にげきろう！</p>
 <p id="best"></p><button class="big" id="go">にげる！</button></div></div>
 <div class="ov" id="res" hidden><div class="card"><h1 id="rT"></h1><p id="rP"></p><button class="big" id="again">もういっかい</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -120,23 +120,23 @@ const AR=30;const OBS=[];
  const sg=new THREE.Mesh(new THREE.PlaneGeometry(4,1),new THREE.MeshBasicMaterial({map:t2,side:THREE.DoubleSide}));sg.position.set(0,5.1,0.05);gate.add(sg)}
 const GATE={x:0,z:-AR+0.5};
 // ---------- state ----------
-let T=0,state='title',hero=null,P={x:0,z:8,vx:0,vz:0,y:0,vy:0,yaw:Math.PI,hurt:0,stun:0,hearts:3},beasts=[],bananas=[],items=[],boulders=[],flyers=[],bones=0,ko=0,punchCD=0,punchT=0,banN=3,spawnT=0,startT=0,open=false,best=+(ls('hiroba-best')||0);
+let T=0,state='title',hero=null,P={x:0,z:8,vx:0,vz:0,y:0,vy:0,yaw:Math.PI,hurt:0,stun:0,hearts:5},beasts=[],bananas=[],items=[],boulders=[],flyers=[],bones=0,ko=0,punchCD=0,punchT=0,banN=3,spawnT=0,startT=0,open=false,best=+(ls('hiroba-best')||0);
 if(best)$('best').textContent='さいこう きろく: '+best.toFixed(1)+'びょう で クリア';
-function updHUD(){$('hearts').textContent='❤️'.repeat(Math.max(0,P.hearts))+'🤍'.repeat(Math.max(0,3-P.hearts));$('bn').textContent=open?'🚪 でぐちへ！':'🦴 '+bones+'/10';$('tm').textContent=(state==='play'?T-startT:0).toFixed(1)+'びょう';$('ko').textContent='💥 '+ko;$('banN').textContent='バナナ '+banN}
+function updHUD(){$('hearts').textContent='❤️'.repeat(Math.max(0,P.hearts))+'🤍'.repeat(Math.max(0,5-P.hearts));$('bn').textContent=open?'🚪 でぐちへ！':'🦴 '+bones+'/8';$('tm').textContent=(state==='play'?T-startT:0).toFixed(1)+'びょう';$('ko').textContent='💥 '+ko;$('banN').textContent='バナナ '+banN}
 function boneM(){const g=new THREE.Group();part(CYL,0xfff4e0,.1,.6,.1,0,0,0,g).rotation.z=Math.PI/2;for(const x of[-.32,.32])for(const y of[-.09,.09])part(SPH,0xfff4e0,.12,.12,.12,x,y,0,g);return g}
 function qBox(){const t=ctex(64,64,(g,w,h)=>{g.fillStyle='#ffb02a';g.fillRect(0,0,w,h);g.strokeStyle='#8a4a10';g.lineWidth=6;g.strokeRect(3,3,w-6,h-6);g.fillStyle='#fff';g.font='900 46px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('?',w/2,h/2+3)});t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.repeat.set(1,1);return new THREE.Mesh(new THREE.BoxGeometry(0.9,0.9,0.9),new THREE.MeshLambertMaterial({map:t}))}
 function freeSpot(minD=3){for(let k=0;k<50;k++){const a=rand(0,Math.PI*2),r=rand(6,AR-3);const x=Math.cos(a)*r,z=Math.sin(a)*r;if(OBS.every(o=>Math.hypot(x-o.x,z-o.z)>o.r+1)&&Math.hypot(x-P.x,z-P.z)>minD)return[x,z]}return[10,10]}
 function addItem(q){const[x,z]=freeSpot(6);const m=q?qBox():boneM();m.position.set(x,0.7,z);scene.add(m);items.push({x,z,m,q})}
 function clearAll(){beasts.forEach(b=>scene.remove(b.m.g));beasts=[];bananas.forEach(b=>scene.remove(b.m));bananas=[];items.forEach(i=>scene.remove(i.m));items=[];flyers.forEach(f=>scene.remove(f.m.g));flyers=[];boulders.forEach(b=>scene.remove(b.m));boulders=[]}
-function start(){audio();clearAll();if(!hero)hero=makeHero();Object.assign(P,{x:0,z:8,vx:0,vz:0,y:0,vy:0,yaw:Math.PI,hurt:0,stun:0,hearts:3});bones=0;ko=0;punchCD=0;banN=3;spawnT=1;open=false;window.__door.visible=true;
+function start(){audio();clearAll();if(!hero)hero=makeHero();Object.assign(P,{x:0,z:8,vx:0,vz:0,y:0,vy:0,yaw:Math.PI,hurt:0,stun:0,hearts:5});bones=0;ko=0;punchCD=0;banN=3;spawnT=1;open=false;window.__door.visible=true;
  for(let i=0;i<4;i++)addItem(false);addItem(true);addItem(true);state='play';startT=T;$('title').hidden=true;$('res').hidden=true;['hud','bPunch','bBanana','hint'].forEach(i=>$(i).hidden=false);setTimeout(()=>$('hint').hidden=true,7000);updHUD();msg('にげろ〜〜！',1.4);say('にげろー！');meow(0.3);meow(0.5,1.2)}
-function spawnWave(){const tt=T-startT;const n=Math.min(9,2+Math.floor(tt/12)+Math.floor(rand(0,2)));const pool=tt<20?['cat','cat','dog']:tt<45?['cat','cat','dog','rabbit','pig']:['cat','dog','rabbit','pig','rabbit'];
- const a0=rand(0,Math.PI*2);for(let i=0;i<n;i++){const type=pick(pool);const m=makeBeast(type);const a=a0+rand(-0.5,0.5);beasts.push({m,x:Math.cos(a)*(AR+2),z:Math.sin(a)*(AR+2),yaw:0,sp:m.T.sp*rand(0.75,0.9)*(0.85+tt/250),ph:rand(0,6),cd:rand(1.5,3)})}
- if(tt>25&&Math.random()<0.3){const m=makeBeast('boss');const a=a0+Math.PI;beasts.push({m,x:Math.cos(a)*(AR+3),z:Math.sin(a)*(AR+3),yaw:0,sp:m.T.sp*0.9,ph:0,boss:1,hp:2,cd:3});msg('きょだいねこが きた〜！',1.6);tone(150,.8,'sawtooth',.1,0,80)}
- meow(0,0.9);meow(0.2,1.1);if(Math.random()<0.5)bark(0.4)}
+function spawnWave(){const tt=T-startT;if(beasts.length>=Math.min(40,6+tt/1.4))return;const r=Math.random();const type=tt>30&&r<0.08?'dog':tt>50&&r<0.14?'rabbit':'cat';const m=makeBeast(type);const a=rand(0,Math.PI*2);
+ beasts.push({m,x:Math.cos(a)*(AR+2),z:Math.sin(a)*(AR+2),yaw:0,sp:m.T.sp*rand(0.55,0.75)*(0.9+tt/300),ph:rand(0,6),cd:rand(3,5),off:rand(0,Math.PI*2),orb:rand(2.5,6)});
+ if(Math.random()<0.4)meow(0,rand(0.8,1.3));
+ if(tt>60&&!beasts.some(b=>b.boss)&&Math.random()<0.04){const mb=makeBeast('boss');const a2=a+Math.PI;beasts.push({m:mb,x:Math.cos(a2)*(AR+3),z:Math.sin(a2)*(AR+3),yaw:0,sp:mb.T.sp*0.75,ph:0,boss:1,hp:2,cd:4,off:0,orb:0});msg('きょだいねこが きた〜！',1.6);tone(150,.8,'sawtooth',.1,0,80)}}
 // ---------- actions ----------
 function knock(b,pow=1){const dx=b.x-P.x,dz=b.z-P.z,d=Math.hypot(dx,dz)||1;const v=new THREE.Vector3(dx/d*rand(9,14)*pow,rand(7,11)*pow,dz/d*rand(9,14)*pow);flyers.push({m:b.m,p:b.m.g.position.clone(),v,spin:new THREE.Vector3(rand(-8,8),rand(-8,8),rand(-8,8)),t:0});b.m.ex.visible=false;ko++;beasts.splice(beasts.indexOf(b),1)}
-function doPunch(){if(state!=='play'||punchCD>0)return;punchCD=3.5;punchT=0.6;glove.visible=true;noise(.3,.25,300);tone(90,.4,'square',.14,0,50);msg('ボコ〜ン！！',1);say('パンチ！');
+function doPunch(){if(state!=='play'||punchCD>0)return;punchCD=2.2;punchT=0.6;glove.visible=true;noise(.3,.25,300);tone(90,.4,'square',.14,0,50);msg('ボコ〜ン！！',1);say('パンチ！');
  let n=0;for(const b of beasts.slice()){const d=Math.hypot(b.x-P.x,b.z-P.z);if(d<6.5+(b.boss?1.5:0)){if(b.boss&&--b.hp>0){const k=6/(d||1);b.x+=(b.x-P.x)*k*0.5;b.z+=(b.z-P.z)*k*0.5;b.m.b.scale.multiplyScalar(0.85);continue}knock(b,b.boss?1.3:1);n++}}
  if(n>=3)setTimeout(()=>msg(n+'ひき ふっとばした〜！',1.4),400);updHUD()}
 function doBanana(){if(state!=='play'||banN<=0)return;banN--;const m=new THREE.Group();part(SPH,0xffe14d,0.35,0.07,0.22,0,0,0,m);for(let i=0;i<3;i++){const f=part(SPH,0xffe14d,0.1,0.04,0.32,Math.cos(i*2.1)*0.22,0.02,Math.sin(i*2.1)*0.22,m);f.rotation.y=i*2.1}
@@ -161,29 +161,29 @@ addEventListener('keydown',e=>{if(state!=='play'||e.repeat)return;const k={Arrow
 // ---------- loop ----------
 function collide(o,r){const d0=Math.hypot(o.x,o.z),lim=AR-0.6;if(d0>lim){if(!(open&&o===P&&Math.abs(o.x)<2&&o.z<0)){o.x*=lim/d0;o.z*=lim/d0;if(o===P){P.vx*=-0.3;P.vz*=-0.3}}}
  for(const b of OBS){const dx=o.x-b.x,dz=o.z-b.z,d=Math.hypot(dx,dz),m=b.r+r;if(d<m&&d>0.001){o.x=b.x+dx/d*m;o.z=b.z+dz/d*m;if(o===P){const nx=dx/d,nz=dz/d,vn=P.vx*nx+P.vz*nz;if(vn<0){P.vx-=nx*vn*1.3;P.vz-=nz*vn*1.3}}}}}
-function hurt(why){if(P.hurt>0)return;P.hearts--;P.hurt=1.6;P.stun=0.45;noise(.3,.2,600);tone(300,.4,'sawtooth',.08,0,120);msg(why,1.3);updHUD();
- for(const b of beasts){const d=Math.hypot(b.x-P.x,b.z-P.z);if(d<5){const k=(5-d)/(d||1);b.x+=(b.x-P.x)*k;b.z+=(b.z-P.z)*k}}if(P.hearts<=0)end(false)}
+function hurt(why){if(P.hurt>0)return;P.hearts--;P.hurt=2.2;P.stun=0.45;noise(.3,.2,600);tone(300,.4,'sawtooth',.08,0,120);msg(why,1.3);updHUD();
+ for(const b of beasts){const d=Math.hypot(b.x-P.x,b.z-P.z);if(d<7){const k=(7-d)/(d||1);b.x+=(b.x-P.x)*k;b.z+=(b.z-P.z)*k}}if(P.hearts<=0)end(false)}
 function end(win){if(state!=='play')return;state=win?'win':'over';const t=T-startT;if(win&&(!best||t<best)){best=t;ls('hiroba-best',best)}
- $('rT').textContent=win?'🏆 にげきった〜！':'つかまっちゃった〜！';$('rP').innerHTML=`${win?'クリア タイム <b>'+t.toFixed(1)+'びょう</b>':'にげた じかん <b>'+t.toFixed(1)+'びょう</b>　ほね '+bones+'/10'}<br>ふっとばした どうぶつ 💥${ko}ひき${best?'<br>さいこう きろく '+best.toFixed(1)+'びょう':''}`;
+ $('rT').textContent=win?'🏆 にげきった〜！':'つかまっちゃった〜！';$('rP').innerHTML=`${win?'クリア タイム <b>'+t.toFixed(1)+'びょう</b>':'にげた じかん <b>'+t.toFixed(1)+'びょう</b>　ほね '+bones+'/8'}<br>ふっとばした どうぶつ 💥${ko}ひき${best?'<br>さいこう きろく '+best.toFixed(1)+'びょう':''}`;
  setTimeout(()=>{$('res').hidden=false;['bPunch','bBanana'].forEach(i=>$(i).hidden=true)},win?1500:900);if(win){say('にげきった！やったー！');[523,659,784,1047,1319].forEach((f,i)=>tone(f,.3,'triangle',.08,i*.12))}else{say('つかまっちゃったー');meow(0,0.8);meow(.2,1);meow(.4,1.2)}}
 const camP=new THREE.Vector3();let camInit=false;
 function update(dt){T+=dt;if(msgT>0&&(msgT-=dt)<=0)$('msg').style.opacity=0;
  if(state==='play'){P.hurt=Math.max(0,P.hurt-dt);P.stun=Math.max(0,P.stun-dt);punchCD=Math.max(0,punchCD-dt);
   const fr=Math.max(0,1-(P.stun>0?4:0.9)*dt);P.vx*=fr;P.vz*=fr;P.x+=P.vx*dt;P.z+=P.vz*dt;collide(P,0.6);
   const sp=Math.hypot(P.vx,P.vz);if(sp>0.4){const want=Math.atan2(P.vx,P.vz);let d=want-P.yaw;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;P.yaw+=d*Math.min(1,dt*10)}
-  for(const it of items.slice()){if(Math.hypot(it.x-P.x,it.z-P.z)<1.3){scene.remove(it.m);items.splice(items.indexOf(it),1);if(it.q){if(Math.random()<0.55)bigBall();else{banN+=2;msg('バナナ +2！',1)}setTimeout(()=>addItem(true),6000)}else{bones++;tone(1320,.1,'square',.05);tone(1760,.15,'square',.05,.08);if(bones<10)addItem(false);if(bones>=10&&!open){open=true;window.__door.visible=false;msg('でぐちが ひらいた！ にげろ〜！',2);say('でぐちが ひらいた！');[784,988,1319].forEach((f,i)=>tone(f,.2,'triangle',.08,i*.1))}}updHUD()}}
+  for(const it of items.slice()){if(Math.hypot(it.x-P.x,it.z-P.z)<1.3){scene.remove(it.m);items.splice(items.indexOf(it),1);if(it.q){if(Math.random()<0.55)bigBall();else{banN+=2;msg('バナナ +2！',1)}setTimeout(()=>addItem(true),6000)}else{bones++;tone(1320,.1,'square',.05);tone(1760,.15,'square',.05,.08);if(bones<8)addItem(false);if(bones>=8&&!open){open=true;window.__door.visible=false;msg('でぐちが ひらいた！ にげろ〜！',2);say('でぐちが ひらいた！');[784,988,1319].forEach((f,i)=>tone(f,.2,'triangle',.08,i*.1))}}updHUD()}}
   if(open&&P.z<-AR-0.5&&Math.abs(P.x)<2.2)end(true);
-  spawnT-=dt;if(spawnT<=0){spawnT=Math.max(4,8-(T-startT)/20);spawnWave()}
+  spawnT-=dt;if(spawnT<=0){spawnT=Math.max(0.55,1.5-(T-startT)/45);spawnWave()}
   updHUD()}
  // chasers: steer toward the dog, keep apart, lunge after a warning
  const near=beasts.map(b=>[b,Math.hypot(b.x-P.x,b.z-P.z)]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
  for(const b of beasts.slice()){const dx=P.x-b.x,dz=P.z-b.z,d=Math.hypot(dx,dz)||1,reach=0.6+0.35*b.m.T.s,rank=near.indexOf(b);let sp=b.sp;
   if(state==='play'){b.cd-=dt;
    if(b.warn>0){b.warn-=dt;b.m.ex.visible=true;sp=0.5;if(b.warn<=0){b.lunge=0.4;b.lx=b.lockX-b.x;b.lz=b.lockZ-b.z;const l=Math.hypot(b.lx,b.lz)||1;b.lx/=l;b.lz/=l;b.m.ex.visible=false;noise(.25,.12,2200);if(b.type==='cat'||b.boss)meow(0,0.7);else bark(0,0.8)}}
-   else if(rank<2&&b.cd<=0&&d<reach+3.5&&P.stun<=0){b.warn=0.6;b.lockX=P.x;b.lockZ=P.z;b.cd=rand(2,3.6)*Math.max(0.55,1-(T-startT)/180);tone(1200,.08,'square',.05);tone(900,.08,'square',.05,.1)}
+   else if(rank<1&&b.cd<=0&&d<reach+3&&P.stun<=0&&P.hurt<=0){b.warn=0.85;b.lockX=P.x;b.lockZ=P.z;b.cd=rand(3.5,5.5);tone(1200,.08,'square',.05);tone(900,.08,'square',.05,.1)}
    if(b.lunge>0){b.lunge-=dt;b.x+=b.lx*13*dt;b.z+=b.lz*13*dt;if(b.lunge<=0&&P.hurt<=0&&Math.random()<0.5)msg(pick(['スカッ！','よけた〜！','セーフ！']),0.8)}
    else if(!(b.warn>0)){// rubber band: never far away
-    const want=d>12?b.sp*1.8:b.sp;const a=Math.atan2(dx,dz);let dy=a-b.yaw;while(dy>Math.PI)dy-=Math.PI*2;while(dy<-Math.PI)dy+=Math.PI*2;b.yaw+=dy*Math.min(1,dt*4);
+    const ring=d>8?b.orb:Math.max(0,b.orb*(d-2)/6);const gx=P.x+Math.sin(b.off+T*0.3)*ring-b.x,gz=P.z+Math.cos(b.off+T*0.3)*ring-b.z;const want=d>14?b.sp*1.6:b.sp;const a=Math.atan2(gx,gz);let dy=a-b.yaw;while(dy>Math.PI)dy-=Math.PI*2;while(dy<-Math.PI)dy+=Math.PI*2;b.yaw+=dy*Math.min(1,dt*4);
     if(d>reach+0.6){b.x+=Math.sin(b.yaw)*want*dt;b.z+=Math.cos(b.yaw)*want*dt}}
    if(d<reach&&P.y<0.8)hurt(b.boss?'きょだいねこに つかまった〜！':pick(['つかまった〜！','ニャ〜！ かまれた！','いたた〜！']));
    for(const bn of bananas.slice()){if(Math.hypot(bn.x-b.x,bn.z-b.z)<0.6+0.2*b.m.T.s&&!b.boss){noise(.2,.12,2500);tone(800,.3,'sine',.06,0,200);knock(b,0.7);scene.remove(bn.m);bananas.splice(bananas.indexOf(bn),1);msg('ツルッ〜！',0.8);break}}}
@@ -191,12 +191,12 @@ function update(dt){T+=dt;if(msgT>0&&(msgT-=dt)<=0)$('msg').style.opacity=0;
   const inside=Math.hypot(b.x,b.z)<AR-1;if(inside)collide(b,0.4*b.m.T.s);else{const l=Math.hypot(b.x,b.z);b.x-=b.x/l*b.sp*dt*0.6;b.z-=b.z/l*b.sp*dt*0.6}
   b.ph+=dt*sp*2.4;b.m.g.position.set(b.x,b.type==='rabbit'?Math.abs(Math.sin(b.ph*0.6))*0.5:0,b.z);b.m.g.rotation.y=b.lunge>0?Math.atan2(b.lx,b.lz):b.yaw;b.m.legs.forEach((l,i)=>l.rotation.x=Math.sin(b.ph+(i===0||i===3?0:Math.PI))*0.8)}
  // keep chasers apart so they surround instead of stacking
- for(let i=0;i<beasts.length;i++)for(let j=i+1;j<beasts.length;j++){const a=beasts[i],c=beasts[j];const dx=c.x-a.x,dz=c.z-a.z,d=Math.hypot(dx,dz),m=0.45*(a.m.T.s+c.m.T.s);if(d<m&&d>0.001){const p=(m-d)/2;a.x-=dx/d*p;a.z-=dz/d*p;c.x+=dx/d*p;c.z+=dz/d*p}}
+ for(let i=0;i<beasts.length;i++)for(let j=i+1;j<beasts.length;j++){const a=beasts[i],c=beasts[j];const dx=c.x-a.x,dz=c.z-a.z,d=Math.hypot(dx,dz),m=0.62*(a.m.T.s+c.m.T.s);if(d<m&&d>0.001){const p=(m-d)/2;a.x-=dx/d*p;a.z-=dz/d*p;c.x+=dx/d*p;c.z+=dz/d*p}}
  for(const f of flyers.slice()){f.t+=dt;f.v.y-=14*dt;f.p.addScaledVector(f.v,dt);f.m.g.position.copy(f.p);f.m.g.rotation.x+=f.spin.x*dt;f.m.g.rotation.z+=f.spin.z*dt;if(f.t>0.8&&!f.kira){f.kira=1;tone(1800,.1,'sine',.05);tone(2400,.2,'sine',.05,.08)}if(f.t>3.5){scene.remove(f.m.g);flyers.splice(flyers.indexOf(f),1)}}
  for(const bo of boulders.slice()){bo.t+=dt;bo.x+=bo.vx*dt;bo.z+=bo.vz*dt;bo.m.position.set(bo.x,1.4,bo.z);bo.m.rotation.x+=dt*10;for(const b of beasts.slice())if(Math.hypot(b.x-bo.x,b.z-bo.z)<1.4+0.4*b.m.T.s)knock(b,1.2);if(bo.t>2.5||Math.hypot(bo.x,bo.z)>AR+5){scene.remove(bo.m);boulders.splice(boulders.indexOf(bo),1)}}
  items.forEach(it=>{it.m.rotation.y+=dt*2;it.m.position.y=0.7+Math.sin(T*3+it.x)*0.12});
  if(punchT>0){punchT-=dt;const k=1-punchT/0.6;const ang=k*Math.PI*2.2+P.yaw+Math.PI;const rr=1.5+Math.sin(Math.min(1,k*2)*Math.PI/2)*3;glove.position.set(P.x+Math.sin(ang)*rr,1.2,P.z+Math.cos(ang)*rr);glove.lookAt(P.x+Math.sin(ang)*(rr+3),1.2,P.z+Math.cos(ang)*(rr+3));glove.scale.setScalar(1.1);if(punchT<=0)glove.visible=false}
- $('bPunch').querySelector('i').style.height=(punchCD/3.5*100)+'%';$('bBanana').querySelector('i').style.height=banN>0?'0%':'100%';
+ $('bPunch').querySelector('i').style.height=(punchCD/2.2*100)+'%';$('bBanana').querySelector('i').style.height=banN>0?'0%':'100%';
  if(hero){hero.g.position.set(P.x,P.y,P.z);hero.g.rotation.y=P.yaw;const run=state==='play'?Math.hypot(P.vx,P.vz):0;const ph=T*(4+run*1.6);
   hero.legs.forEach((l,i)=>l.rotation.x=Math.sin(ph+(i?Math.PI:0))*Math.min(1.1,0.1+run*0.12));hero.arms.forEach((a,i)=>{a.rotation.x=-Math.sin(ph+(i?Math.PI:0))*Math.min(1.3,0.2+run*0.12);a.rotation.z=(i?-1:1)*0.35});
   hero.b.rotation.x=Math.min(0.35,run*0.03);hero.b.position.y=Math.abs(Math.sin(ph))*0.06*Math.min(1,run/2);hero.ears.forEach((e,i)=>e.rotation.x=-0.2-Math.sin(ph*2+i)*0.3);hero.tail.rotation.y=Math.sin(T*18)*0.6;
