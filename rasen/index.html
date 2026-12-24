@@ -40,10 +40,10 @@ h1{margin:0 0 6px;font-size:clamp(30px,6vw,46px);color:#e8702a;text-shadow:0 3px
 <button id="mute"></button>
 <button class="btn" id="bBanana" hidden><i></i><b>🍌</b><span id="banN">バナナ 3</span></button>
 <button class="btn" id="bPunch" hidden><i></i><b>👊</b><span>パンチ！</span></button>
-<div id="trail"></div><div id="msg"></div><div id="hint" hidden>⬆ シュッ！で ダッシュ　⬅➡ で よける　タップで ジャンプ</div>
+<div id="trail"></div><div id="msg"></div><div id="hint" hidden>⬆ シュッ！で ダッシュ　⬅➡ で よける　「！」が でたら よけろ！</div>
 <div class="ov" id="title"><div class="card"><h1>🐶 にげろ！ らせん わんこ</h1>
 <p>なぜか にほんあしで たつ わんこが、<b>らせん かいだん</b>を のぼるよ！<br>うしろから <b>ねこの だいぐん</b>や いぬ・うさぎが おいかけてくる〜！</p>
-<p>🖐 <b>シュッ！</b>と フリックした ほうへ うごく（すすむ ほうへ フリックで ダッシュ、よこで よける）<br>タップで ジャンプ（かいだんの すきまや はこを とびこえる）</p>
+<p>🖐 <b>シュッ！</b>と フリックした ほうへ うごく（すすむ ほうへ フリックで ダッシュ、よこで よける）<br>ジャンプは じどう！（すきまや はこの まえで かってに ぴょん）</p>
 <p>👊 <b>パンチ</b>で うしろの どうぶつを ふっとばせ！ 🍌 <b>バナナ</b>で ツルッ！ <b>？はこ</b>で ゴロゴロ おおだま！<br>てっぺん（100メートル）まで にげきろう！</p>
 <p><button class="mb" id="mRound">🌀 まるい らせん</button> <button class="mb" id="mSquare">🔲 しかくい らせん</button></p><p id="best"></p><button class="big" id="go">にげる！</button></div></div>
 <div class="ov" id="res" hidden><div class="card"><h1 id="rT"></h1><p id="rP"></p><button class="big" id="again">もういっかい</button></div></div>
@@ -125,7 +125,8 @@ function makeHero(){const g=new THREE.Group();const b=new THREE.Group();g.add(b)
  const tail=new THREE.Group();tail.position.set(0,0.75,-0.26);b.add(tail);const tl=part(CYL,SKIN,0.05,0.35,0.05,0,0.15,-0.06,tail);tl.rotation.x=-0.6;
  const shd=new THREE.Mesh(new THREE.CircleGeometry(0.45,14),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.25,depthWrite:false}));shd.rotation.x=-Math.PI/2;shd.position.y=0.02;g.add(shd);
  g.scale.setScalar(1.5);scene.add(g);return{g,b,legs,arms,head,ears,tail,tongue}}
-const TYPES={cat:{c:[0xf0a040,0x5a5a62,0xffffff,0x2a2a2e,0xc8b08a],s:0.95,sp:5.2,n:'ねこ'},dog:{c:[0xb5793f,0xe8d0a8,0x3a2a1a],s:0.9,sp:5.6,n:'いぬ'},rabbit:{c:[0xffffff,0xc8a080],s:0.7,sp:6.2,n:'うさぎ'},pig:{c:[0xf7a8b8],s:0.9,sp:4.6,n:'ぶた'},boss:{c:[0xf0a040],s:2.2,sp:4.2,n:'きょだいねこ'}};
+const TYPES={cat:{c:[0xf0a040,0x5a5a62,0xffffff,0x2a2a2e,0xc8b08a],s:1.75,sp:5.2,n:'ねこ'},dog:{c:[0xb5793f,0xe8d0a8,0x3a2a1a],s:1.75,sp:5.6,n:'いぬ'},rabbit:{c:[0xffffff,0xc8a080],s:1.45,sp:6.2,n:'うさぎ'},pig:{c:[0xf7a8b8],s:1.75,sp:4.6,n:'ぶた'},boss:{c:[0xf0a040],s:3.3,sp:4.2,n:'きょだいねこ'}};
+const EXT=ctex(64,64,(g)=>{g.fillStyle='#ffd23b';g.beginPath();g.arc(32,32,30,0,7);g.fill();g.lineWidth=5;g.strokeStyle='#333';g.stroke();g.fillStyle='#e8402a';g.font='900 46px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('!',32,35)});EXT.wrapS=EXT.wrapT=THREE.ClampToEdgeWrapping;EXT.repeat.set(1,1);
 function makeBeast(type){const T=TYPES[type];const col=pick(T.c);const g=new THREE.Group();const b=new THREE.Group();b.scale.setScalar(T.s);g.add(b);
  part(SPH,col,0.3,0.27,0.45,0,0.45,0,b);const head=new THREE.Group();head.position.set(0,0.68,0.42);b.add(head);part(SPH,col,0.26,0.24,0.24,0,0,0,head);
  for(const sd of[-1,1]){part(SPH,0xffffff,0.07,0.08,0.04,sd*0.1,0.04,0.2,head);part(SPH,type==='boss'?0xe8402a:0x1a1a1a,0.04,0.05,0.03,sd*0.1,0.04,0.235,head)}
@@ -135,7 +136,8 @@ function makeBeast(type){const T=TYPES[type];const col=pick(T.c);const g=new THR
  if(type==='pig'){const sn=part(CYL,0xe58aa0,0.1,0.07,0.1,0,-0.03,0.25,head);sn.rotation.x=Math.PI/2;for(const sd of[-1,1])part(CONE,col,0.08,0.12,0.05,sd*0.15,0.2,0,head)}
  const legs=[];for(const[x,z]of[[-.15,.25],[.15,.25],[-.15,-.25],[.15,-.25]]){const l=new THREE.Group();l.position.set(x,0.3,z);b.add(l);part(CYL,col,0.06,0.3,0.06,0,-0.15,0,l);legs.push(l)}
  const tail=part(CYL,col,0.04,type==='cat'||type==='boss'?0.5:0.12,0.04,0,0.6,-0.5,b);tail.rotation.x=-0.6;
- scene.add(g);return{g,b,legs,head,T,type}}
+ const ex=new THREE.Sprite(new THREE.SpriteMaterial({map:EXT}));ex.scale.set(0.8,0.8,1);ex.position.y=1.1*T.s+0.6;ex.visible=false;g.add(ex);
+ scene.add(g);return{g,b,legs,head,T,type,ex}}
 // ---------- game state ----------
 let T=0,state='title',hero=null,P={s:4,u:0,vs:0,vu:0,y:0,vy:0,jump:0,hurt:0,stun:0,hearts:3},beasts=[],bananas=[],items=[],boulder=null,flyers=[],bones=0,ko=0,punchCD=0,punchT=0,banN=3,spawnT=0,best=+(ls('rasen-best')||0);
 const glove=new THREE.Group();{part(SPH,0xe8402a,0.9,0.75,1.0,0,0,0,glove);part(SPH,0xe8402a,0.35,0.3,0.4,0.6,0.25,0.3,glove);part(CYL,0xffffff,0.55,0.5,0.55,0,0,-0.95,glove).rotation.x=Math.PI/2;part(CYL,0x8a8a8a,0.12,4,0.12,0,0,-3,glove).rotation.x=Math.PI/2}glove.visible=false;scene.add(glove);
@@ -194,9 +196,10 @@ function update(dt){T+=dt;if(msgT>0&&(msgT-=dt)<=0)$('msg').style.opacity=0;
   // hero: walks by itself, flicks add speed
   P.hurt=Math.max(0,P.hurt-dt);P.stun=Math.max(0,P.stun-dt);punchCD=Math.max(0,punchCD-dt);
   if(P.stun<=0){P.vs+=((P.vs<3.4?3.4:P.vs*0.985)-P.vs)*Math.min(1,dt*1.5)}else P.vs*=0.9;P.vu*=Math.max(0,1-dt*4);
+  if(!P.jump&&P.stun<=0){const ah=0.5+P.vs*0.18;let need=isGap(P.s+ah)||isGap(P.s+ah+0.5);if(!need)for(const it of items){if(it.crate&&it.s-P.s>0.3&&it.s-P.s<ah+1.2&&Math.abs(P.u-it.u)<0.85){need=true;break}}if(need)doJump()}
   const ns=P.s+P.vs*dt;
   // crates block the way unless we jump over them
-  let blocked=false;for(const it of items){if(!it.crate)continue;if(ns>it.s-0.55&&P.s<=it.s-0.55+0.01&&Math.abs(P.u-it.u)<0.75&&P.y<0.6){blocked=true}}
+  let blocked=false;for(const it of items){if(!it.crate)continue;if(ns>it.s-0.55&&P.s<=it.s-0.55+0.01&&Math.abs(P.u-it.u)<0.75&&P.y<0.3){blocked=true}}
   if(blocked){P.vs=0;if(!P.bonk){P.bonk=1;tone(180,.12,'square',.06);msg('ゴツン！ よけて〜！',0.9)}}else{P.s=ns;P.bonk=0}
   P.u=clamp(P.u+P.vu*dt,-HALF+0.25,HALF-0.25);
   if(P.jump){P.vy-=18*dt;P.y+=P.vy*dt;if(P.y<=0){P.y=0;P.vy=0;P.jump=0}}
@@ -210,10 +213,15 @@ function update(dt){T+=dt;if(msgT>0&&(msgT-=dt)<=0)$('msg').style.opacity=0;
   updHUD();
  }
  // beasts chase along the stairs
- for(const b of beasts.slice()){if(state==='play'){b.s+=b.sp*dt;b.u+=((P.s-b.s<8?P.u:b.u)-b.u)*dt*1.2;b.u=clamp(b.u,-1.3,1.3);
-   // they cannot step through each other's gap without jumping: they hop over automatically
-   if(b.s>P.s-0.4)b.s=P.s-0.4;
-   if(state==='play'&&P.s-b.s<0.75&&Math.abs(b.u-P.u)<0.8&&P.y<0.8)hurt(b.boss?'きょだいねこに つかまった〜！':pick(['つかまった〜！','ニャ〜！ かまれた！','いたた〜！']));
+ const order=beasts.slice().sort((p,q)=>q.s-p.s);
+ for(const b of beasts.slice()){if(state==='play'){const rank=order.indexOf(b),gap=P.s-b.s,reach=0.55+0.32*b.m.T.s,desired=reach+0.7+rank*0.9;
+   b.cd=(b.cd==null?rand(1.5,3):b.cd)-dt;
+   if(b.warn>0){b.warn-=dt;b.m.ex.visible=true;b.u+=(b.lockU-b.u)*Math.min(1,dt*6);if(b.warn<=0){b.lunge=0.38;b.m.ex.visible=false;noise(.25,.12,2200);if(b.type==='cat'||b.boss)meow(0,0.7);else bark(0,0.8)}}
+   else if(rank<2&&b.cd<=0&&gap<desired+1.2&&P.stun<=0){b.warn=0.6;b.lockU=P.u;b.cd=rand(2,3.6)*Math.max(0.55,1-yAt(P.s)/200);tone(1200,.08,'square',.05);tone(900,.08,'square',.05,.1)}
+   let sp;if(b.lunge>0){b.lunge-=dt;sp=P.vs+11;if(b.lunge<=0){b.s=Math.min(b.s,P.s-desired-1.2);if(Math.random()<0.5&&P.hurt<=0)msg(pick(['スカッ！','よけた〜！','セーフ！']),0.8)}}else sp=clamp(P.vs+(gap-desired)*1.8,0.4,P.vs+7);
+   b.s+=sp*dt;if(!(b.warn>0)&&!(b.lunge>0))b.u+=((gap<10?P.u:b.u)-b.u)*dt*1.4;b.u=clamp(b.u,-1.3,1.3);
+   if(b.s>P.s-0.3)b.s=P.s-0.3;
+   if(gap<reach&&Math.abs(b.u-P.u)<0.45+0.25*b.m.T.s&&P.y<0.8){hurt(b.boss?'きょだいねこに つかまった〜！':pick(['つかまった〜！','ニャ〜！ かまれた！','いたた〜！']));b.lunge=0}
    for(const bn of bananas.slice()){if(Math.abs(bn.s-b.s)<0.5&&Math.abs(bn.u-b.u)<0.7){if(!b.boss){noise(.2,.12,2500);tone(800,.3,'sine',.06,0,200);knock(b,-1,0.8);scene.remove(bn.m);bananas.splice(bananas.indexOf(bn),1);if(state==='play')msg('ツルッ〜！',0.8)}break}}}
   if(!beasts.includes(b))continue;b.ph+=dt*b.sp*2.4;const hop=b.type==='rabbit'?Math.abs(Math.sin(b.ph*0.6))*0.5:(isGap(b.s)?0.6:0);placeOnStairs(b.m.g,b.s,b.u,hop);b.m.g.rotation.y=yawAt(b.s);
   b.m.legs.forEach((l,i)=>l.rotation.x=Math.sin(b.ph+(i===0||i===3?0:Math.PI))*0.8);if(P.s-b.s>40){scene.remove(b.m.g);beasts.splice(beasts.indexOf(b),1)}}
