@@ -1811,8 +1811,61 @@ const UT={};
   blockW(x,z,6);RIDES.push({name:'メリーゴーラウンド',x,z,r:8,open:true,board:()=>startRide({name:'メリーゴーラウンド',seat:()=>horses[0],eye:new THREE.Vector3(0,1.5,0.1),fwd:new THREE.Vector3(0,0,1),me:new THREE.Vector3(0,0.25,-0.1),meS:0.6,dur:32,out:10,sfx:'organ'})});floatSign('メリーゴーラウンド',x,11,z,'#ff5a8a',9);ANIM.push((dt,t)=>{rot.rotation.y=t*0.6;horses.forEach((h,i)=>h.position.y=1.6+Math.sin(t*3+i)*0.5)})}
 {const[x,z]=W(980,508);const g=grp(x,0,z);cyl(5,5,0.4,lam(0xb8e0ff),0,0.2,0,g,24);const plate=grp(0,0.4,0,g);const cups=[];for(let i=0;i<5;i++){const a=i/5*Math.PI*2;const c=grp(Math.cos(a)*3,0,Math.sin(a)*3,plate);const cm=lam(pick([0xff8ad8,0xffd23b,0x8ad06a,0x6ab8ff,0xff9a2a]));mesh(new THREE.CylinderGeometry(1.1,0.8,1.2,16,1,true),new THREE.MeshLambertMaterial({color:cm.color,side:THREE.DoubleSide}),0,0.6,0,c);mesh(new THREE.TorusGeometry(0.4,0.1,6,12),cm,1.2,0.7,0,c);cups.push(c)}
   blockW(x,z,5.5);RIDES.push({name:'コーヒーカップ',x,z,r:7,open:true,board:()=>startRide({name:'コーヒーカップ',seat:()=>cups[0],eye:new THREE.Vector3(-0.4,1.4,0),fwd:new THREE.Vector3(1,0,0),me:new THREE.Vector3(-0.4,0.2,0),meS:0.6,dur:26,out:9,sfx:'waltz'})});ANIM.push((dt,t)=>{plate.rotation.y=t*0.7;cups.forEach((c,i)=>c.rotation.y=t*(2+i*0.4))})}
-{const[x,z]=W(755,483);const g=grp(x,0,z);cyl(0.5,0.6,5,lam(0x6ab8ff),0,2.5,0,g);const top=grp(0,4.5,0,g);const pl=[],planes=[];for(let i=0;i<6;i++){const a=i/6*Math.PI*2;const arm=boxm(4,0.15,0.15,lam(0x888888),Math.cos(a)*2,0,Math.sin(a)*2,top);arm.rotation.y=-a;const p=grp(Math.cos(a)*4,-1,Math.sin(a)*4,top);p.rotation.y=-a;planes.push(p);ball(0.6,lam(pick([0xff5a5a,0xffd23b,0x6fdc6f])),0,0,0,p,0.6,0.6,1.8);boxm(2.4,0.1,0.6,lam(0xffffff),0,0.1,0,p)}
-  blockW(x,z,5);RIDES.push({name:'くるくる ヘリコプター',x,z,r:7,open:true,board:()=>startRide({name:'くるくる ヘリコプター',seat:()=>planes[0],eye:new THREE.Vector3(0,0.9,0),fwd:new THREE.Vector3(0,0,1),me:new THREE.Vector3(0,-0.2,0),meS:0.55,dur:26,out:10,sfx:'plane'})});ANIM.push((dt,t)=>{top.rotation.y=-t*1.1;top.position.y=4+Math.sin(t*0.8)*1.2})}
+// ===== くるくる ヘリコプター: eight little helicopters on hydraulic arms; your own goes up and down with a button =====
+{const[x,z]=W(755,483);const g=grp(x,0,z);const NH=8,L=4.3,HUBY=3.0;const gl=c=>MOBILE?lam(c):new THREE.MeshPhongMaterial({color:c,shininess:110,specular:0x666666});
+ // base: two-tone tiled platform, white step ring, fence
+ {const t=ctex(256,256,(c,w,h)=>{for(let i=0;i<16;i++){c.fillStyle=i%2?'#4fb3ff':'#ffffff';c.beginPath();c.moveTo(w/2,h/2);c.arc(w/2,h/2,w/2,i/16*Math.PI*2,(i+1)/16*Math.PI*2);c.fill()}c.fillStyle='#ffd23b';c.beginPath();c.arc(w/2,h/2,34,0,7);c.fill();c.strokeStyle='#2a6ad8';c.lineWidth=8;c.beginPath();c.arc(w/2,h/2,118,0,7);c.stroke()});
+  mesh(new THREE.CylinderGeometry(5.6,5.8,0.4,40),[lam(0xdddddd),new THREE.MeshLambertMaterial({map:t}),lam(0xdddddd)],0,0.2,0,g);cyl(6.1,6.3,0.18,lam(0xffffff),0,0.09,0,g,40);
+  const fm=lam(0xffd23b);for(let i=0;i<36;i++){const a=i/36*Math.PI*2;if(Math.abs(Math.atan2(Math.sin(a-Math.PI/2),Math.cos(a-Math.PI/2)))<0.2)continue;cyl(0.06,0.06,0.9,fm,Math.cos(a)*6.4,0.45,Math.sin(a)*6.4,g,6)}const rr=mesh(new THREE.TorusGeometry(6.4,0.06,6,60),fm,0,0.85,0,g);rr.rotation.x=Math.PI/2}
+ // tower: tapered column with a control-panel band and a gearbox
+ cyl(0.75,1.1,1.2,gl(0x2a6ad8),0,0.9,0,g,20);cyl(0.5,0.62,2.2,gl(0xffffff),0,2.4,0,g,20);
+ const top=grp(0,0,0,g);const bulbs=[];
+ {const hub=cyl(1.05,1.05,0.7,gl(0xff5a5a),0,HUBY,0,top,24);cyl(1.15,1.15,0.12,gl(0xffd23b),0,HUBY-0.38,0,top,24);const dome=ball(1.0,gl(0xffd23b),0,HUBY+0.35,0,top,1,0.6,1);
+  // a big rotor on top of the hub, spinning
+  const bigR=grp(0,HUBY+1.15,0,top);cyl(0.12,0.12,0.6,gl(0x888888),0,-0.25,0,bigR,8);for(let i=0;i<4;i++){const b=boxm(3.2,0.06,0.32,gl(i%2?0xff5a5a:0x4fb3ff),0,0,0,new THREE.Group());const p=grp(0,0,0,bigR);p.rotation.y=i*Math.PI/2;b.position.x=1.6;p.add(b)}top.userData.bigR=bigR;
+  const star=new THREE.Shape();for(let i=0;i<10;i++){const r=i%2?0.18:0.42,a=i/10*Math.PI*2-Math.PI/2;i?star.lineTo(Math.cos(a)*r,Math.sin(a)*r):star.moveTo(Math.cos(a)*r,Math.sin(a)*r)}
+  for(let i=0;i<12;i++){const a=i/12*Math.PI*2;const bl=ball(0.09,new THREE.MeshBasicMaterial({color:0xfff2a0}),Math.cos(a)*1.07,HUBY+0.1,Math.sin(a)*1.07,top);bulbs.push(bl)}}
+ function heli(i){const H=grp(0,0,0);const col=[0xff5a5a,0x4fb3ff,0xffd23b,0x5ad06a,0xff8ad8,0xff9a2a,0x9a6ad8,0x2ad0c0][i];const bm=gl(col),wm=gl(0xffffff),dm=gl(0x333344);
+  // body: rounded fuselage, white belly stripe, bubble canopy
+  ball(1,bm,0,0,0,H,0.62,0.58,0.95);ball(1,wm,0,-0.2,0.05,H,0.6,0.32,0.85);
+  const can=new THREE.Mesh(new THREE.SphereGeometry(0.5,16,12,0,Math.PI*2,0,Math.PI*0.55),new THREE.MeshPhongMaterial({color:0x9ad8ff,transparent:true,opacity:0.45,shininess:150,specular:0xffffff,depthWrite:false}));can.position.set(0,0.18,0.45);can.rotation.x=0.95;can.scale.set(1.05,1,1.1);H.add(can);can.userData.noFade=true;
+  // cute face on the nose
+  const face=[];for(const sd of[-1,1]){face.push(ball(0.1,lam(0xffffff),sd*0.2,0.05,0.88,H),ball(0.055,lam(0x111111),sd*0.2,0.05,0.95,H))}const sm=mesh(new THREE.TorusGeometry(0.12,0.025,6,12,Math.PI),lam(0x333333),0,-0.12,0.9,H);sm.rotation.z=Math.PI;face.push(sm);
+  // tail boom, fin, tail rotor
+  const boom=cyl(0.1,0.22,1.5,bm,0,0.12,-1.45,H,10);boom.rotation.x=Math.PI/2+0.12;const fin=boxm(0.06,0.55,0.35,bm,0,0.42,-2.15,H);fin.rotation.x=-0.3;boxm(0.6,0.05,0.22,bm,0,0.22,-2.1,H);
+  const tr=grp(0.08,0.45,-2.2,H);for(let k=0;k<2;k++){const b=boxm(0.03,0.5,0.08,wm,0,0,0,tr);b.rotation.x=k*Math.PI/2}ball(0.05,dm,0,0,0,tr);
+  // skids
+  for(const sd of[-1,1]){const sk=cyl(0.04,0.04,1.4,dm,sd*0.42,-0.62,0.05,H,6);sk.rotation.x=Math.PI/2;ball(0.045,dm,sd*0.42,-0.6,0.75,H);for(const zz of[-0.35,0.4]){const s=cyl(0.03,0.03,0.32,dm,sd*0.34,-0.46,zz,H,5);s.rotation.z=sd*0.5}}
+  // main rotor
+  const mr=grp(0,0.72,0,H);cyl(0.05,0.05,0.25,dm,0,-0.12,0,mr,6);ball(0.09,gl(0xffd23b),0,0.02,0,mr);for(let k=0;k<3;k++){const p=grp(0,0,0,mr);p.rotation.y=k*Math.PI*2/3;boxm(1.25,0.03,0.16,dm,0.68,0,0,p);boxm(0.18,0.032,0.17,bm,1.22,0,0,p)}
+  // number on the side
+  const nt=ctex(64,64,(c,w,h)=>{c.fillStyle='#fff';c.beginPath();c.arc(32,32,30,0,7);c.fill();c.fillStyle='#2a2430';c.font='900 40px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(String(i+1),32,35)});nt.wrapS=nt.wrapT=THREE.ClampToEdgeWrapping;nt.repeat.set(1,1);
+  for(const sd of[-1,1]){const pl=new THREE.Mesh(new THREE.PlaneGeometry(0.34,0.34),new THREE.MeshBasicMaterial({map:nt,transparent:true}));pl.position.set(sd*0.6,0.02,-0.25);pl.rotation.y=sd*Math.PI/2;H.add(pl)}
+  // a kid in the seat
+  const kid=grp(0,-0.05,0.15,H);const sk=[0xffd9b8,0xf0c8a0,0xe8b890][i%3];boxm(0.3,0.3,0.2,lam([0xff7ab0,0x4fb3ff,0xffd23b,0x5ad06a][i%4]),0,0.12,0,kid);ball(0.15,lam(sk),0,0.4,0,kid);ball(0.155,lam([0x3a2a1a,0x7a4a2a,0x1a1a1a][i%3]),0,0.45,-0.02,kid,1,0.7,1);const arms=[];for(const sd of[-1,1]){const a=grp(sd*0.18,0.25,0,kid);boxm(0.07,0.28,0.07,lam(sk),0,-0.12,0,a);arms.push(a)}
+  return{H,mr,tr,kid,arms,face}}
+ const helis=[];for(let i=0;i<NH;i++){const a=i/NH*Math.PI*2;const holder=grp(0,HUBY-0.1,0,top);holder.rotation.y=-a;const hinge=grp(0.9,0,0,holder);
+  // arm: tapered beam, plus a hydraulic ram from the tower
+  const arm=boxm(L-0.9,0.16,0.22,gl(0xffffff),(L-0.9)/2,0,0,hinge);boxm(L-0.9,0.05,0.24,gl(0x4fb3ff),(L-0.9)/2,-0.1,0,hinge);
+  const ram=grp(0.55,-1.4,0,holder);const ramC=cyl(0.09,0.09,1,gl(0x888888),0,0.5,0,ram,8);const ramR=cyl(0.05,0.05,1,gl(0xdddddd),0,1.3,0,ram,6);
+  const h=heli(i);h.H.scale.setScalar(0.85);h.H.position.set(L-0.9,-0.5,0);hinge.add(h.H);h.hinge=hinge;h.ram=ram;h.ramR=ramR;h.ang=0;h.tgt=0;h.i=i;h.nt=rand(1,5);helis.push(h)}
+ const HS={riding:false,t:0,w:0,up:false};
+ // the up/down button
+ const btn=document.createElement('button');btn.id='heliBtn';btn.hidden=true;btn.textContent='⬆ あがる';btn.style.cssText='position:absolute;left:50%;bottom:7%;transform:translateX(-50%);font:800 clamp(22px,4.5vw,36px) var(--font);padding:12px 34px;border-radius:999px;border:5px solid #2a2430;background:#4fb3ff;color:#fff;box-shadow:0 6px 0 #2a2430;z-index:20';document.body.appendChild(btn);
+ const press=e=>{e.preventDefault();e.stopPropagation();HS.up=!HS.up;btn.textContent=HS.up?'⬇ さがる':'⬆ あがる';btn.style.background=HS.up?'#ff7043':'#4fb3ff';tone(HS.up?660:440,.15,'triangle',.06,0,0);tone(HS.up?880:330,.15,'triangle',.05,0,.08)};btn.addEventListener('pointerdown',press);
+ ANIM.push((dt,t)=>{t=t||0;let tw;if(HS.riding){HS.t+=dt;const k=HS.t;tw=k<2.5?0:k<6?(k-2.5)/3.5*0.9:k<28?0.9:k<33?0.9*(33-k)/5:0;if(k>2.5&&!HS.e1){HS.e1=1;toast('ボタンで あがったり さがったり できるよ！',2.4)}}else tw=0.45;
+   HS.w+=(tw-HS.w)*Math.min(1,dt*1.5);top.rotation.y-=HS.w*dt;top.userData.bigR.rotation.y+=dt*(2+HS.w*8);
+   helis.forEach(h=>{if(h.i===0&&HS.riding)h.tgt=HS.t<2.5||HS.t>31?-0.12:HS.up?0.42:-0.12;else{h.nt-=dt;if(h.nt<=0){h.nt=rand(2,6);h.tgt=Math.random()<0.5?0.42:-0.12}}
+    h.ang+=Math.sign(h.tgt-h.ang)*Math.min(Math.abs(h.tgt-h.ang),dt*0.45);h.hinge.rotation.z=h.ang;h.H.rotation.z=-h.ang;h.H.rotation.x=Math.sin(t*2+h.i)*0.04;
+    // ram follows the arm
+    const ax=0.9+Math.cos(h.ang)*1.6,ay=Math.sin(h.ang)*1.6;const dx=ax-0.55,dy=ay+1.4;h.ram.rotation.z=-Math.atan2(dx,dy);const len=Math.hypot(dx,dy);h.ramR.position.y=len-0.5;
+    h.mr.rotation.y+=dt*(10+HS.w*18);h.tr.rotation.x+=dt*25;const up=h.ang>0.2;h.arms.forEach((a,j)=>{a.rotation.z+=(((j?-1:1)*(up?2.6:0.3))-a.rotation.z)*0.1})});
+   bulbs.forEach((b,j)=>b.visible=Math.floor(t*5+j)%2===0)});
+ blockW(x,z,6.4);floatSign('くるくる ヘリコプター',x,9.5,z,'#2a6ad8',9);
+ RIDES.push({name:'くるくる ヘリコプター',x,z:z+7.4,r:3,open:true,board:()=>startRide({name:'くるくる ヘリコプター',seat:()=>helis[0].H,eye:new THREE.Vector3(0,0.62,0.12),fwd:new THREE.Vector3(0.55,-0.18,1),me:new THREE.Vector3(0,-0.05,0.15),meS:0.42,dur:36,out:10,sfx:'plane',
+   onStart(){HS.riding=true;HS.t=0;HS.e1=0;HS.up=false;btn.textContent='⬆ あがる';btn.style.background='#4fb3ff';btn.hidden=false;helis[0].kid.visible=false;helis[0].face.forEach(m=>m.visible=false)},onEnd(){HS.riding=false;btn.hidden=true;helis[0].kid.visible=true;helis[0].face.forEach(m=>m.visible=true)}})});
+ window.__HELI={HS,helis};
+}
 
 // ===== フリー フォール (tower drop that curves into a run-out) =====
 {const[x,z]=W(490,745);const g=grp(x,0,z);const H=42,TOP=40,VB=14,RC=12.5,RUN=14,X0=2.4;
