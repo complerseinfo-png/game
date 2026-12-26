@@ -83,7 +83,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;font-family:va
 .card h1{margin:0 0 6px;font-size:clamp(36px,9vw,60px);color:#ff5a8a;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink)}
 .card p{margin:6px 0;font-size:18px}
 .big{font:800 30px var(--font);padding:12px 48px;border-radius:999px;border:4px solid var(--ink);background:#ffcc33;color:var(--ink);box-shadow:0 6px 0 var(--ink);cursor:pointer;margin-top:12px}
-.bmwrap{background:#fffaf0;border:5px solid var(--ink);border-radius:22px;box-shadow:0 8px 0 var(--ink);padding:6px 8px;text-align:center;max-width:98vw}.bmhead{display:flex;justify-content:space-between;align-items:center;font-size:24px;padding:0 6px 6px}#bmc{display:block;border-radius:12px;border:3px solid var(--ink);cursor:pointer;max-width:96vw;max-height:84vh}.bmhint{margin:6px 0 0;font-size:16px;font-weight:800}
+.bmwrap{background:#fffaf0;border:5px solid var(--ink);border-radius:22px;box-shadow:0 8px 0 var(--ink);padding:6px 8px;text-align:center;max-width:98vw}.bmhead{display:flex;justify-content:space-between;align-items:center;font-size:20px;padding:0 6px 4px}#bmscroll{overflow:auto;border-radius:12px;border:3px solid var(--ink);touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}#bmc{display:block;cursor:pointer;touch-action:pan-x pan-y}#bmzoom{margin-left:auto;margin-right:8px}.bmhint{margin:6px 0 0;font-size:16px;font-weight:800}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:#8fd0ff;font:800 28px var(--font);z-index:30}
 </style>
 </head>
@@ -101,7 +101,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;font-family:va
   <div id="hint">スワイプした ほうへ はしるよ！ タッチで とまる</div>
   <div id="rot"><button class="rb" id="rotL" aria-label="ひだりに まわす">⟲</button><button class="rb" id="rotR" aria-label="みぎに まわす">⟳</button></div>
 </div>
-<div class="ov" id="bigmap" hidden><div class="bmwrap"><div class="bmhead"><b>どこへ いく？ のりものの えを おしてね</b><button class="rb" id="bmclose">とじる</button></div><canvas id="bmc"></canvas></div></div>
+<div class="ov" id="bigmap" hidden><div class="bmwrap"><div class="bmhead"><b>どこへ いく？ のりものの えを おしてね</b><button class="rb" id="bmzoom">－ ちいさく</button><button class="rb" id="bmclose">とじる</button></div><div id="bmscroll"><canvas id="bmc"></canvas></div></div></div>
 <div class="ov" id="title"><div class="card"><h1>ながなが スパーランド</h1><p>ゆうえんちを あるいて のりものに のろう！</p><p>スワイプした ほうへ はしるよ！ タッチで とまる</p><p>ぜんぶで 34この のりものに のれるよ！</p><button class="big" id="startBtn">あそぶ！</button></div></div>
 <div id="loading">よみこみちゅう…</div>
 <script>
@@ -2428,7 +2428,7 @@ function updateRide(dt,t){
 const mapC=$('map'),mg=mapC.getContext('2d');
 let mapBase=null;function drawMap(){const w=mapC.width,h=mapC.height;if(!mapBase){mapBase=document.createElement('canvas');mapBase.width=w;mapBase.height=h;mapBase.getContext('2d').drawImage(GT,0,0,w,h)}mg.drawImage(mapBase,0,0);const sx=w/GW,sz=h/GD;
   mg.font=`800 15px ${FONT}`;mg.textAlign='center';
-  for(const r of RIDES){const x=(r.x+GW/2)*sx,y=(r.z+GD/2)*sz;mg.fillStyle=r.open?'#ff3a6a':'#ffffff';mg.strokeStyle='#2a2430';mg.lineWidth=3;mg.beginPath();mg.arc(x,y,r.open?9:6,0,7);mg.fill();mg.stroke()}
+  for(const r of RIDES){const x=(r.x+GW/2)*sx,y=(r.z+GD/2)*sz;mg.fillStyle=r.open?'#ff3a6a':'#ffffff';mg.strokeStyle='#2a2430';mg.lineWidth=3;mg.lineWidth=2;mg.beginPath();mg.arc(x,y,r.open?5.5:4,0,7);mg.fill();mg.stroke()}
   {const x=(FW.x+GW/2)*sx,y=(FW.z+GD/2)*sz;mg.fillStyle='#2a2430';mg.fillText('オーロラホイール',x,y-14)}
   const bx=(B.x+GW/2)*sx,by=(B.z+GD/2)*sz;mg.save();mg.translate(bx,by);mg.rotate(-B.head+Math.PI);mg.fillStyle='#ffd23b';mg.strokeStyle='#2a2430';mg.lineWidth=3;mg.beginPath();mg.moveTo(0,-12);mg.lineTo(9,9);mg.lineTo(-9,9);mg.closePath();mg.fill();mg.stroke();mg.restore()}
 
@@ -2441,21 +2441,42 @@ mapC.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();i
 
 // ----- big map: pick where to go -----
 const BM=$('bigmap'),bmc=$('bmc'),bmg=bmc.getContext('2d');let bmScale=1;
-function openBigMap(){go.target=null;marker.visible=false;BM.hidden=false;const W0=innerWidth*0.96,H0=innerHeight*0.84;bmScale=Math.min(W0/GW,H0/GD);bmc.width=Math.round(GW*bmScale);bmc.height=Math.round(GD*bmScale);drawBigMap();tone(660,.08,'sine',.05)}
-function drawBigMap(){const w=bmc.width,h=bmc.height;bmg.drawImage(GT,0,0,w,h);const S=bmScale,ic=Math.max(34,Math.min(58,w/16));
-  bmg.font=`800 ${Math.round(ic*0.32)}px ${FONT}`;bmg.textAlign='center';bmg.textBaseline='top';
-  const boxes=[];for(const r of RIDES){const x=(r.x+GW/2)*S,y=(r.z+GD/2)*S;boxes.push([x-ic/2,y-ic/2,x+ic/2,y+ic/2]);if(r.iconCv)bmg.drawImage(r.iconCv,x-ic/2,y-ic/2,ic,ic)}
-  const hit=(a)=>boxes.some(b=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]);
-  for(const r of RIDES){const x=(r.x+GW/2)*S,y=(r.z+GD/2)*S;const tw=bmg.measureText(r.name).width,th=ic*0.36;
-    for(const[ox,oy]of[[0,ic/2+1],[0,-ic/2-th-1],[ic/2+tw/2+3,-th/2],[-ic/2-tw/2-3,-th/2]]){const bx=[x+ox-tw/2,y+oy,x+ox+tw/2,y+oy+th];if(hit(bx))continue;boxes.push(bx);bmg.lineWidth=5;bmg.strokeStyle='#fffaf0';bmg.strokeText(r.name,x+ox,y+oy);bmg.fillStyle='#2a2430';bmg.fillText(r.name,x+ox,y+oy);break}}
-  const bx=(B.x+GW/2)*S,by=(B.z+GD/2)*S;bmg.save();bmg.translate(bx,by);bmg.rotate(-B.head+Math.PI);bmg.fillStyle='#ffd23b';bmg.strokeStyle='#2a2430';bmg.lineWidth=4;bmg.beginPath();bmg.moveTo(0,-18);bmg.lineTo(13,13);bmg.lineTo(-13,13);bmg.closePath();bmg.fill();bmg.stroke();bmg.restore();
-  bmg.font=`800 ${Math.round(ic*0.34)}px ${FONT}`;bmg.lineWidth=5;bmg.strokeStyle='#fffaf0';bmg.strokeText('いま ここ',bx,by+16);bmg.fillStyle='#d02a4a';bmg.fillText('いま ここ',bx,by+16)}
-bmc.addEventListener('pointerdown',e=>{e.preventDefault();const rc=bmc.getBoundingClientRect();const px=(e.clientX-rc.left)/rc.width*bmc.width,py=(e.clientY-rc.top)/rc.height*bmc.height;const S=bmScale,ic=Math.max(34,Math.min(58,bmc.width/16));
+let BML=null,bmZoom=2.2;const bmS=$('bmscroll');
+function openBigMap(){go.target=null;marker.visible=false;BM.hidden=false;sizeBigMap(true);tone(660,.08,'sine',.05)}
+function sizeBigMap(center){const W0=innerWidth*0.97-22,H0=innerHeight*0.97-62;const fit=Math.min(W0/GW,H0/GD);bmScale=fit*bmZoom;bmc.width=Math.round(GW*bmScale);bmc.height=Math.round(GD*bmScale);bmc.style.width=bmc.width+'px';bmc.style.height=bmc.height+'px';
+  bmS.style.width=Math.min(bmc.width,W0)+6+'px';bmS.style.height=Math.min(bmc.height,H0)+6+'px';$('bmzoom').textContent=bmZoom>1?'－ ちいさく':'＋ おおきく';layoutBigMap();drawBigMap();
+  if(center){bmS.scrollLeft=(B.x+GW/2)*bmScale-bmS.clientWidth/2;bmS.scrollTop=(B.z+GD/2)*bmScale-bmS.clientHeight/2}}
+$('bmzoom').addEventListener('click',()=>{const cx=(bmS.scrollLeft+bmS.clientWidth/2)/bmScale,cy=(bmS.scrollTop+bmS.clientHeight/2)/bmScale;bmZoom=bmZoom>1?1:2.2;sizeBigMap(false);bmS.scrollLeft=cx*bmScale-bmS.clientWidth/2;bmS.scrollTop=cy*bmScale-bmS.clientHeight/2;tone(700,.06,'sine',.05)});
+// spread the icons so none overlap, keep a line back to where the ride really is
+function layoutBigMap(){const S=bmScale,w=bmc.width,h=bmc.height,ic=bmZoom>1?52:Math.max(30,Math.min(50,w/19));const N=RIDES.map(r=>{const x=(r.x+GW/2)*S,y=(r.z+GD/2)*S;return{r,x0:x,y0:y,x,y}});
+  const D=ic*1.12,m=ic*0.55;
+  for(let it=0;it<400;it++){for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++){const a=N[i],b=N[j];let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d<D){if(d<0.01){dx=Math.cos(i+j);dy=Math.sin(i+j);d=1}const k=(D-d)/d*0.5;a.x-=dx*k;a.y-=dy*k;b.x+=dx*k;b.y+=dy*k}}
+    for(const n of N){n.x+=(n.x0-n.x)*0.015;n.y+=(n.y0-n.y)*0.015;n.x=Math.max(m,Math.min(w-m,n.x));n.y=Math.max(m,Math.min(h-m,n.y))}}
+  // labels: try many spots around each icon; nothing may cover an icon, another label or leave the map
+  const fs=Math.round(ic*0.34);bmg.font=`800 ${fs}px ${FONT}`;const boxes=N.map(n=>[n.x-ic/2,n.y-ic/2,n.x+ic/2,n.y+ic/2]);
+  const over=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));
+  const order=N.slice().sort((a,b)=>Math.hypot(a.x-a.x0,a.y-a.y0)-Math.hypot(b.x-b.x0,b.y-b.y0));
+  for(const n of order){const tw=bmg.measureText(n.r.name).width+6,th=fs+4;const g=ic/2+2;let best=null,bs=1e18;
+    const C=[[0,g+th/2],[0,-g-th/2],[g+tw/2,0],[-g-tw/2,0],[g*0.7+tw/2,g*0.7+th/2],[-g*0.7-tw/2,g*0.7+th/2],[g*0.7+tw/2,-g*0.7-th/2],[-g*0.7-tw/2,-g*0.7-th/2],[0,g+th*1.5],[0,-g-th*1.5]];
+    for(const[ox,oy]of C){const bx=[n.x+ox-tw/2,n.y+oy-th/2,n.x+ox+tw/2,n.y+oy+th/2];let sc=0;if(bx[0]<2||bx[2]>w-2||bx[1]<2||bx[3]>h-2)sc+=1e7;for(const o of boxes)sc+=over(bx,o)*10;if(sc<bs){bs=sc;best=bx}if(sc===0)break}
+    boxes.push(best);n.lb=best}
+  BML={N,ic,fs}}
+function drawBigMap(){const w=bmc.width,h=bmc.height;bmg.drawImage(GT,0,0,w,h);bmg.fillStyle='rgba(255,255,255,0.18)';bmg.fillRect(0,0,w,h);if(!BML)layoutBigMap();const{N,ic,fs}=BML;
+  // leader lines + true-position dots
+  bmg.lineWidth=2.5;bmg.strokeStyle='#2a2430';for(const n of N){if(Math.hypot(n.x-n.x0,n.y-n.y0)>ic*0.35){bmg.beginPath();bmg.moveTo(n.x0,n.y0);bmg.lineTo(n.x,n.y);bmg.stroke();bmg.fillStyle='#ff3a6a';bmg.beginPath();bmg.arc(n.x0,n.y0,4,0,7);bmg.fill();bmg.stroke()}}
+  for(const n of N){if(n.r.iconCv)bmg.drawImage(n.r.iconCv,n.x-ic/2,n.y-ic/2,ic,ic);else{bmg.fillStyle='#ff3a6a';bmg.beginPath();bmg.arc(n.x,n.y,ic*0.35,0,7);bmg.fill()}}
+  bmg.font=`800 ${fs}px ${FONT}`;bmg.textAlign='center';bmg.textBaseline='middle';
+  for(const n of N){const b=n.lb;const cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2;bmg.fillStyle='rgba(255,250,240,0.92)';const r=6;bmg.beginPath();bmg.moveTo(b[0]+r,b[1]);bmg.arcTo(b[2],b[1],b[2],b[3],r);bmg.arcTo(b[2],b[3],b[0],b[3],r);bmg.arcTo(b[0],b[3],b[0],b[1],r);bmg.arcTo(b[0],b[1],b[2],b[1],r);bmg.fill();bmg.fillStyle='#2a2430';bmg.fillText(n.r.name,cx,cy+1)}
+  const bx=(B.x+GW/2)*bmScale,by=(B.z+GD/2)*bmScale;bmg.save();bmg.translate(bx,by);bmg.rotate(-B.head+Math.PI);bmg.fillStyle='#ffd23b';bmg.strokeStyle='#2a2430';bmg.lineWidth=4;bmg.beginPath();bmg.moveTo(0,-18);bmg.lineTo(13,13);bmg.lineTo(-13,13);bmg.closePath();bmg.fill();bmg.stroke();bmg.restore();
+  bmg.font=`800 ${fs}px ${FONT}`;bmg.lineWidth=5;bmg.strokeStyle='#fffaf0';bmg.strokeText('いま ここ',bx,by+24);bmg.fillStyle='#d02a4a';bmg.fillText('いま ここ',bx,by+24)}
+let bmDown=null;bmc.addEventListener('pointerdown',e=>{bmDown={x:e.clientX,y:e.clientY,sl:bmS.scrollLeft,st:bmS.scrollTop}});bmc.addEventListener('pointercancel',()=>{bmDown=null});
+bmc.addEventListener('pointerup',e=>{if(!bmDown||Math.hypot(e.clientX-bmDown.x,e.clientY-bmDown.y)>12||Math.abs(bmS.scrollLeft-bmDown.sl)+Math.abs(bmS.scrollTop-bmDown.st)>8){bmDown=null;return}bmDown=null;const rc=bmc.getBoundingClientRect();const px=(e.clientX-rc.left)/rc.width*bmc.width,py=(e.clientY-rc.top)/rc.height*bmc.height;const S=bmScale;const{N,ic}=BML;
   let x=px/S-GW/2,z=py/S-GD/2,label=null,bd=ic*0.75;
-  for(const r of RIDES){const d=Math.hypot((r.x+GW/2)*S-px,(r.z+GD/2)*S-py);if(d<bd){bd=d;x=r.x;z=r.z;label=r.name}}
+  for(const n of N){const b=n.lb;const inLb=px>=b[0]&&px<=b[2]&&py>=b[1]&&py<=b[3];const d=inLb?0:Math.hypot(n.x-px,n.y-py);if(d<bd){bd=d;x=n.r.x;z=n.r.z;label=n.r.name}}
   if(!label){const sp=findSpot(x,z,1.2);x=sp.x;z=sp.z}
   B.x=x;B.z=z;camYaw=B.head+Math.PI;camera.position.set(B.x+Math.sin(camYaw)*9,5,B.z+Math.cos(camYaw)*9);BM.hidden=true;
   toast(label?label+'へ ワープ！':'ワープ！',1.6);[880,1320,1760].forEach((f,i)=>tone(f,.12,'sine',.06,0,i*.06))});
+bmc.addEventListener('pointermove',e=>{if(bmDown&&e.pointerType==='mouse'&&e.buttons){bmS.scrollLeft=bmDown.sl-(e.clientX-bmDown.x);bmS.scrollTop=bmDown.st-(e.clientY-bmDown.y)}});
 $('bmclose').addEventListener('click',()=>{BM.hidden=true});
 
 // ================= area names =================
