@@ -34,10 +34,10 @@ h1{margin:0 0 6px;font-size:clamp(28px,5.5vw,44px);color:#e8702a;text-shadow:0 3
 <div id="bar" hidden><b>🏁</b></div>
 <button id="mute"></button>
 <div id="warn" hidden>⚠ うしろから でぶねこ！</div>
-<div id="trail"></div><div id="msg"></div><div id="hint" hidden>⬅➡ シュッ！で よける　⬆ で ダッシュ　タップで ジャンプ</div>
+<div id="trail"></div><div id="msg"></div><div id="hint" hidden>⬅➡ シュッ！で よける（パイプの したはんぶん）　⬆ で ダッシュ　タップで ジャンプ</div>
 <div class="ov" id="title"><div class="card"><h1>🐶 ドタバタ！ パイプ わんこレース</h1>
 <p>にほんあしの わんこが <b>パイプの なか</b>を ぜんそくりょくで はしる！<br>ねこ・うさぎ・ぶたと はちゃめちゃ レース！ 1200メートル さきの ゴールを めざせ！</p>
-<p>🖐 <b>ひだり・みぎに シュッ！</b>で パイプの かべを ぐるっと まわって よける<br>⬆ <b>うえに シュッ！</b>で ダッシュ　タップで ジャンプ</p>
+<p>🖐 <b>ひだり・みぎに シュッ！</b>で よける（かべを のぼっても じゅうりょくで したに もどるよ）<br>⬆ <b>うえに シュッ！</b>で ダッシュ　タップで ジャンプ</p>
 <p>はこ・バナナ・くるま・どすーん おもり・せんぷうき・ぐるぐるぼう… ぶつかると ゴロゴロ〜！ トランポリンで びよ〜ん！<br>うしろから <b>でぶねこ</b>が きたら よけて！ ひかれると ペチャンコ！</p>
 <p id="best"></p><button class="big" id="go">よーい どん！</button></div></div>
 <div class="ov" id="res" hidden><div class="card"><h1 id="rT"></h1><p id="rP"></p><button class="big" id="again">もういっかい</button></div></div>
@@ -148,7 +148,7 @@ function mkObs(type,s,a){const g=new THREE.Group();let w=0.6;
  if(!bar){wallPos(s,a,0,g.position);orient(g,a);scene.add(g)}
  return{type,s,a,g,w,bar,spin:rand(0.6,1.1)*(Math.random()<.5?-1:1),hit:{},done:false,ball:type==='ball'||type==='carmove',ph:rand(0,6)}}
 function buildCourse(){obs.forEach(o=>{scene.remove(o.g);if(o.bar)scene.remove(o.bar)});obs=[];
- for(let s=40;s<LEN-20;s+=rand(9,16)){const type=pick(TYPES2);const k=type==='bar'?1:Math.random()<0.4?2:1;for(let j=0;j<k;j++){const a=rand(-Math.PI,Math.PI);obs.push(mkObs(type==='bar'&&j>0?'crate':type,s+rand(-1,1),a))}}}
+ for(let s=40;s<LEN-20;s+=rand(9,16)){const type=pick(TYPES2);const k=type==='bar'?1:Math.random()<0.4?2:1;for(let j=0;j<k;j++){const a=rand(-1.2,1.2);obs.push(mkObs(type==='bar'&&j>0?'crate':type,s+rand(-1,1),a))}}}
 // ---------- input ----------
 let sw=null;const cv=$('c');
 function flick(dx,dy,ms){const L=Math.hypot(dx,dy);if(L<14||state!=='play'||!P||P.tumble>0||P.flat>0)return;const sp=L/Math.max(16,ms)*1000;const imp=Math.min(3.2,1.3+sp/700);
@@ -163,7 +163,7 @@ addEventListener('keydown',e=>{if(state!=='play'||e.repeat||!P)return;if(e.code=
 // ---------- race ----------
 let jogs=[],jogT=3,kos=0;function clearRacers(){jogs.forEach(j=>scene.remove(j.m.g));jogs=[];kos=0;racers.forEach(r=>scene.remove(r.m.g));racers=[];fats.forEach(f=>scene.remove(f.g));fats=[]}
 function start(){audio();clearRacers();if(!hero){hero=makeHero();hero.g.scale.setScalar(1.15)}P=newRunner(hero,true);P.a=0;racers.push(P);
- RIV.forEach((r,i)=>{const m=makeBeast(r.type);m.g.scale.setScalar(0.75);const R2=newRunner(m,false);R2.a=[-1.1,1.1,2.2][i];R2.info=r;racers.push(R2)});
+ RIV.forEach((r,i)=>{const m=makeBeast(r.type);m.g.scale.setScalar(0.75);const R2=newRunner(m,false);R2.a=[-0.8,0.8,0.4][i];R2.info=r;racers.push(R2)});
  bar.querySelectorAll('span').forEach(x=>x.remove());racers.forEach(r=>{const sp=document.createElement('span');sp.textContent=r.me?'🐶':r.info.e;bar.appendChild(sp);r.icon=sp});
  buildCourse();bones=0;state='count';startT=T;cd=3;$('title').hidden=true;$('res').hidden=true;['hud','bar','hint'].forEach(i=>$(i).hidden=false);setTimeout(()=>$('hint').hidden=true,8000);msg('3',0.8);tone(600,.15,'square',.08)}
 const PP=[];const pGeo=new THREE.OctahedronGeometry(0.18,0);
@@ -174,9 +174,9 @@ function updFX(dt){for(const o of PP){if(!o.on)continue;o.t-=dt;o.v.multiplyScal
   f.obj.rotation.x+=f.spin.x*dt;f.obj.rotation.y+=f.spin.y*dt;f.obj.rotation.z+=f.spin.z*dt;if(f.t<=0){scene.remove(f.obj);FLY.splice(FLY.indexOf(f),1)}}}
 function crashObs(o){if(o.gone||o.bar)return;o.gone=true;const pos=o.g.position.clone();const inward=new THREE.Vector3(-pos.x,-pos.y,0).normalize();launch(o.g,pos,inward.multiplyScalar(rand(7,11)).add(new THREE.Vector3(rand(-3,3),rand(-3,3),-rand(8,16))),2.2);burst(pos,14,[0xffd23b,0xffffff,0xa8703f,0xff7a5a])}
 function tumble(r,why,big){if(r.tumble<=0&&r.flat<=0&&big){r.vy=rand(7,10.5);r.va+=rand(-2.5,2.5);const pos=r.m.g.position.clone();burst(pos,r.me?26:12,[0xffd23b,0xffffff,0xff7a5a,0xc8a070,0x8ad0ff]);if(r.me){shakeT=0.6;msg('💥 クラッシュ！！',1.2)}}
- if(r.tumble>0||r.flat>0)return;r.tumble=big?1.6:1.15;r.spin=new THREE.Vector3(rand(6,12)*(Math.random()<.5?-1:1),rand(-6,6),rand(-8,8));r.v*=0.55;
+ if(r.tumble>0||r.flat>0)return;r.tumble=big?1.3:1.0;r.spin=new THREE.Vector3(rand(6,12)*(Math.random()<.5?-1:1),rand(-6,6),rand(-8,8));r.v*=0.93;
  if(r.me){msg(why,1.1);noise(.4,.2,500);tone(200,.4,'sawtooth',.07,0,80);say(pick(['うわー！','ぎゃー！','いてて！']))}}
-function flatten(r){if(r.flat>0)return;r.flat=1.3;r.tumble=0;r.v*=0.3;if(r.me){msg('ペチャンコ〜〜！',1.3);noise(.5,.25,200);tone(120,.5,'sine',.15,0,60);say('ぺちゃんこー')}}
+function flatten(r){if(r.flat>0)return;r.flat=1.0;r.tumble=0;r.v*=0.8;if(r.me){msg('ペチャンコ〜〜！',1.3);noise(.5,.25,200);tone(120,.5,'sine',.15,0,60);say('ぺちゃんこー')}}
 function finish(){state='done';const t=T-startT;const rank=racers.filter(r=>r.finT!=null&&r.finT<t).length+1;const rec=!best||t<best;if(rec){best=t;ls('pipe-best',best)}
  $('rT').textContent=rank===1?'🏆 1い！ ゴール！':rank+'いで ゴール！';$('rP').innerHTML=`タイム <b>${t.toFixed(1)}びょう</b>　🦴 ${bones}こ　💥 ${kos}ひき<br>${rec?'🎉 さいこう きろく！':'さいこう きろく '+best.toFixed(1)+'びょう'}`;
  setTimeout(()=>{$('res').hidden=false},1200);[523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',.08,i*.12));say(rank===1?'いちい！ やったー！':'ゴール！')}
@@ -185,11 +185,11 @@ $('go').onclick=start;$('again').onclick=start;
 const camP=new THREE.Vector3(),camU=new THREE.Vector3(0,1,0);let camA=0,camInit=false,warnT=0,fatT=8,shakeT=0;
 function stepRunner(r,dt){if(r.finT!=null&&!r.me){r.v*=0.97}
  if(r.flat>0){r.flat-=dt;if(r.flat<=0&&r.me)msg('ポンッ！ ふっかつ！',0.8)}
- else if(r.tumble>0){r.tumble-=dt;r.v=Math.max(3,r.v-10*dt);if(r.tumble<=0){r.rest=0.4;if(r.me)msg('よいしょ！',0.7)}}
- else if(r.rest>0){r.rest-=dt;r.v=Math.max(2,r.v-8*dt)}
- else{let vm=r.vmax*(r.slow>0?0.55:1);if(r.boost>0)vm+=9;if(r.dash>0)vm+=5;r.v+=(vm-r.v)*Math.min(1,dt*(r.v<vm?0.8:2))}
+ else if(r.tumble>0){r.tumble-=dt;r.v=Math.max(3,r.v-1.5*dt);if(r.tumble<=0){r.rest=0.25;if(r.me)msg('よいしょ！',0.7)}}
+ else if(r.rest>0){r.rest-=dt}
+ else{let vm=r.vmax*(r.slow>0?0.55:1);if(r.boost>0)vm+=9;if(r.dash>0)vm+=5;r.v+=(vm-r.v)*Math.min(1,dt*(r.v<vm?1.6:2))}
  r.slow=Math.max(0,r.slow-dt);r.boost=Math.max(0,r.boost-dt);r.dash=Math.max(0,r.dash-dt);
- r.s+=r.v*dt;r.va*=Math.max(0,1-dt*3.2);r.a+=r.va*dt;
+ r.s+=r.v*dt;r.va-=Math.sin(r.a)*7*dt;r.va*=Math.max(0,1-dt*3.2);r.a+=r.va*dt;if(r.a>1.35){r.a=1.35;if(r.va>0)r.va*=-0.3}if(r.a<-1.35){r.a=-1.35;if(r.va<0)r.va*=-0.3}
  if(r.vy||r.y>0){r.vy-=20*dt;r.y+=r.vy*dt;if(r.y<0){r.y=0;r.vy=0}}
  // rivals dodge a bit on their own
  if(!r.me&&r.tumble<=0){for(const o of obs){const d=o.s-r.s;if(d>0&&d<10&&!o.bar&&o.type!=='boost'&&o.type!=='bone'&&o.type!=='spring'&&o.type!=='fan'){let da=Math.atan2(Math.sin(r.a-o.a),Math.cos(r.a-o.a));if(Math.abs(da)<0.6&&Math.random()<0.75)r.va+=Math.sign(da||1)*dt*8;break}}}
@@ -226,16 +226,16 @@ function update(dt){T+=dt;if(msgT>0&&(msgT-=dt)<=0)$('msg').style.opacity=0;
    else if(o.type==='fan'){o.g.userData.hub.rotation.z+=dt*20;for(const r of racers){const ds=o.s-r.s;if(ds>-3&&ds<6){const da=Math.atan2(Math.sin(r.a-o.a),Math.cos(r.a-o.a));if(Math.abs(da)<1.6){r.va+=Math.sign(da||1)*dt*5;if(r.me&&!o.said){o.said=1;msg('ビュ〜〜ッ！',0.8);noise(.6,.08,1500)}}}}}
    else if(o.type==='spring'){o.g.userData.top.position.y=0.35+Math.abs(Math.sin(T*6+o.ph))*0.05}}
   // slow joggers up ahead
-  if(state==='play'){jogT-=dt;if(jogT<=0){jogT=rand(2.2,4.2);const m=makeBeast(pick(['pig','cat','dog','rabbit','pig']));m.g.scale.setScalar(rand(0.7,0.95));jogs.push({m,s:P.s+rand(55,85),a:P.a+rand(-1.2,1.2),v:rand(6,11),ph:rand(0,6)})}}
+  if(state==='play'){jogT-=dt;if(jogT<=0){jogT=rand(2.2,4.2);const m=makeBeast(pick(['pig','cat','dog','rabbit','pig']));m.g.scale.setScalar(rand(0.7,0.95));jogs.push({m,s:P.s+rand(55,85),a:clamp(P.a+rand(-0.9,0.9),-1.2,1.2),v:rand(6,11),ph:rand(0,6)})}}
   for(const j of jogs.slice()){j.s+=j.v*dt;j.ph+=dt*j.v*2;wallPos(j.s,j.a,0,j.m.g.position);orient(j.m.g,j.a);j.m.legs.forEach((l,i)=>l.rotation.x=Math.sin(j.ph+(i===0||i===3?0:Math.PI))*0.9);
    for(const r of racers){if(r.tumble>0||r.flat>0)continue;const ds=j.s-r.s,da=Math.atan2(Math.sin(r.a-j.a),Math.cos(r.a-j.a));if(ds<0.9&&ds>-0.6&&Math.abs(da)*PR<1.1&&r.v>j.v+1){
      const pos=j.m.g.position.clone();const side=new THREE.Vector3(Math.cos(j.a),Math.sin(j.a),0).multiplyScalar(Math.sign(-da||1)*rand(7,11));const inward=new THREE.Vector3(-pos.x,-pos.y,0).normalize().multiplyScalar(rand(5,8));
-     launch(j.m.g,pos,side.add(inward).add(new THREE.Vector3(0,0,-r.v*1.1)),2);burst(pos,16,[0xffd23b,0xffffff,0xff9ab8]);jogs.splice(jogs.indexOf(j),1);r.v*=0.85;
+     launch(j.m.g,pos,side.add(inward).add(new THREE.Vector3(0,0,-r.v*1.1)),2);burst(pos,16,[0xffd23b,0xffffff,0xff9ab8]);jogs.splice(jogs.indexOf(j),1);r.v*=0.97;
      if(r.me){kos++;shakeT=0.35;msg(pick(['ドカーン！ ななめに ふっとんだ〜！','どいて どいて〜！','ボカーン！']),1);noise(.35,.2,500);tone(220,.3,'square',.08,0,90)}break}}
    if(jogs.includes(j)&&j.s<P.s-30){scene.remove(j.m.g);jogs.splice(jogs.indexOf(j),1)}}
   updFX(dt);
   // fat cats roll in from behind
-  if(state==='play'){fatT-=dt;if(fatT<=0){fatT=rand(7,12);const a=P.a+rand(-0.4,0.4);const g=makeBeast('boss').g;g.scale.setScalar(1.3);fats.push({g,s:P.s-40,a,v:P.v+14});warnT=2.5;$('warn').hidden=false;tone(160,.8,'sawtooth',.1,0,80);meow(0,0.6)}}
+  if(state==='play'){fatT-=dt;if(fatT<=0){fatT=rand(7,12);const a=clamp(P.a+rand(-0.4,0.4),-1.2,1.2);const g=makeBeast('boss').g;g.scale.setScalar(1.3);fats.push({g,s:P.s-40,a,v:P.v+14});warnT=2.5;$('warn').hidden=false;tone(160,.8,'sawtooth',.1,0,80);meow(0,0.6)}}
   if(warnT>0){warnT-=dt;if(warnT<=0)$('warn').hidden=true}
   for(const f of fats.slice()){f.s+=f.v*dt;wallPos(f.s,f.a,0,f.g.position);orient(f.g,f.a);f.g.rotateX(-T*8%(Math.PI*2)*0);f.g.children[0].rotation.x-=dt*10;
    for(const r of racers){const ds=Math.abs(f.s-r.s),da=Math.abs(Math.atan2(Math.sin(r.a-f.a),Math.cos(r.a-f.a)))*PR;if(ds<1.4&&da<1.6&&r.flat<=0)flatten(r)}if(f.s>P.s+60){scene.remove(f.g);fats.splice(fats.indexOf(f),1)}}
@@ -245,8 +245,7 @@ function update(dt){T+=dt;if(msgT>0&&(msgT-=dt)<=0)$('msg').style.opacity=0;
    if(Math.random()<dt*P.v*0.4&&P.tumble<=0)tone(150+Math.random()*60,.03,'square',.03)}}
  else if(!hero){}
  // camera rides behind the dog and turns with it so the dog stays at the bottom
- if(P){const tgtA=P.a;let d=tgtA-camA;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;camA+=d*Math.min(1,dt*6);const back=P.s-6.5;const up=upAt(camA);
-  const cp=wallPos(back,camA,2.6);if(!camInit){camP.copy(cp);camInit=true}camP.lerp(cp,Math.min(1,dt*10));camera.position.copy(camP);if(shakeT>0){shakeT-=dt;camera.position.x+=(Math.random()-.5)*shakeT;camera.position.y+=(Math.random()-.5)*shakeT}camera.up.copy(up);const look=wallPos(P.s+8,camA,1.6);camera.lookAt(look)}
+ if(P){const cp=new THREE.Vector3(0,-PR+2.9,-(P.s-6.8));if(!camInit){camP.copy(cp);camInit=true}camP.copy(cp);camera.position.copy(camP);if(shakeT>0){shakeT-=dt;camera.position.x+=(Math.random()-.5)*shakeT;camera.position.y+=(Math.random()-.5)*shakeT}camera.up.set(0,1,0);camera.lookAt(0,-PR+1.3,-(P.s+9))}
  else{camera.position.set(0,-2,8+(-T*20%60));camera.up.set(0,1,0);camera.lookAt(0,-2,camera.position.z-10)}}
 let last=performance.now();function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);renderer.render(scene,camera)}requestAnimationFrame(frame);
 window.__Q={step:dt=>{update(dt);renderer.render(scene,camera)},start,get P(){return P},get racers(){return racers},get obs(){return obs},get state(){return state},LEN};
