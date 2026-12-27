@@ -43,7 +43,7 @@ canvas{display:block;width:100vw;height:100vh}
  <div id="sp">切<small>かぜの つよさ</small></div>
  <div class="row"><button class="pb" data-s="0">切</button><button class="pb" data-s="1">1</button><button class="pb" data-s="2">2</button><button class="pb" data-s="3">3</button></div>
  <button class="pb" id="up">▲ もっと つよく！</button>
- <button class="pb" id="kind">🔄 サーキュレーターに する</button>
+ <button class="pb" id="kind">🔄 サーキュレーターアイに する</button>
  <button class="pb" id="neck">↔ くびふり</button>
  <button class="pb" id="aa">🗣️ あ〜〜（おしつづける）</button>
  <div class="row"><button class="pb" id="clean">🗑️ かたづけ</button><button class="pb" id="mute">🔈 おと</button></div>
@@ -51,7 +51,7 @@ canvas{display:block;width:100vw;height:100vh}
 <div id="toast"></div>
 <div class="ov" id="title"><div class="card"><h1>🌀 ありえない せんぷうき</h1>
  <p>なつの へや。せんぷうきを「1・2・3」で まわそう！<br>したの ものを タップして せんぷうきの まえに おいてみよう。</p>
- <p>「🔄」で <b>サーキュレーター</b>にも かわるよ！ ちいさいけど まっすぐ とおくまで かぜが とどく！<br>「🗣️あ〜〜」で せんぷうきの まえで こえを だすと…？<br>「▲もっと つよく！」を おしつづけると… ∞！？</p>
+ <p>「🔄」で <b>サーキュレーターアイ</b>にも かわるよ！ ちいさいけど まっすぐ とおくまで かぜが とどく！<br>「🗣️あ〜〜」で せんぷうきの まえで こえを だすと…？<br>「▲もっと つよく！」を おしつづけると… ∞！？</p>
  <button class="big" id="go">あそぶ！</button></div></div>
 <div id="load">よみこみちゅう…</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -151,7 +151,7 @@ const CIRCPARTS=[];
  CIRCPARTS.forEach(o=>o.visible=false)}
 let CIRC=false;
 function setKind(c){CIRC=c;FANPARTS.forEach(o=>o.visible=!c);CIRCPARTS.forEach(o=>o.visible=c);HEAD.position.y=c?1.75:4.6;BL.position.z=c?0.05:0.55;
- $('kind').textContent=c?'🔄 せんぷうきに もどす':'🔄 サーキュレーターに する';$('kind').style.background=c?'#ffe0a0':'#c8e8ff';updDisp()}
+ $('kind').textContent=c?'🔄 せんぷうきに もどす':'🔄 サーキュレーターアイに する';$('kind').style.background=c?'#ffe0a0':'#c8e8ff';updDisp()}
 // ================= state =================
 const F={sp:0,spT:0,neck:false,ang:0,neckT:0,blade:0,slide:0,walls:0,wallT:0,tor:0,tilt:0.22};
 let level=0,started=false,tt=0,shake=0,aa=false;
@@ -225,7 +225,7 @@ $('panel').querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()
 let rep=null;const upStep=()=>{if(!started)return;const i=SPEEDS.indexOf(level);if(i<SPEEDS.length-1)setLevel(SPEEDS[i+1])};
 const bindHold=(el,fn,up)=>{el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audio();el.classList.add('prs');fn()});['pointerup','pointercancel','pointerleave'].forEach(n=>el.addEventListener(n,()=>{el.classList.remove('prs');up&&up()}))};
 bindHold($('up'),()=>{upStep();rep=setInterval(upStep,350)},()=>clearInterval(rep));
-$('kind').addEventListener('click',()=>{audio();setKind(!CIRC);beep();toast(CIRC?'サーキュレーターに へんしん！':'せんぷうきに もどった！',1.2,true);JUICE.spark(new V3(0,2,0.5),4);JUICE.squash(FAN,0.25)});
+$('kind').addEventListener('click',()=>{audio();setKind(!CIRC);beep();toast(CIRC?'サーキュレーターアイに へんしん！':'せんぷうきに もどった！',1.2,true);JUICE.spark(new V3(0,2,0.5),4);JUICE.squash(FAN,0.25)});
 $('neck').addEventListener('click',()=>{audio();F.neck=!F.neck;beep();toast(F.neck?'くびふり オン！':'くびふり オフ',0.9);updUI()});
 bindHold($('aa'),()=>{aa=true;voiceOn(true);if(F.sp>0.3&&!F.aam){F.aam=1;setTimeout(()=>toast('ア゙ア゙ア゙ア゙〜〜〜！',1.2),200)}},()=>{aa=false;voiceOn(false);F.aam=0});
 $('mute').addEventListener('click',()=>{MUTED=!MUTED;try{localStorage.setItem('snd-mute',MUTED?'1':'0')}catch(e){}audio();if(MASTER)MASTER.gain.value=MUTED?0:0.45;$('mute').textContent=MUTED?'🔇 なし':'🔈 おと'});
@@ -272,7 +272,7 @@ function step(dt){tt+=dt;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.o
  // camera
  camA+=(camTA-camA)*Math.min(1,dt*5);const out=F.walls>0.3;const D=out?22:14;const tg=new V3(0.3,out?5:4,3);camera.position.set(tg.x+Math.sin(camA)*D,tg.y+(out?6:2),tg.z+Math.cos(camA)*D);if(shake)camera.position.add(new V3(rand(-1,1),rand(-1,1),0).multiplyScalar(shake*0.1));camera.lookAt(tg);fitOffset();
  if(Math.floor(tt*4)!==Math.floor((tt-dt)*4))updDisp()}
-function updDisp(){const lv=crazyLv();$('disp').innerHTML=`${level===0?'ていし':'🌀 かいてんちゅう'}　つよさ ${lvName(level)}<small>${CIRC?'サーキュレーター　':''}${F.neck?(CIRC?'うえした・よこ くびふり　':'くびふり ちゅう　'):''}${lv>=4?'⚠ かべが ふきとぶ かぜ！':lv>=3?'⚠ へやの なかで たいふう！':lv?'⚠ ありえない かぜ！':'すずしい〜'}</small>`}
+function updDisp(){const lv=crazyLv();$('disp').innerHTML=`${level===0?'ていし':'🌀 かいてんちゅう'}　つよさ ${lvName(level)}<small>${CIRC?'サーキュレーターアイ　':''}${F.neck?(CIRC?'うえした・よこ くびふり　':'くびふり ちゅう　'):''}${lv>=4?'⚠ かべが ふきとぶ かぜ！':lv>=3?'⚠ へやの なかで たいふう！':lv?'⚠ ありえない かぜ！':'すずしい〜'}</small>`}
 let last=performance.now();
 function frame(now){requestAnimationFrame(frame);const dt=JUICE.time(Math.min(0.05,(now-last)/1000));last=now;step(dt);JUICE.update(dt);JUICE.applyShake(camera,dt);renderer.render(scene,camera)}
 $('go').onclick=()=>{audio();$('title').hidden=true;started=true;toast('「1」を おして かぜを だそう！',1.8)};
