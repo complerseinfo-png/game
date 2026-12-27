@@ -100,6 +100,8 @@ canvas{display:block;width:100vw;height:100vh}
 </div></div>
 <div id="load">よみこみちゅう…</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../juice.js"></script>
+<style>.jz-banner{top:37%}</style>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -224,8 +226,8 @@ def('car',{lab:'くるま',ic:'🚗',r:1.9,y:()=>1.2,g:1,make:()=>T(g=>{const c=
 def('cat',{lab:'ねこ',ic:'🐱',r:1.4,y:()=>0.9,g:1,make:mkCat,hit(o){B.vy=Math.max(12,Math.abs(B.vy)*0.7);SFX.meow();o.mesh.visible=false;addCat();toast(pick(['にゃー！ のってきた','ねこが あたまに！']),1,'にゃー')}});
 def('balloon',{lab:'ふうせん',ic:'🎈',r:1.5,y:()=>rand(5,45),make:()=>T(g=>{sph(1.3,phong(pick([0xff4a5a,0xffd23b,0x4ab0ff,0x5ad84a,0xff8ad8]),110),0,0,0,g,1,1.2,1);cyl(0.03,2.2,lam(0x333333),0,-2.4,0,g)}),
  hit(o){B.vy=Math.max(B.vy,0)+17;o.mesh.visible=false;SFX.pop();burst(o.x,o.y,[0xffffff,0xffd23b],10,4,0,0.5,0.5);toast('パン！',0.6)}});
-def('bird',{lab:'とり',ic:'🐦',r:1.4,y:()=>rand(5,60),fly:1,make:()=>mkBird(pick([0xf4f4f4,0x6a6a78,0x3a3a44])),hit(o){B.vy=Math.max(B.vy,10);B.vx*=0.9;B.av+=12;SFX.bite();burst(o.x,o.y,[0xffffff,0xdddddd],16,5,1,0.5,1,3);o.mesh.visible=false;toast('バードストライク！',1,'バードストライク')}});
-def('gull',{lab:'かもめ',ic:'🕊️',r:1.4,y:()=>rand(4,50),fly:1,make:()=>mkBird(0xffffff),hit(o){B.vy=Math.max(B.vy,12);B.vx*=0.95;B.av+=10;SFX.bite();burst(o.x,o.y,[0xffffff],14,5,1,0.5,1,3);o.mesh.visible=false;toast('かもめ アタック！',1)}});
+def('bird',{lab:'とり',ic:'🐦',r:1.4,y:()=>rand(5,60),fly:1,make:()=>mkBird(pick([0xf4f4f4,0x6a6a78,0x3a3a44])),hit(o){B.vy=Math.max(B.vy,10);B.vx*=0.9;B.av+=12;SFX.bite();JUICE.hitStop(0.1);JUICE.spark(BOY.position,4);burst(o.x,o.y,[0xffffff,0xdddddd],16,5,1,0.5,1,3);o.mesh.visible=false;toast('バードストライク！',1,'バードストライク')}});
+def('gull',{lab:'かもめ',ic:'🕊️',r:1.4,y:()=>rand(4,50),fly:1,make:()=>mkBird(0xffffff),hit(o){B.vy=Math.max(B.vy,12);B.vx*=0.95;B.av+=10;SFX.bite();JUICE.hitStop(0.1);JUICE.spark(BOY.position,4);burst(o.x,o.y,[0xffffff],14,5,1,0.5,1,3);o.mesh.visible=false;toast('かもめ アタック！',1)}});
 def('rocketi',{lab:'ロケット アイテム',ic:'🚀',r:1.7,y:()=>rand(4,40),make:()=>T(g=>{const r=grp(0,0,0,g);r.rotation.z=-Math.PI/2;cyl(0.4,2,phong(0xffffff,90),0,0,0,r);cone(0.4,0.8,lam(0xff3a3a),0,1.4,0,r);for(let i=0;i<3;i++){const f=box(0.08,0.6,0.5,lam(0xff3a3a),Math.cos(i*TAU/3)*0.4,-0.8,Math.sin(i*TAU/3)*0.4,r);f.rotation.y=-i*TAU/3}
   mesh(new THREE.TorusGeometry(1.6,0.08,6,24),basic(0xffd23b),0,0,0,g).rotation.y=Math.PI/2}),hit(o){o.mesh.visible=false;B.thrust=Math.max(B.thrust,2.4);SFX.rocket();toast('ロケット ゲット！ ぶっとべ〜！',1.2,'ロケット')}});
 def('barrel',{lab:'たる たいほう',ic:'🛢️',r:2.2,y:()=>rand(8,45),make:()=>T(g=>{const b=grp(0,0,0,g);cyl(1.3,2.8,lam(0x9a6a3a),0,0,0,b);for(const y of[-1.1,0,1.1])mesh(new THREE.TorusGeometry(1.32,0.1,6,18),lam(0x5a3a1a),0,y,0,b).rotation.x=Math.PI/2;cyl(1.05,0.05,lam(0x2a1a0a),0,1.42,0,b);b.name='b'}),
@@ -249,9 +251,9 @@ def('shark',{lab:'サメ',ic:'🦈',r:2,y:()=>0.8,g:1,make:()=>T(g=>{const m=pho
 def('boat',{lab:'ボート',ic:'⛵',r:2.6,y:()=>1.4,g:1,make:()=>T(g=>{const c=lam(pick([0xffffff,0xffd23b,0xff6a4a]));box(4.6,1,2,c,0,0.6,0,g);box(3.6,0.2,1.8,lam(0xc89a5a),0,1.15,0,g);cyl(0.1,4,lam(0x8a5a2a),0,3,0,g);const s=box(0.05,3,2,lam(0xffffff),0.6,3.2,0,g);s.rotation.y=Math.PI/2;s.scale.set(2,3,0.05)}),
  hit(o){B.vy=Math.max(15,Math.abs(B.vy)*0.85);SFX.land();toast('ボートで ジャンプ！',0.8)}});
 def('cactus',{lab:'サボテン',ic:'🌵',r:1.5,y:()=>1.8,g:1,make:()=>T(g=>{const m=lam(0x3a9a4a);cyl(0.5,3.6,m,0,1.8,0,g);cyl(0.3,1.4,m,0.8,2.2,0,g);cyl(0.3,1.2,m,-0.8,2.6,0,g);sph(0.5,m,0,3.6,0,g);sph(0.25,lam(0xff6aa8),0,4.1,0,g)}),
- hit(o){if(B.star){B.vy=20;return}B.vy=Math.max(13,Math.abs(B.vy)*0.6);B.vx*=0.85;B.av+=15;SFX.ouch();toast('いてっ！ チクチク！',1,'いてっ')}});
+ hit(o){if(B.star){B.vy=20;return}B.vy=Math.max(13,Math.abs(B.vy)*0.6);B.vx*=0.85;B.av+=15;SFX.ouch();JUICE.hitStop(0.1);JUICE.spark(BOY.position,3.5);toast('いてっ！ チクチク！',1,'いてっ')}});
 def('volcano',{lab:'かざん',ic:'🌋',r:4.5,y:()=>6.5,g:1,make:()=>T(g=>{cone(7,9,lam(0x7a5a4a),0,4.5,0,g);cyl(1.8,0.3,basic(0xff5a1a),0,8.9,0,g)}),
- hit(o){B.vy=Math.max(52,Math.abs(B.vy));B.vx+=10;SFX.boom();shake=1;for(let i=0;i<34;i++)part(o.x,9,rand(-1,1),rand(-6,6),rand(16,32),rand(-3,3),pick([0xff4a1a,0xffa02a,0xffd23b,0x5a3a2a]),1.5,1.2,14);toast('かざん ドッカーン！！',1.4,'どっかーん')}});
+ hit(o){B.vy=Math.max(52,Math.abs(B.vy));B.vx+=10;SFX.boom();shake=1;for(let i=0;i<34;i++)part(o.x,9,rand(-1,1),rand(-6,6),rand(16,32),rand(-3,3),pick([0xff4a1a,0xffa02a,0xffd23b,0x5a3a2a]),1.5,1.2,14);JUICE.hitStop(0.12);JUICE.slow(0.8,0.3);toast('かざん ドッカーン！！',1.4,'どっかーん')}});
 def('tornado',{lab:'たつまき',ic:'🌪️',r:4,y:()=>12,g:1,test:o=>Math.abs(B.x-o.x)<3.6&&B.y<26,make:()=>T(g=>{const m=new THREE.MeshLambertMaterial({color:0x9aa4b0,transparent:true,opacity:0.4,depthWrite:false});for(let i=0;i<9;i++){const t=mesh(new THREE.TorusGeometry(1+i*0.5,0.5,6,18),m,0,1.5+i*3,0,g);t.rotation.x=Math.PI/2}}),
  hit(o){holdTornado(o)}});
 def('thunder',{lab:'かみなりぐも',ic:'⚡',r:3,y:()=>rand(15,60),make:()=>T(g=>{for(let i=0;i<4;i++)sph(rand(1.4,2),lam(0x5a6070),rand(-2,2),rand(-0.5,0.8),rand(-1,1),g);const b=box(0.3,3,0.3,basic(0xffe14a),0,-2.5,0,g);b.rotation.z=0.4}),
@@ -265,7 +267,7 @@ def('ski',{lab:'ジャンプだい',ic:'⛷️',r:2.8,y:()=>1.4,g:1,make:()=>T(g
 def('donut',{lab:'ドーナツ',ic:'🍩',r:2.8,y:()=>1,g:1,make:()=>T(g=>{mesh(new THREE.TorusGeometry(2.2,0.9,10,24),lam(0xd89a5a),0,0.9,0,g).rotation.x=Math.PI/2;const ic=mesh(new THREE.TorusGeometry(2.2,0.92,10,24,Math.PI*2),lam(0xff8ad8),0,1.15,0,g);ic.rotation.x=Math.PI/2;ic.scale.z=0.5}),
  hit(o){B.vy=Math.max(30,Math.abs(B.vy));B.vx=Math.max(B.vx,14);o.sq=1;SFX.boing(1.3);toast('ドーナツ トランポリン！',1,'ドーナツ')}});
 def('cake',{lab:'ケーキ',ic:'🎂',r:2.3,y:()=>1.8,g:1,make:()=>T(g=>{cyl(2.2,1.4,lam(0xfff0e0),0,0.7,0,g);cyl(2.25,0.3,lam(0xff8ad8),0,1.45,0,g);cyl(1.4,1,lam(0xfff0e0),0,2.1,0,g);for(let i=0;i<5;i++)sph(0.25,lam(0xff3a4a),Math.cos(i/5*TAU)*1.1,2.7,Math.sin(i/5*TAU)*1.1,g);cyl(0.08,0.6,lam(0x8ad0ff),0,3,0,g);sph(0.12,basic(0xffd23b),0,3.4,0,g)}),
- hit(o){B.vy=Math.max(20,Math.abs(B.vy)*0.8);got+=10;SFX.coin(5);SFX.coin(8);burst(o.x,o.y+1,[0xffd23b,0xff8ad8,0xffffff],20,5,4,0.6,1);toast('ケーキ！ コイン +10',1,'ケーキ')}});
+ hit(o){B.vy=Math.max(20,Math.abs(B.vy)*0.8);got+=10;SFX.coin(5);SFX.coin(8);JUICE.pop(o.mesh.position,'+10',{size:34});JUICE.suck(o.mesh.position,$('coinC'),'💰');burst(o.x,o.y+1,[0xffd23b,0xff8ad8,0xffffff],20,5,4,0.6,1);toast('ケーキ！ コイン +10',1,'ケーキ')}});
 def('cotton',{lab:'わたあめ ぐも',ic:'☁️',r:2.6,y:()=>rand(8,45),make:()=>T(g=>{for(let i=0;i<5;i++)sph(rand(1.2,1.8),lam(pick([0xffc8e8,0xc8e8ff,0xffffff])),rand(-2,2),rand(-0.5,0.8),rand(-1,1),g)}),
  hit(o){B.vy=Math.max(B.vy,0)+16;SFX.boing(1.6);burst(o.x,o.y,[0xffc8e8,0xffffff],12,3,0,0.8,0.8,0);toast('ふわふわ〜',0.8)}});
 def('alien',{lab:'うちゅうじん',ic:'👽',r:1.5,y:()=>1.1,g:1,make:()=>T(g=>{const m=lam(0x7ae85a);sph(1,m,0,0.9,0,g,0.5,0.7,0.5);sph(0.6,m,0,1.9,0,g,1,0.85,1);for(const s of[-1,1]){sph(0.18,lam(0x111111),0.45,2,s*0.22,g,0.6,1.2,1);cyl(0.04,0.6,m,0,2.6,s*0.25,g);sph(0.1,basic(0xff4a4a),0,2.9,s*0.25,g)}g.scale.setScalar(1.3)}),
@@ -274,7 +276,7 @@ def('star',{lab:'スター',ic:'⭐',r:1.6,y:()=>rand(4,35),make:()=>T(g=>{const
  hit(o){o.mesh.visible=false;B.star=7;SFX.fanfare();toast('スター！ むてきだ〜！',1.4,'スター')}});
 def('hand',{lab:'おおきな て',ic:'✋',r:3,y:()=>rand(10,40),make:()=>T(g=>{const sk=lam(0xffd2b0);box(3,3.4,0.9,sk,0,0,0,g);for(let i=0;i<4;i++)box(0.65,2.4,0.7,sk,-1.1+i*0.75,2.8,0,g);const t=box(0.7,2,0.7,sk,1.9,0.4,0,g);t.rotation.z=-0.7;cyl(1.3,8,lam(0x3a7ae8),0,-5.5,0,g)}),
  hit(o){B.vx+=42;B.vy=Math.max(B.vy,18);SFX.whoosh();tone(300,.3,'square',.05,-150);toast('おおきな てが ポイッ！',1.2,'ポイッ')}});
-def('coin',{lab:'コイン',ic:'💰',r:1.1,y:()=>5,make:()=>T(g=>{const c=cyl(0.7,0.16,phong(0xffd23b,120),0,0,0,g);c.rotation.x=Math.PI/2;c.name='coin'}),hit(o){o.mesh.visible=false;got++;coinCombo++;SFX.coin(Math.min(coinCombo,20));part(o.x,o.y,0,0,3,0,0xffe14a,0.4,0.8,0)}});
+def('coin',{lab:'コイン',ic:'💰',r:1.1,y:()=>5,make:()=>T(g=>{const c=cyl(0.7,0.16,phong(0xffd23b,120),0,0,0,g);c.rotation.x=Math.PI/2;c.name='coin'}),hit(o){o.mesh.visible=false;got++;coinCombo++;SFX.coin(Math.min(coinCombo,20));part(o.x,o.y,0,0,3,0,0xffe14a,0.4,0.8,0);JUICE.pop(o.mesh.position,'+1',{size:26});JUICE.suck(o.mesh.position,$('coinC'),'💰');JUICE.combo(coinCombo,'コイン！')}});
 const ZK_KEYS=Object.keys(K);
 const TPL={};function tpl(k){return TPL[k]||(TPL[k]=K[k].make())}
 let OBJ=[],nextX=40;
@@ -311,7 +313,7 @@ function startAim(){audio();['title','result','shopV','zkV'].forEach(i=>ui(i,0))
  farts=fartMax();rocketLeft=SV.lv.rocket?1:0;WINGS.visible=SV.lv.wing>0;B.mode='aim1';aimT=0;ui('hint',1);$('hint').textContent='タップで むきを きめる！';ui('meter',0);updBtns()}
 function tapAim(){audio();if(B.mode==='aim1'){B.mode='aim2';aimT=0;$('hint').textContent='タップで パワーを きめる！';ui('meter',1);SFX.ding()}
  else if(B.mode==='aim2'){ui('hint',0);ui('meter',0);fire()}}
-function fire(){const v=launchV()*(0.45+aimP*0.55);const a=aimA;const tip=new V3(Math.cos(a),Math.sin(a),0);B.x=tip.x*5;B.y=2.4+tip.y*5;B.vx=v*Math.cos(a);B.vy=v*Math.sin(a);B.av=-6;B.mode='fly';SFX.boom();shake=1;
+function fire(){const v=launchV()*(0.45+aimP*0.55);const a=aimA;const tip=new V3(Math.cos(a),Math.sin(a),0);B.x=tip.x*5;B.y=2.4+tip.y*5;B.vx=v*Math.cos(a);B.vy=v*Math.sin(a);B.av=-6;B.mode='fly';SFX.boom();shake=1;JUICE.spark(BOY.position,9);aimDots(false);
  burst(B.x,B.y,[0xffffff,0xdddddd,0xffd23b,0xff8a2a],30,5,2,1.6,1,-1);toast(aimP>0.92?'パーフェクト！ ドーン！！':'ドーン！',1,aimP>0.92?'パーフェクト':'どーん');SV.flights++;updBtns()}
 function updBtns(){const f=B.mode==='fly'||B.mode==='hold'||B.mode==='roll';ui('bDive',f);ui('bFart',f);ui('bRock',f&&SV.lv.rocket>0);$('fartN').textContent=farts;$('bFart').classList.toggle('off',farts<=0);$('bRock').classList.toggle('off',rocketLeft<=0)}
 function doFart(){if(!(B.mode==='fly'||B.mode==='roll')||farts<=0)return;farts--;B.mode='fly';B.vy=Math.max(B.vy,0)*0.3+fartPow();B.vx+=6;B.av+=10;SFX.fart();say(pick(['ぷ〜','ぶりっ','ぷっ']),true);
@@ -352,9 +354,9 @@ function phys(h){
  const bio=bioAt(B.x);
  if(B.y<RAD){
   if(bio.water){if(B.star){B.y=RAD;B.vy=20;SFX.splash()}else if(B.vx>15&&B.vy>-34){B.y=RAD;B.vy=Math.max(5,B.vx*0.2);B.vx*=0.85;SFX.splash();burst(B.x,0.4,[0xffffff,0x8ad8ff],12,3,5,0.6,0.7);toast(pick(['ぴょん！','みずきり〜！']),0.6)}
-   else{B.mode='stop';stopT=1.5;B.y=0;SFX.splash();burst(B.x,0.4,[0xffffff,0x8ad8ff,0x4ab0ff],30,4,10,1,1.1);toast('ドボーン！',1.2,'どぼーん')}}
+   else{B.mode='stop';stopT=1.5;B.y=0;SFX.splash();burst(B.x,0.4,[0xffffff,0x8ad8ff,0x4ab0ff],30,4,10,1,1.1);JUICE.hitStop(0.12);toast('ドボーン！',1.2,'どぼーん')}}
   else{B.y=RAD;if(B.star){B.vy=Math.max(Math.abs(B.vy),20);SFX.boing(1.4)}
-   else if(B.vy<-5){B.vy=-B.vy*bounceK();B.vx*=0.84;B.av=-B.vx*0.5;SFX.land();burst(B.x,0.3,[0xc8b088,0xe8d8b0,0xffffff],8,2,3,0.6,0.6);B.mode='fly'}
+   else if(B.vy<-5){B.vy=-B.vy*bounceK();B.vx*=0.84;B.av=-B.vx*0.5;SFX.land();burst(B.x,0.3,[0xc8b088,0xe8d8b0,0xffffff],8,2,3,0.6,0.6);JUICE.squash(BOY,0.35);JUICE.dust(BOY.position,6,0xe8d8b0,{size:2.5,speed:4});B.mode='fly'}
    else{B.vy=0;B.mode='roll';const fr=bio.k==='snow'||bio.k==='candy'?3:8;B.vx=Math.max(0,B.vx-fr*h);if(B.vx<0.6){B.mode='stop';stopT=1.3;toast(pick(['とまった〜','ストップ！']),1)}}}}
  if(B.x>=GOAL-12&&!ending)startEnding();
 }
@@ -387,11 +389,12 @@ function step(dt){tt+=dt;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.o
  if(flash>0){flash-=dt;scene.background.set(flash>0?0xffffff:ending?0x05081a:bioAt(B.x).sky)}
  if(B.mode==='aim1'){aimT+=dt;aimA=0.35+(Math.sin(aimT*1.7-Math.PI/2)*0.5+0.5)*0.9;barrel.rotation.z=aimA-Math.PI/2}
  if(B.mode==='aim2'){aimT+=dt;aimP=1-Math.abs(((aimT*0.65)%2)-1);$('mk').style.left=(aimP*100)+'%';barrel.rotation.z=aimA-Math.PI/2}
- if(B.mode==='aim1'||B.mode==='aim2'){const a=aimA;B.x=Math.cos(a)*2.5;B.y=2.4+Math.sin(a)*2.5;BOY.visible=false}
+ if(B.mode==='aim1'||B.mode==='aim2'){const a=aimA;B.x=Math.cos(a)*2.5;B.y=2.4+Math.sin(a)*2.5;BOY.visible=false;aimDots(true)}else if(aimDotsOn)aimDots(false);
+ const thr=B.thrust>0&&B.mode==='fly';if(thr!==aiOn){aiOn=thr;JUICE.afterimage(BB,thr,{color:0xffb04a})}
  if(B.mode==='fly'||B.mode==='roll'||B.mode==='hold'){flyT+=dt;BOY.visible=B.mode!=='hold'||BOY.visible;const n=4;for(let i=0;i<n;i++)phys(dt/n);
   if(B.star>0){B.star-=dt;if(Math.random()<0.8)part(B.x,B.y,rand(-.5,.5),rand(-3,-1),rand(-1,1),0,pick([0xff4a5a,0xffd23b,0x5ad84a,0x4ab0ff,0xa070ff]),0.6,0.9,0)}
   maxH=Math.max(maxH,B.y);if(flyT>200&&B.mode!=='hold'&&B.mode!=='ending'){B.mode='stop';stopT=1;toast('つかれた〜 おしまい！',1.2)}spawnTo(B.x+170);
-  const bio=bioAt(B.x);if(bio!==lastBio){if(lastBio){toast(`${bio.nm} に きた！`,1.4,bio.nm);if(!SV.areas[bio.k]){SV.areas[bio.k]=1;newArea.push(bio.nm)}}lastBio=bio}
+  const bio=bioAt(B.x);if(bio!==lastBio){if(lastBio){toast(`${bio.nm} に きた！`,1.4,bio.nm);if(!SV.areas[bio.k]){SV.areas[bio.k]=1;newArea.push(bio.nm);JUICE.banner('NEW エリア！',bio.nm)}}lastBio=bio}
   if(B.mode==='stop'){}}
  if(B.mode==='stop'){stopT-=dt;if(stopT<=0)endFlight()}
  if(B.mode==='ending')updEnding(dt);
@@ -420,10 +423,17 @@ function step(dt){tt+=dt;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.o
  if(!$('bar').hidden){const f=clamp(B.x/GOAL,0,1);$('pin').style.left=(f*100)+'%';$('bpin').style.left=(clamp(SV.best/DM/GOAL,0,1)*100)+'%';
   $('dist').innerHTML=`${ending?GOAL*DM:Math.floor(Math.max(0,B.x)*DM)} m<small>きょり</small>`;$('coinC').innerHTML=`💰 ${got}<small>コイン</small>`;$("altC").innerHTML=`${Math.floor(Math.max(0,B.y)*DM)} m<small>たかさ</small>`}
  updParts(dt);camUpdate(dt,false)}
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-last)/1000);last=now;step(dt);renderer.render(scene,camera)}
+// trajectory preview while aiming (dots along the predicted arc)
+const ADOT=[],ADN=14;{const g=new THREE.SphereGeometry(0.32,8,6);for(let i=0;i<ADN;i++){const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.95-i*0.05,depthWrite:false,fog:false}));m.scale.setScalar(1-i*0.035);m.visible=false;scene.add(m);ADOT.push(m)}}
+let aimDotsOn=false,aiOn=false;
+function aimDots(on){aimDotsOn=on;if(!on){for(const m of ADOT)m.visible=false;return}
+ const a=aimA,p=B.mode==='aim2'?aimP:1,v=launchV()*(0.45+p*0.55);let x=Math.cos(a)*5,y=2.4+Math.sin(a)*5,vx=v*Math.cos(a),vy=v*Math.sin(a);const h=1/120;let k=0;
+ for(let i=0;i<ADN;i++){for(let j=0;j<6;j++){vy-=G*h;const dr=0.0011*Math.hypot(vx,vy);vx-=vx*dr*h;vy-=vy*dr*h;x+=vx*h;y+=vy*h}
+  const m=ADOT[i];m.position.set(x,y,0);m.visible=y>0;m.material.color.setHex(B.mode==='aim2'?0xffe14d:0xffffff)}}
+function frame(now){requestAnimationFrame(frame);let dt=Math.min(0.05,(now-last)/1000);last=now;dt=JUICE.time(dt);step(dt);JUICE.update(dt);JUICE.applyShake(camera,dt);renderer.render(scene,camera)}
 // progress bar colours
 $('bar').insertAdjacentHTML('afterbegin',BIO.map(b=>{const a=Math.max(0,b.x0),c=Math.min(GOAL,b.x1);return`<i style="width:${(c-a)/GOAL*100}%;background:#${new THREE.Color(b.g).getHexString()}"></i>`}).join(''));
-showTitle();camUpdate(0,true);$('load').hidden=true;requestAnimationFrame(frame);
+JUICE.init({scene,camera});showTitle();camUpdate(0,true);$('load').hidden=true;requestAnimationFrame(frame);
 window.__B={B,SV,step,startAim,tapAim,doFart,doRocket,setDive:v=>diveHeld=v,get OBJ(){return OBJ},K,scene,camera,renderer,get got(){return got},get ending(){return ending},save,showShop,showZk,endFlight};
 document.addEventListener('visibilitychange',()=>{try{if(document.hidden){if(ac&&ac.state==='running')ac.suspend();if(window.speechSynthesis)speechSynthesis.cancel()}else if(ac&&ac.state==='suspended')ac.resume()}catch(e){}});addEventListener('pagehide',()=>{try{if(ac)ac.suspend();if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}});
 })();

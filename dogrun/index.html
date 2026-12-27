@@ -47,6 +47,7 @@ h1{margin:0 0 4px;font-size:clamp(30px,6vw,46px);color:#e8702a;text-shadow:0 3px
 <p style="font-size:14px">がめんを シュッ！と フリックした ほうへ はしる（つよく フリックすると はやい）。タップで ジャンプ。「ワン！」で ちかくの いぬが なかまに なって ついてくるよ。<br>ボールを とってくる・ほねを ほる・おいかけっこ・トンネル・ハードル・みずあび で ⭐を あつめよう！</p>
 <button class="big" id="go">はしる！</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../juice.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -69,6 +70,8 @@ let msgT=0;function msg(s,d=1.6){$('msg').textContent=s;$('msg').style.opacity=1
 const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:!MOB});renderer.setPixelRatio(Math.min(devicePixelRatio||1,MOB?1.2:1.75));
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fd8ff);scene.fog=new THREE.Fog(0x9fd8ff,60,160);
 const camera=new THREE.PerspectiveCamera(60,1,.1,400);
+JUICE.init({scene,camera});const _jv=new THREE.Vector3();let dashOn=false,dashT=0;
+function starFx(){if(!me)return;_jv.set(me.x,me.y+1.3*me.D.B.s,me.z);JUICE.pop(_jv,'+1',{color:'#ffe14d',size:34});JUICE.suck(_jv,'#stars','⭐');JUICE.burst(_jv,12,[0xffe14d,0xffffff,0xffb84d],{speed:2.5,up:3,size:0.8,floor:0.05})}
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?75:60;camera.updateProjectionMatrix()}addEventListener('resize',resize);resize();
 scene.add(new THREE.HemisphereLight(0xffffff,0x7a9a5a,.8));const sun=new THREE.DirectionalLight(0xfff2dc,.6);sun.position.set(30,60,20);scene.add(sun);
 const MC={};const lam=c=>MC[c]||(MC[c]=new THREE.MeshLambertMaterial({color:c}));
@@ -141,7 +144,7 @@ function animDog(D,sp,t,dt){const ph=(D.ph=(D.ph||Math.random()*6)+dt*(4+sp*2.2)
 // ---------- state ----------
 let T=0,state='title',bsel=+(ls('dog-breed')||0),me=null,dogs=[],stars=0,pack=0,shake=0;
 const MIS={ball:{n:'ボールを とってくる',c:0,goal:3},bone:{n:'ほねを ほる',c:0,goal:3},tag:{n:'おいかけっこで つかまえる',c:0,goal:2},tun:{n:'トンネルを くぐる',c:0,goal:2},hurd:{n:'ハードルを とぶ',c:0,goal:4},swim:{n:'みずあび',c:0,goal:1},pack:{n:'なかまを 10ぴき あつめる',c:0,goal:10}};
-function addStar(k,txt){const m=MIS[k];m.c++;stars++;chime();msg(txt,1.6);updHUD();if(m.c===m.goal){setTimeout(()=>{msg('🌟 '+m.n+' クリア！',2);say(m.n+'、クリア！');[523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',.08,i*.12))},900)}}
+function addStar(k,txt){const m=MIS[k];m.c++;stars++;chime();msg(txt,1.6);updHUD();starFx();if(m.c===m.goal){setTimeout(()=>{msg('🌟 '+m.n+' クリア！',2);JUICE.banner('クリア！',m.n);say(m.n+'、クリア！');[523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',.08,i*.12))},900)}}
 function updHUD(){$('stars').textContent='⭐ '+stars;$('pack').textContent='🐕 なかま '+pack+'ひき';$('mis').innerHTML=Object.values(MIS).map(m=>`<div class="${m.c>=m.goal?'ok':''}">${m.c>=m.goal?'✅':'⬜'} ${m.n} ${Math.min(m.c,m.goal)}/${m.goal}</div>`).join('')}
 // breed buttons with a little picture
 BREEDS.forEach((B,i)=>{const b=document.createElement('button');b.className='bb'+(i===bsel?' sel':'');const cv=document.createElement('canvas');cv.width=128;cv.height=112;const g=cv.getContext('2d');const hex=n=>'#'+n.toString(16).padStart(6,'0');
@@ -160,7 +163,7 @@ function updP(dt){for(const o of PP){if(!o.on)continue;o.t-=dt;o.v.y-=9*dt;o.m.p
 // hearts over dogs that join the pack
 const heartTex=ctex(64,64,(g)=>{g.fillStyle='#ff4a7a';g.font='52px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('❤',32,36)});heartTex.wrapS=heartTex.wrapT=THREE.ClampToEdgeWrapping;heartTex.repeat.set(1,1);
 const runTex=ctex(256,64,(g,w,h)=>{g.fillStyle='rgba(255,255,255,.95)';g.beginPath();g.roundRect?g.roundRect(2,2,w-4,h-4,20):g.rect(2,2,w-4,h-4);g.fill();g.fillStyle='#e8402a';g.font='900 34px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('つかまえてみて〜！',w/2,h/2+2)});runTex.wrapS=runTex.wrapT=THREE.ClampToEdgeWrapping;runTex.repeat.set(1,1);
-function setup(){for(const d of dogs){scene.remove(d.D.g)}dogs=[];if(me)scene.remove(me.D.g);
+function setup(){for(const d of dogs){scene.remove(d.D.g)}dogs=[];if(me){scene.remove(me.D.g);JUICE.afterimage(me.D.g,false)}dashOn=false;dashT=0;
  const B=BREEDS[bsel];me={D:makeDog(B),x:0,z:-20,y:0,vy:0,yaw:0,sp:0,vx:0,vz:0,item:null,wet:0,inPool:false,lastTun:-99,dig:0};me.D.g.position.set(0,0,-20);
  for(let i=0;i<16;i++){const b=BREEDS[i%BREEDS.length];const D=makeDog(b);const d={D,x:rand(-R+4,R-4),z:rand(-R+4,R-4),yaw:rand(0,6),sp:0,st:'wander',t:0,tx:0,tz:0,fol:false,ph0:Math.random()*6,heart:null,speed:rand(4,7)*Math.min(1.2,b.s+0.2)};d.tx=d.x;d.tz=d.z;D.ph0=d.ph0;dogs.push(d)}
  for(const k in MIS)MIS[k].c=0;stars=0;pack=0;BONES.forEach(b=>scene.remove(b.s));BONES.length=0;for(let i=0;i<3;i++)spawnBone();BALL.st='held';newTag();updHUD()}
@@ -169,7 +172,7 @@ let TAG=null;function newTag(){if(TAG&&TAG.bub){TAG.D.head.remove(TAG.bub)}const
 const joy={x:0,y:0};let sw=null;const cv=$('c');
 function flick(dx,dy,ms){const L=Math.hypot(dx,dy);if(L<14||state!=='play'||!me||me.dig>0)return;const sp=L/Math.max(16,ms)*1000;const imp=Math.min(8,3+sp/280);
  const fw=new THREE.Vector3();camera.getWorldDirection(fw);fw.y=0;fw.normalize();const rt=new THREE.Vector3(-fw.z,0,fw.x);
- const wx=rt.x*dx/L-fw.x*dy/L,wz=rt.z*dx/L-fw.z*dy/L;me.vx+=wx*imp;me.vz+=wz*imp;const v=Math.hypot(me.vx,me.vz),mx=me.inPool?5:12;if(v>mx){me.vx*=mx/v;me.vz*=mx/v}
+ const wx=rt.x*dx/L-fw.x*dy/L,wz=rt.z*dx/L-fw.z*dy/L;me.vx+=wx*imp;me.vz+=wz*imp;if(imp>=5)dashT=0.4;const v=Math.hypot(me.vx,me.vz),mx=me.inPool?5:12;if(v>mx){me.vx*=mx/v;me.vz*=mx/v}
  const t=$('trail');t.style.left=sw.x+'px';t.style.top=sw.y+'px';t.style.width=Math.min(170,L)+'px';t.style.transform='rotate('+Math.atan2(dy,dx)+'rad)';t.style.opacity=1;clearTimeout(flick.t);flick.t=setTimeout(()=>t.style.opacity=0,180)}
 cv.addEventListener('pointerdown',e=>{audio();if(state!=='play')return;sw={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),moved:0};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
 cv.addEventListener('pointermove',e=>{if(!sw||e.pointerId!==sw.id)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;if(Math.hypot(dx,dy)>70){const now=performance.now();flick(dx,dy,now-sw.t);sw={id:sw.id,x:e.clientX,y:e.clientY,t:now,moved:1}}});
@@ -180,8 +183,8 @@ btn('bBark',doBark);btn('bJump',doJump);btn('bAct',doAct);
 const KEY={};addEventListener('keydown',e=>{KEY[e.code]=1;if(e.code==='Space')doJump();if(e.code==='KeyB')doBark();if(e.code==='KeyE')doAct()});addEventListener('keyup',e=>KEY[e.code]=0);
 function doBark(){if(state!=='play')return;bark(1.3-me.D.B.s*0.3);me.D.happy=1;me.barkT=0.4;let n=0;
  for(const d of dogs){const dist=Math.hypot(d.x-me.x,d.z-me.z);if(dist<9){if(d===TAG)continue;setTimeout(()=>bark(1.2-d.D.B.s*0.25,0,.06),200+Math.random()*400);if(!d.fol){d.fol=true;d.st='follow';n++;const h=new THREE.Sprite(new THREE.SpriteMaterial({map:heartTex}));h.scale.set(.5,.5,1);h.position.set(0,0.8,0);d.D.head.add(h);d.heart=h;d.heartT=1.5}}}
- if(n){pack+=n;msg(n>1?`${n}ひき なかまに なった！ わんわん！`:'なかまに なった！ わん！',1.4);tone(880,.2,'sine',.08,.1);MIS.pack.c=pack;if(pack>=10&&!MIS.pack.done){MIS.pack.done=1;stars++;setTimeout(()=>{msg('🌟 なかまが 10ぴき！ むれの リーダーだ！',2.2);say('むれの リーダーだ！')},700)}updHUD()}}
-function doJump(){if(state!=='play'||me.y>0.01)return;me.vy=6.2;tone(400,.2,'square',.06,0,800)}
+ if(n){pack+=n;msg(n>1?`${n}ひき なかまに なった！ わんわん！`:'なかまに なった！ わん！',1.4);tone(880,.2,'sine',.08,.1);MIS.pack.c=pack;if(pack>=10&&!MIS.pack.done){MIS.pack.done=1;stars++;starFx();setTimeout(()=>{msg('🌟 なかまが 10ぴき！ むれの リーダーだ！',2.2);JUICE.banner('リーダーだ！','なかまが 10ぴき');say('むれの リーダーだ！')},700)}updHUD()}}
+function doJump(){if(state!=='play'||me.y>0.01)return;me.vy=6.2;JUICE.stretch(me.D.root,0.2,0.25);tone(400,.2,'square',.06,0,800)}
 function doAct(){if(state!=='play')return;
  if(me.item){// drop what we carry
   if(me.item==='ball'){BALL.st='ground';BALL.p.set(me.x+Math.sin(me.yaw)*0.8,0.16,me.z+Math.cos(me.yaw)*0.8);me.D.mouth.remove(ball);scene.add(ball);ball.position.copy(BALL.p);me.item=null}else{me.D.mouth.remove(me.itemM);me.item=null}return}
@@ -205,7 +208,8 @@ function update(dt){T+=dt;if(msgT>0&&(msgT-=dt)<=0)$('msg').style.opacity=0;
    const fr=Math.max(0,1-(me.inPool?3.5:(me.y>0?0.3:1.0))*dt);me.vx*=fr;me.vz*=fr;me.x+=me.vx*dt;me.z+=me.vz*dt;sp=Math.hypot(me.vx,me.vz);
    if(sp>0.4){const want=Math.atan2(me.vx,me.vz);let d=want-me.yaw;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;me.yaw+=d*Math.min(1,dt*10)}}
   me.sp+=(sp-me.sp)*Math.min(1,dt*8);
-  me.vy-=18*dt;me.y+=me.vy*dt;if(me.y<0){me.y=0;me.vy=0}
+  me.vy-=18*dt;me.y+=me.vy*dt;if(me.y<0){if(me.vy<-3&&!me.inPool){JUICE.squash(me.D.root,0.25,0.25);_jv.set(me.x,0,me.z);JUICE.dust(_jv,6,0xe8d8b0,{size:me.D.B.s})}me.y=0;me.vy=0}
+  {if(dashT>0)dashT-=dt;const fast=dashT>0&&Math.hypot(me.vx,me.vz)>5;if(fast!==dashOn){dashOn=fast;JUICE.afterimage(me.D.g,fast,{color:0x4a90ff})}}
   {const px=me.x,pz=me.z;collide(me,0.5*me.D.B.s);if(Math.abs(me.x-px)>0.001)me.vx*=-0.3;if(Math.abs(me.z-pz)>0.001)me.vz*=-0.3}
   // pool
   const inP=Math.hypot(me.x-POOL.x,me.z-POOL.z)<POOL.r-0.3;if(inP&&!me.inPool){puff(new THREE.Vector3(me.x,0.2,me.z),0xbfe8ff,20,3,5,1);noise(.6,.15,800);me.wet=1;if(MIS.swim.c<MIS.swim.goal)addStar('swim','ザブ〜ン！ きもちいい〜！ ⭐');else msg('ザブ〜ン！',1)}
@@ -221,7 +225,7 @@ function update(dt){T+=dt;if(msgT>0&&(msgT-=dt)<=0)$('msg').style.opacity=0;
   if(me.item==='ball'&&od<2.6){me.D.mouth.remove(ball);me.item=null;BALL.st='held';addStar('ball','いいこ いいこ〜！ ⭐');say('いいこ！',1.5)}
   if(BALL.st==='ground'&&!me.item&&Math.hypot(BALL.p.x-me.x,BALL.p.z-me.z)<1.1)pickBall();
   // tag
-  if(TAG&&Math.hypot(TAG.x-me.x,TAG.z-me.z)<1.2*Math.max(1,me.D.B.s)){addStar('tag','つかまえた〜！ ⭐');bark(1);TAG.st='wander';newTag()}
+  if(TAG&&Math.hypot(TAG.x-me.x,TAG.z-me.z)<1.2*Math.max(1,me.D.B.s)){addStar('tag','つかまえた〜！ ⭐');JUICE.hitStop(0.07);_jv.set(TAG.x,0.6,TAG.z);JUICE.spark(_jv,1.6);bark(1);TAG.st='wander';newTag()}
  }
  // ball flight
  if(BALL.st==='fly'){BALL.v.y-=12*dt;BALL.p.addScaledVector(BALL.v,dt);if(BALL.p.y<0.16){BALL.p.y=0.16;if(BALL.v.y<-2){BALL.v.y*=-0.45;BALL.v.x*=0.7;BALL.v.z*=0.7;tone(300,.05,'sine',.05)}else{BALL.st='ground';BALL.v.set(0,0,0)}}BALL.p.x=clamp(BALL.p.x,-R+1,R-1);BALL.p.z=clamp(BALL.p.z,-R+1,R-1);ball.position.copy(BALL.p)}
@@ -250,7 +254,7 @@ $('go').onclick=start;
 setInterval(()=>{if(state!=='play'||!me)return;let l='くわえる';if(me.item)l='はなす';else if(Math.hypot(me.x-SAND.x,me.z-SAND.z)<SAND.r)l='ほる';$('bAct').textContent=l},200);
 // idle dogs on the title screen
 {const keep=bsel;for(let i=0;i<16;i++){const b=BREEDS[i%BREEDS.length];const D=makeDog(b);const d={D,x:rand(-R+4,R-4),z:rand(-R+4,R-4),yaw:rand(0,6),sp:0,st:'wander',t:0,tx:0,tz:0,speed:rand(4,7)};d.tx=d.x;d.tz=d.z;dogs.push(d)}}
-let last=performance.now();function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);renderer.render(scene,camera)}requestAnimationFrame(frame);
+let last=performance.now();function frame(now){requestAnimationFrame(frame);const dt=JUICE.time(Math.min(.05,(now-last)/1000));last=now;update(dt);JUICE.update(dt);JUICE.applyShake(camera);renderer.render(scene,camera)}requestAnimationFrame(frame);
 window.__D={step:dt=>{update(dt);renderer.render(scene,camera)},start,get me(){return me},get dogs(){return dogs},joy,doBark,doJump,doAct,MIS,BALL,BONES,get TAG(){return TAG},set bsel(v){bsel=v}};
 })();
 </script>

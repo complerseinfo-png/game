@@ -48,6 +48,7 @@ h1{margin:0 0 6px;font-size:clamp(30px,6vw,46px);color:#e8702a;text-shadow:0 3px
 <p><button class="mb" id="mRound">🌀 まるい らせん</button> <button class="mb" id="mSquare">🔲 しかくい らせん</button></p><p id="best"></p><button class="big" id="go">にげる！</button></div></div>
 <div class="ov" id="res" hidden><div class="card"><h1 id="rT"></h1><p id="rP"></p><button class="big" id="again">もういっかい</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../juice.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -70,6 +71,7 @@ let msgT=0;function msg(s,d=1.4){$('msg').textContent=s;$('msg').style.opacity=1
 const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:!MOB});renderer.setPixelRatio(Math.min(devicePixelRatio||1,MOB?1.2:1.75));
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fd8ff);scene.fog=new THREE.Fog(0x9fd8ff,40,140);
 const camera=new THREE.PerspectiveCamera(58,1,.1,500);
+JUICE.init({scene,camera});
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?78:58;camera.updateProjectionMatrix()}addEventListener('resize',resize);resize();
 scene.add(new THREE.HemisphereLight(0xffffff,0x8a9a7a,.85));const sun=new THREE.DirectionalLight(0xfff2dc,.6);sun.position.set(30,80,20);scene.add(sun);
 const MC={};const lam=c=>MC[c]||(MC[c]=new THREE.MeshLambertMaterial({color:c}));
@@ -145,7 +147,7 @@ if(best)$('best').textContent='さいこう きろく: '+best.toFixed(0)+'メー
 function updHUD(){$('hearts').textContent='❤️'.repeat(Math.max(0,P.hearts))+'🤍'.repeat(Math.max(0,3-P.hearts));$('hgt').textContent=(yAt(P.s)).toFixed(0)+'m';$('sc').textContent='🦴 '+bones;$('ko').textContent='💥 '+ko;$('banN').textContent='バナナ '+banN;
  const f=clamp(P.s/GOAL,0,1);$('bar').querySelector('i').style.height=(f*100)+'%';$('bar').querySelector('b').style.bottom=(f*100)+'%'}
 function clearAll(){beasts.forEach(b=>scene.remove(b.m.g));beasts=[];bananas.forEach(b=>scene.remove(b.m));bananas=[];items.forEach(i=>scene.remove(i.m));items=[];flyers.forEach(f=>scene.remove(f.m.g));flyers=[];if(boulder){scene.remove(boulder.m);boulder=null}}
-function start(){audio();clearAll();if(!hero)hero=makeHero();Object.assign(P,{s:4,u:0,vs:0,vu:0,vy:0,jump:0,hurt:0,stun:0,hearts:3});bones=0;ko=0;punchCD=0;banN=3;spawnT=1.5;
+function start(){audio();clearAll();if(!hero)hero=makeHero();Object.assign(P,{s:4,u:0,vs:0,vu:0,vy:0,jump:0,hurt:0,stun:0,hearts:3,mile:0});JUICE.comboEnd();bones=0;ko=0;punchCD=0;banN=3;spawnT=1.5;
  // pickups along the stairs
  for(let s=12;s<GOAL-5;s+=rand(5,9)){if(isGap(s))continue;const q=Math.random()<0.18;const m=q?qBox():boneM();const u=rand(-1.1,1.1);posAt(s,u,m.position);m.position.y+=0.6;scene.add(m);items.push({s,u,m,q,t:rand(0,6)})}
  // crates to dodge
@@ -159,9 +161,9 @@ function spawnWave(){const h=yAt(P.s);const n=Math.min(14,3+Math.floor(h/12)+ran
  meow(0,0.9);meow(0.2,1.1);if(Math.random()<0.5)bark(0.4)}
 // ---------- actions ----------
 function knock(b,dir,pow=1){const p=posAt(b.s,b.u);const out=outAt(b.s);const back=tanAt(b.s).negate();
- const v=out.multiplyScalar(rand(5,9)*pow).addScaledVector(back,dir*rand(3,6)*pow).add(new THREE.Vector3(0,rand(5,9)*pow,0));flyers.push({m:b.m,p:p.clone(),v,spin:new THREE.Vector3(rand(-8,8),rand(-8,8),rand(-8,8)),t:0});ko++;beasts.splice(beasts.indexOf(b),1)}
+ const v=out.multiplyScalar(rand(5,9)*pow).addScaledVector(back,dir*rand(3,6)*pow).add(new THREE.Vector3(0,rand(5,9)*pow,0));JUICE.burst(p,8,[0xffd23b,0xffffff,0xff9ab8],{speed:3,up:3,life:0.6});flyers.push({m:b.m,p:p.clone(),v,spin:new THREE.Vector3(rand(-8,8),rand(-8,8),rand(-8,8)),t:0});ko++;beasts.splice(beasts.indexOf(b),1)}
 function doPunch(){if(state!=='play'||punchCD>0)return;punchCD=4;punchT=0.7;glove.visible=true;noise(.3,.25,300);tone(90,.4,'square',.14,0,50);msg('ボコ〜ン！！',1);say('パンチ！');
- let n=0;for(const b of beasts.slice()){const d=P.s-b.s;if(d>-0.5&&d<11){if(b.boss&&--b.hp>0){b.s-=4;b.m.b.scale.multiplyScalar(0.85);continue}knock(b,1,b.boss?1.4:1);n++}}if(n>=3)setTimeout(()=>msg(n+'ひき ふっとばした〜！',1.4),400);updHUD()}
+ let n=0;for(const b of beasts.slice()){const d=P.s-b.s;if(d>-0.5&&d<11){if(b.boss&&--b.hp>0){b.s-=4;b.m.b.scale.multiplyScalar(0.85);continue}knock(b,1,b.boss?1.4:1);n++}}if(n>0){JUICE.hitStop(0.08);JUICE.shake(0.45);JUICE.spark(posAt(Math.max(0,P.s-2),P.u).setY(yAt(P.s)+1),2.5);JUICE.combo(n,'ひき ドカーン！')}if(n>=3)setTimeout(()=>msg(n+'ひき ふっとばした〜！',1.4),400);updHUD()}
 function doBanana(){if(state!=='play'||banN<=0)return;banN--;const m=new THREE.Group();const pe=part(SPH,0xffe14d,0.28,0.06,0.18,0,0,0,m);for(let i=0;i<3;i++){const f=part(SPH,0xffe14d,0.08,0.03,0.25,Math.cos(i*2.1)*0.18,0.02,Math.sin(i*2.1)*0.18,m);f.rotation.y=i*2.1}
  const s=Math.max(0.5,P.s-1.2);posAt(s,P.u,m.position);m.position.y+=0.06;scene.add(m);bananas.push({s,u:P.u,m,t:0});tone(500,.1,'sine',.08,0,300);updHUD()}
 function doJump(){if(state!=='play'||P.jump>0||P.stun>0)return;P.vy=6.5;P.jump=1;tone(420,.18,'square',.06,0,900)}
@@ -184,9 +186,9 @@ cv.addEventListener('pointerup',e=>{if(!sw||e.pointerId!==sw.id)return;const dx=
 cv.addEventListener('pointercancel',()=>{sw=null});
 addEventListener('keydown',e=>{if(state!=='play'||e.repeat)return;if(e.code==='ArrowUp')P.vs=Math.min(11,P.vs+4);if(e.code==='ArrowLeft')P.vu-=3;if(e.code==='ArrowRight')P.vu+=3;if(e.code==='Space')doJump();if(e.code==='KeyP')doPunch();if(e.code==='KeyB')doBanana()});
 // ---------- loop ----------
-function hurt(why){if(P.hurt>0)return;P.hearts--;P.hurt=1.6;P.stun=0.5;P.vs=2;noise(.3,.2,600);tone(300,.4,'sawtooth',.08,0,120);msg(why,1.3);updHUD();
+function hurt(why){if(P.hurt>0)return;P.hearts--;P.hurt=1.6;P.stun=0.5;P.vs=2;if(hero){JUICE.pop(hero.g.position.clone().setY(hero.g.position.y+2.2),'-1',{color:'#ff4a4a',size:34})}JUICE.hitStop(0.1);JUICE.shake(0.4);JUICE.flash(0.3,'#ff4040');noise(.3,.2,600);tone(300,.4,'sawtooth',.08,0,120);msg(why,1.3);updHUD();
  for(const b of beasts)if(P.s-b.s<4)b.s-=5;if(P.hearts<=0)end(false)}
-function end(win){if(state!=='play')return;state=win?'win':'over';const h=yAt(P.s);if(h>best){best=h;ls('rasen-best',best)}
+function end(win){if(state!=='play')return;state=win?'win':'over';if(hero){if(P.ai){P.ai=false;JUICE.afterimage(hero.b,false)}if(win)JUICE.burst(hero.g.position.clone().setY(hero.g.position.y+1.5),30,[0xffd23b,0xff7043,0x4fb3ff,0x5ad06a,0xffffff],{speed:5,up:6,life:1.4})}const h=yAt(P.s);if(h>best){best=h;ls('rasen-best',best)}
  $('rT').textContent=win?'🏆 てっぺん とうちゃく！':'つかまっちゃった〜！';$('rP').innerHTML=`のぼった たかさ <b>${h.toFixed(0)}メートル</b><br>ふっとばした どうぶつ 💥${ko}ひき　ほね 🦴${bones}こ<br>さいこう きろく ${best.toFixed(0)}メートル`;
  setTimeout(()=>{$('res').hidden=false;['bPunch','bBanana'].forEach(i=>$(i).hidden=true)},win?1800:900);if(win){say('てっぺん とうちゃく！やったー！');[523,659,784,1047,1319].forEach((f,i)=>tone(f,.3,'triangle',.08,i*.12))}else{say('つかまっちゃったー');meow(0,0.8);meow(.2,1);meow(.4,1.2)}}
 const _p=new THREE.Vector3(),camP=new THREE.Vector3(),camL=new THREE.Vector3();let camInit=false;
@@ -202,13 +204,15 @@ function update(dt){T+=dt;if(msgT>0&&(msgT-=dt)<=0)$('msg').style.opacity=0;
   let blocked=false;for(const it of items){if(!it.crate)continue;if(ns>it.s-0.55&&P.s<=it.s-0.55+0.01&&Math.abs(P.u-it.u)<0.75&&P.y<0.3){blocked=true}}
   if(blocked){P.vs=0;if(!P.bonk){P.bonk=1;tone(180,.12,'square',.06);msg('ゴツン！ よけて〜！',0.9)}}else{P.s=ns;P.bonk=0}
   P.u=clamp(P.u+P.vu*dt,-HALF+0.25,HALF-0.25);
-  if(P.jump){P.vy-=18*dt;P.y+=P.vy*dt;if(P.y<=0){P.y=0;P.vy=0;P.jump=0}}
+  if(P.jump){P.vy-=18*dt;P.y+=P.vy*dt;if(P.y<=0){P.y=0;P.vy=0;P.jump=0;if(hero){JUICE.squash(hero.b,0.28);JUICE.dust(hero.g.position,6)}}}
   // stepping on a gap without jumping: tumble
   if(isGap(P.s)&&P.y<0.2){P.s=(stepIdx(P.s)-1)*STEP;P.vs=0;hurt('すきまに おちた〜！ ジャンプで とぼう！')}
   // pickups
-  for(const it of items.slice()){if(it.crate)continue;if(Math.abs(it.s-P.s)<0.8&&Math.abs(it.u-P.u)<0.8){scene.remove(it.m);items.splice(items.indexOf(it),1);if(it.q){if(Math.random()<0.55)bigBall();else{banN+=2;msg('バナナ +2！',1);updHUD()}}else{bones++;tone(1320,.1,'square',.05);updHUD()}}}
+  for(const it of items.slice()){if(it.crate)continue;if(Math.abs(it.s-P.s)<0.8&&Math.abs(it.u-P.u)<0.8){scene.remove(it.m);items.splice(items.indexOf(it),1);if(it.q){if(Math.random()<0.55)bigBall();else{banN+=2;msg('バナナ +2！',1);updHUD()}}else{bones++;JUICE.pop(it.m.position,'+1',{size:30});JUICE.suck(it.m.position,$('sc'),'🦴');tone(1320,.1,'square',.05);updHUD()}}}
   // spawn waves
   spawnT-=dt;if(spawnT<=0){spawnT=Math.max(4,9-yAt(P.s)/15);spawnWave()}
+  const mi=Math.floor(yAt(P.s)/25);if(mi>P.mile&&mi<4){P.mile=mi;JUICE.banner(mi*25+'メートル！','その ちょうし！')}
+  const ai=P.vs>6.5&&P.stun<=0;if(hero&&ai!==!!P.ai){P.ai=ai;JUICE.afterimage(hero.b,ai,{n:3,gap:0.04,color:0x8ad0ff})}
   if(P.s>=GOAL){end(true)}
   updHUD();
  }
@@ -242,8 +246,8 @@ function update(dt){T+=dt;if(msgT>0&&(msgT-=dt)<=0)$('msg').style.opacity=0;
  // camera: outside the tower, a little behind the dog, looking up the stairs
  const s=hero?P.s:T*3%80;const cy=yAt(s);const tp=posAt(s-10,MODE==='round'?7:6.5);tp.y=cy+9.5;const tl=posAt(s+1.5,0.2).add(new THREE.Vector3(0,0.6,0));
  if(!camInit){camP.copy(tp);camL.copy(tl);camInit=true}const k=Math.min(1,dt*4);camP.lerp(tp,k);camL.lerp(tl,k);camera.position.copy(camP);camera.lookAt(camL)}
-let last=performance.now();function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);renderer.render(scene,camera)}requestAnimationFrame(frame);
-window.__R={isGap,step:dt=>{update(dt);renderer.render(scene,camera)},start,P,get beasts(){return beasts},doPunch,doBanana,doJump,flick:(a,b)=>{P.vs+=a;P.vu+=b},get state(){return state},GOAL};
+let last=performance.now();function frame(now){requestAnimationFrame(frame);const dt=JUICE.time(Math.min(.05,(now-last)/1000));last=now;update(dt);JUICE.update(dt);JUICE.applyShake(camera,dt);renderer.render(scene,camera)}requestAnimationFrame(frame);
+window.__R={isGap,step:dt=>{dt=JUICE.time(dt);update(dt);JUICE.update(dt);JUICE.applyShake(camera,dt);renderer.render(scene,camera)},start,P,get beasts(){return beasts},doPunch,doBanana,doJump,flick:(a,b)=>{P.vs+=a;P.vu+=b},get state(){return state},GOAL};
 })();
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('../sw.js').catch(()=>{}));</script>

@@ -75,6 +75,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:var(--font);color:var
 <div class="ov" id="end" hidden><div class="cardui"><h1 id="endT">ぜんぶ そろった！</h1><div id="res"></div><div class="row"><button class="big go" id="again">もういちど</button><button class="big" id="toMenu" style="margin-top:12px">メニュー</button></div></div></div>
 <div id="loading" hidden>いきものを よんでいるよ…</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../juice.js"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -308,7 +309,7 @@ function particle(tex,p,s,v,life,spin=0){const m=sprite(tex,p.x,p.y,p.z,s);act((
 function burst(p,n=10){for(let i=0;i<n;i++)particle(pick([starT,starT,boomT,angerT,puffT]),p.clone().add(new THREE.Vector3(rand(-0.5,0.5),rand(-0.3,0.6),rand(0,1))),rand(0.5,1.1),new THREE.Vector3(rand(-5,5),rand(1,6),rand(0,2)),rand(0.4,0.8),rand(-6,6))}
 function shakeScreen(){document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake')}
 let lastT=performance.now(),clearNeeded=false;
-function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
+function loop(now){requestAnimationFrame(loop);const dt=JUICE.time(Math.min(0.05,(now-lastT)/1000));lastT=now;JUICE.update(dt);
   for(let i=ACT.length-1;i>=0;i--){if(ACT[i].update(ACT[i],dt)===false)ACT.splice(i,1)}
   if(ACT.length){REN.render(scene,cam);clearNeeded=true}else if(clearNeeded){REN.clear();clearNeeded=false}}
 requestAnimationFrame(loop);
@@ -622,14 +623,18 @@ function drawScores(){const s=$('scores');if(players===1)s.innerHTML=`<span clas
   else s.innerHTML=`<span class="score p1 ${turn===0?'turn':''}">あか ${scores[0]}</span> <span class="score p2 ${turn===1?'turn':''}">あお ${scores[1]}</span>`;s.style.display='flex';s.style.gap='6px'}
 function flip(o){if(performance.now()-lastHit<500)return;if(lock||o.done||open.includes(o))return;audio();o.d.classList.add('open');SND.flip();open.push(o);
   if(open.length<2)return;moves++;lock=true;const[a,b]=open;
-  if(a.k===b.k){setTimeout(()=>{a.done=b.done=true;a.d.classList.add('done');b.d.classList.add('done');SND.match();scores[turn]++;found.push(a.k);open=[];lock=false;drawScores();celebrate(a.k);combo++;
+  if(a.k===b.k){setTimeout(()=>{a.done=b.done=true;a.d.classList.add('done');b.d.classList.add('done');SND.match();scores[turn]++;found.push(a.k);open=[];lock=false;drawScores();juiceMatch(a,b);celebrate(a.k);combo++;JUICE.combo(combo,'れんぞく！',3);
       if(!ZK[a.k]){ZK[a.k]=1;saveZK();newFound.push(a.k);setTimeout(()=>{tagBan('NEW！ ずかんに とうろく！');[880,1175,1568].forEach((f,i)=>tone(f,.15,'triangle',.05,0,i*.08))},900)}
       else if(combo>=2)setTimeout(()=>{tagBan(combo+' れんぞく！');[660,880,1100].slice(0,Math.min(3,combo)).forEach((f,i)=>tone(f,.12,'square',.035,0,i*.07))},900);
       if(found.length===pairs)setTimeout(finish,SP[a.k][3]?10500:4500)},350)}
-  else combo=0;setTimeout(()=>{a.d.classList.add('miss');b.d.classList.add('miss');SND.miss();setTimeout(()=>{a.d.classList.remove('open','miss');b.d.classList.remove('open','miss');open=[];lock=false;if(players===2)turn=1-turn;drawScores()},450)},800);
+  else{combo=0;JUICE.comboEnd();setTimeout(()=>{a.d.classList.add('miss');b.d.classList.add('miss');SND.miss();setTimeout(()=>{a.d.classList.remove('open','miss');b.d.classList.remove('open','miss');open=[];lock=false;if(players===2)turn=1-turn;drawScores()},450)},800)}
   drawScores()}
+// juice: a +1 pops between the matched cards and a star flies into the score
+function juiceMatch(a,b){const ra=a.d.getBoundingClientRect(),rb=b.d.getBoundingClientRect();const x=(ra.left+ra.right+rb.left+rb.right)/4,y=(ra.top+ra.bottom+rb.top+rb.bottom)/4;
+  JUICE.pop([x,y],'+1',{color:players===2?(turn===0?'#ff8aa0':'#8ac0ff'):'#ffe14d',size:40});
+  const sc=$('scores').children[players===2?turn:0];JUICE.suck([ra.left+ra.width/2,ra.top+ra.height/2],sc,'⭐');JUICE.suck([rb.left+rb.width/2,rb.top+rb.height/2],sc,'⭐')}
 function parade(){found.forEach((k,i)=>{const c=make(k),sz=2.2;let on=false;act((a,dt)=>{a.t+=dt;if(a.t<i*0.45)return;if(!on){on=true;place(c,sz,-HW-2,0,4,1)}c.g.position.x+=4*dt;anim(c,a.t,{walk:1,sp:12,fly:true});if(c.wings.length)c.g.position.y=1+Math.sin(a.t*3)*0.3;if(c.g.position.x>HW+3){remove(c);return false}})})}
-function finish(){const sec=Math.round((performance.now()-t0)/1000);SND.win();parade();
+function finish(){const sec=Math.round((performance.now()-t0)/1000);SND.win();parade();JUICE.flash(0.35,'#fff6c8');JUICE.banner('ぜんぶ そろった！',players===1?pairs+'くみ クリア':'');
   const key=`mem3_${pairs}_${theme}`;let best=0;try{best=+localStorage.getItem(key)||0}catch(e){}
   let html;if(players===1){const nb=!best||moves<best;if(nb)try{localStorage.setItem(key,moves)}catch(e){}
     const st=moves<=pairs*1.6?3:moves<=pairs*2.3?2:1;html=`<div class="stars">${'★'.repeat(st)}<i>${'★'.repeat(3-st)}</i></div>${pairs}くみ ぜんぶ そろえた！<br>めくった かいすう <b style="font-size:28px">${moves}</b> かい（${sec}びょう）<br>${nb?'<b style="color:#e8402a">さいこう きろく！</b>':`さいこう きろく ${best} かい`}`}

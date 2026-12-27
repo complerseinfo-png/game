@@ -48,6 +48,7 @@ canvas{display:block;width:100vw;height:100vh}
 <div class="ov" id="result" hidden><div class="card"><h1 id="resT">とうちゃく！</h1><p id="res"></p><button class="big" id="again">もういっかい！</button></div></div>
 <div id="load">よみこみちゅう…</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../juice.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -232,7 +233,7 @@ function flyQ(P,u){// orientation while flying: blend from take-off to landing p
 function addSpin(){if(!running)return;audio();if(spinT>0)return;const P=PHO;
  if(P.k==='fly'||P.k==='tornado'||P.k==='bounce'){const left=P.k==='fly'?P.T-t:1;if(left<0.5)return;spinT=Math.min(0.7,left-0.15);spinAx.set(...pick([[1,0,0],[0,0,1],[0,1,0]]))}else{spinT=0.8;spinAx.set(0,1,0)}
  spinA=0;SFX.spin();toast(pick(['くるっ！','ぐるん！','まわれ〜！']),0.7)}
-function boost(){if(!running)return;audio();if(PHO.k!=='track'||boostT>0)return;boostT=2.5;v=Math.min(v+10,40);SFX.boost();toast('ぎゅーーん！',0.8)}
+function boost(){if(!running)return;audio();if(PHO.k!=='track'||boostT>0)return;boostT=2.5;v=Math.min(v+10,40);SFX.boost();JUICE.afterimage(car,true,{n:3});aiOn=1;toast('ぎゅーーん！',0.8)}
 function bind(el,fn){el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();el.classList.add('prs');fn()});['pointerup','pointercancel','pointerleave'].forEach(n=>el.addEventListener(n,()=>el.classList.remove('prs')))}
 bind($('spin'),addSpin);bind($('boost'),boost);
 addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='Space')addSpin();if(e.code==='KeyB'||e.code==='ArrowUp')boost()});
@@ -254,11 +255,11 @@ function update(dt){if(!running)return;t+=dt;const P=PHO;
   s+=v*dt;tr.at(Math.min(s,tr.L),O);car.position.copy(O.p);frameQ(O,qBase);vel.copy(O.f).multiplyScalar(v);
   if(s>=tr.L){startPhase(ph+1);return}}
  else if(P.k==='fly'){const u=Math.min(1,t/P.T);car.position.copy(P.p0).addScaledVector(P.v0,t*Math.min(1,u)/Math.max(u,1e-6)*u);car.position.set(P.p0.x+P.v0.x*t,P.p0.y+P.v0.y*t-4.9*t*t,P.p0.z+P.v0.z*t);vel.set(P.v0.x,P.v0.y-9.8*t,P.v0.z);
-  qBase.copy(flyQ(P,u));const fi=Math.floor(t/P.T*P.flips.reduce((a,b)=>a+Math.abs(b[1]),0));if(fi>(P.lf||0)){P.lf=fi;rot++;tone(700+fi*80,.12,'triangle',.05)}
+  qBase.copy(flyQ(P,u));const fi=Math.floor(t/P.T*P.flips.reduce((a,b)=>a+Math.abs(b[1]),0));if(fi>(P.lf||0)){P.lf=fi;rot++;tone(700+fi*80,.12,'triangle',.05);JUICE.suck(car.position,$('hRot'),'🌀')}
   if(P.lava&&Math.random()<dt*30)part(car.position.clone(),new V3(rand(-2,2),rand(-3,0),rand(-2,2)),pick([0xff4a1a,0xffa02a]),0.8,1.2,4);
-  if(t>=P.T){car.position.copy(P.p1);if(!P.tramp&&!P.tor){SFX.land();shake=0.5;burst(car.position,[0xffd23b,0xffffff],14,4,3,0.6,0.7);toast(pick(['ドスーン！ ちゃくち！','セーフ！','ガシャーン！ ぴったり！']),1)}startPhase(ph+1);return}}
+  if(t>=P.T){car.position.copy(P.p1);if(!P.tramp&&!P.tor){SFX.land();shake=0.5;burst(car.position,[0xffd23b,0xffffff],14,4,3,0.6,0.7);JUICE.squash(car,0.3);JUICE.dust(car.position,8,0xe8d8b0,{size:2});toast(pick(['ドスーン！ ちゃくち！','セーフ！','ガシャーン！ ぴったり！']),1)}startPhase(ph+1);return}}
  else if(P.k==='cannon'){const n=3-Math.floor(t/0.8);if(n>0&&$('count').textContent!==String(n)){$('count').textContent=String(n);SFX.click();tone(440,.15,'square',.05)}CAN.g.position.x+=Math.sin(t*60)*0.02;
-  if(t>2.4){$('count').hidden=true;SFX.boom();shake=1;burst(CAN.tip,[0xffffff,0xdddddd,0xffd23b,0xff8a2a],40,6,2,2.5,1.4,-1);startPhase(ph+1);return}}
+  if(t>2.4){$('count').hidden=true;SFX.boom();shake=1;JUICE.hitStop(0.12);JUICE.spark(CAN.tip,8);JUICE.flash(0.35);burst(CAN.tip,[0xffffff,0xdddddd,0xffd23b,0xff8a2a],40,6,2,2.5,1.4,-1);startPhase(ph+1);return}}
  else if(P.k==='tornado'){const u=Math.min(1,t/TOR.T),a=u*TOR.turns*TAU,R=TOR.R0+(TOR.R1-TOR.R0)*u;car.position.set(TOR.c.x+Math.cos(a)*R,8+TOR.h*u+Math.sin(t*7)*0.8,TOR.c.z+Math.sin(a)*R);
   const tan=new V3(-Math.sin(a),0.25,Math.cos(a)).normalize();vel.copy(tan).multiplyScalar(R*TOR.turns*TAU/TOR.T);qBase.setFromEuler(new THREE.Euler(t*5.1,t*3.3,t*4.2));
   if(Math.floor(t*1.7)>(P.lf||0)){P.lf=Math.floor(t*1.7);rot++}if(Math.random()<dt*4)noise(.4,.05,700,.5);
@@ -294,7 +295,7 @@ function evBirds(){const f=fwdDir(),r=rightDir(f);const B=[];let T=0,hit=null,hi
   for(const b of B){if(b===hit)continue;flap(b,T+b.ph);
    if(!b.past){const tg=car.position.clone().addScaledVector(r,b.lat);tg.y+=b.uy;const d=tg.sub(b.position);
     if(b.lat===0&&!hit&&b.position.distanceTo(car.position.clone().add(new V3(0,0.9,0)))<2.4){hit=b;hitT=T;body.attach(b);b.userData.head=1;b.position.set(0,2.35,0.55);b.rotation.set(-0.3,Math.PI,0);
-     noise(.15,.35,2200,.7);tone(300,.2,'square',.06,-200);burst(car.position.clone().add(new V3(0,1.6,0)),[0xffffff,0xe8e8e8,0xcccccc],28,4,2,0.55,1.4,2);shake=0.9;evRollV+=7;toast('バードストライク！！',1.6,'バードストライク');continue}
+     noise(.15,.35,2200,.7);tone(300,.2,'square',.06,-200);burst(car.position.clone().add(new V3(0,1.6,0)),[0xffffff,0xe8e8e8,0xcccccc],28,4,2,0.55,1.4,2);shake=0.9;JUICE.hitStop(0.12);JUICE.spark(car.position.clone().add(new V3(0,1.8,0)),4);JUICE.slow(0.8,0.3);evRollV+=7;toast('バードストライク！！',1.6,'バードストライク');continue}
     if(b.lat!==0&&b.position.clone().sub(car.position).dot(f)<-2)b.past=1;
     b.v.lerp(d.normalize().multiplyScalar(Math.max(14,cs+9)),Math.min(1,dt*(b.lat===0?6:3)))}
    b.position.addScaledVector(b.v,dt);b.lookAt(b.position.clone().add(b.v))}
@@ -362,7 +363,7 @@ function evThunder(){let T=0,st=0;const bg=new THREE.Color(BG0),dark=new THREE.C
   if(st===0){const k=Math.min(1,T/1.2);scene.background.copy(bg).lerp(dark,k);scene.fog.color.copy(scene.background);
    if(T>1.5){st=1;let p=car.position.clone().add(new V3(rand(-8,8),70,rand(-8,8)));const e=car.position.clone();e.y+=1;
     for(let i=0;i<10;i++){const q=i===9?e:p.clone().lerp(e,1/(10-i)).add(new V3(rand(-3,3),0,rand(-3,3)));const d=q.clone().sub(p);const m=mesh(BOX,bm,0,0,0,bolt);m.scale.set(0.5,0.5,d.length());m.position.copy(p).addScaledVector(d,0.5);m.lookAt(q);p=q}
-    bolt.visible=true;scene.background.setHex(0xffffff);noise(.25,.5,3500,.6);noise(2,.35,90,.5);tone(50,1.2,'sawtooth',.12,-20);shake=1.4;toast('かみなり ドーン！ ビリビリ〜！',1.6,'ビリビリ');if(PHO.k==='track')v=Math.min(42,v+14);burst(e,[0xfff27a,0xffffff],30,6,2,0.5,0.6,0)}}
+    bolt.visible=true;scene.background.setHex(0xffffff);noise(.25,.5,3500,.6);noise(2,.35,90,.5);tone(50,1.2,'sawtooth',.12,-20);shake=1.4;JUICE.hitStop(0.1);JUICE.flash(0.5,'#fff6b0');toast('かみなり ドーン！ ビリビリ〜！',1.6,'ビリビリ');if(PHO.k==='track')v=Math.min(42,v+14);burst(e,[0xfff27a,0xffffff],30,6,2,0.5,0.6,0)}}
   else if(st===1){const k=T-1.5;bolt.visible=k<0.4&&Math.floor(k*20)%2===0;if(k>0.1)scene.background.copy(dark);
    const on=k<2.2&&Math.floor(k*14)%2===0;mats.forEach(m=>m.emissive.setHex(on?0xccc020:0));body.scale.setScalar(k<2.2?1+Math.sin(k*60)*0.06:1);if(k>2.2)st=2}
   else{const k=Math.min(1,(T-3.7)/1.2);scene.background.copy(dark).lerp(bg,k);scene.fog.color.copy(scene.background)}
@@ -460,7 +461,7 @@ function evMeteor(){const M=[];let T=0,n=0;toast('いんせきが ふってき�
  return{objs:M,u(dt){T+=dt;if(n<7&&T>n*0.6){n++;const f=fwdDir();f.y=0;if(f.lengthSq()<0.01)f.set(0,0,1);f.normalize();const r=rightDir(f);const tg=car.position.clone().addScaledVector(f,rand(20,40)+vel.length()*1.2).addScaledVector(r,(Math.random()<0.5?-1:1)*rand(7,16));tg.y=0;
    const m=mesh(new THREE.DodecahedronGeometry(2.2),new THREE.MeshLambertMaterial({color:0x6a4a3a,emissive:0x802000}),0,0,0,scene);m.position.copy(tg).add(new V3(rand(-15,15),45,rand(-15,15)));m.vv=tg.clone().sub(m.position).normalize().multiplyScalar(32);M.push(m);noise(1.2,.1,1500,.4)}
   for(const m of M){if(!m.visible)continue;m.position.addScaledVector(m.vv,dt);m.rotation.x+=dt*5;m.rotation.y+=dt*3;if(Math.random()<dt*40)part(m.position.clone(),new V3(rand(-1,1),rand(0,2),rand(-1,1)),pick([0xff4a1a,0xffa02a,0xffd23b]),0.6,1.2,0);
-   if(m.position.y<=0.5){m.visible=false;SFX.boom();shake=Math.max(shake,0.6);burst(new V3(m.position.x,0.5,m.position.z),[0xff4a1a,0xffa02a,0x6a4a3a,0xffd23b],26,7,8,1.4,1.2)}}
+   if(m.position.y<=0.5){m.visible=false;SFX.boom();shake=Math.max(shake,0.6);JUICE.spark(m.position,6);burst(new V3(m.position.x,0.5,m.position.z),[0xff4a1a,0xffa02a,0x6a4a3a,0xffd23b],26,7,8,1.4,1.2)}}
   return T<7.5}}}
 // --- penguins sliding along
 function mkPeng(){const g=grp();const b=mesh(SPH,lam(0x22262e),0,0,0,g);b.scale.set(0.45,0.4,0.75);const w=mesh(SPH,lam(0xffffff),0,-0.08,0.1,g);w.scale.set(0.38,0.33,0.68);const h=mesh(SPH,lam(0x22262e),0,0.12,0.78,g);h.scale.setScalar(0.3);
@@ -580,7 +581,7 @@ function evCoins(){const tr=PHO.tr,s0=s+Math.max(12,v*0.8);const C=[];const cm=p
  for(let i=0;i<24;i++){const si=s0+i*2.6;if(si>tr.L-2)break;tr.at(si,_o2);const g=grp();g.position.copy(_o2.p).addScaledVector(_o2.u,1.3);g.quaternion.copy(frameQ(_o2,new Q()));const sp=grp(0,0,0,g);const c=mesh(new THREE.CylinderGeometry(0.85,0.85,0.18,18),cm,0,0,0,sp);c.rotation.x=Math.PI/2;g.sp=sp;g.si=si;C.push(g)}
  const P0=PHO;let T=0,got=0;toast('コインが いっぱい！',1.2,'コイン');
  return{objs:C,u(dt){T+=dt;C.forEach(g=>g.sp.rotation.y+=dt*5);if(PHO!==P0)return false;
-  for(const g of C){if(g.visible&&s>=g.si-0.4){g.visible=false;got++;coinN++;tone(990+got*25,.12,'square',.04);tone(1480+got*25,.18,'square',.035,0,.06);part(g.position.clone(),new V3(0,3,0),0xffe14a,0.4,0.8,0)}}
+  for(const g of C){if(g.visible&&s>=g.si-0.4){g.visible=false;got++;coinN++;JUICE.pop(g.position,'+1',{size:30});JUICE.combo(got,'まい！');tone(990+got*25,.12,'square',.04);tone(1480+got*25,.18,'square',.035,0,.06);part(g.position.clone(),new V3(0,3,0),0xffe14a,0.4,0.8,0)}}
   if(C.length&&C.every(g=>!g.visible)&&!this.d){this.d=1;toast(got>=C.length?`ぜんぶ とった！ コイン ${got}まい！`:`コイン ${got}まい ゲット！`,1.4,'ぜんぶ とった')}
   return !this.d&&T<14}}}
 // --- big spring on the track
@@ -615,7 +616,7 @@ function evTick(dt){const k=PHO&&PHO.k;const airOK=(k==='fly'&&PHO.T-t>2.5)||k==
     evBag.splice(i,1);startEv(nm);ok=true;break}
    evT=ok?rand(2.4,4):0.4}}
  for(let i=EVS.length-1;i>=0;i--){if(!EVS[i].u(dt)){killEv(EVS[i]);EVS.splice(i,1)}}}
-function evLift(dt){if(!PHO||PHO.k!=='track')return;if(!liftHold&&(liftY>0||liftVy>0)){liftVy-=20*dt;liftY+=liftVy*dt;if(liftY<=0){if(liftVy<-6){SFX.land();shake=0.6;burst(car.position.clone(),[0xffd23b,0xffffff],12,4,3,0.6,0.7);toast(pick(['ガシャーン！ もどった！','セーフ！']),0.9)}liftY=0;liftVy=0}}car.position.y+=liftY}
+function evLift(dt){if(!PHO||PHO.k!=='track')return;if(!liftHold&&(liftY>0||liftVy>0)){liftVy-=20*dt;liftY+=liftVy*dt;if(liftY<=0){if(liftVy<-6){SFX.land();shake=0.6;JUICE.squash(car,0.3);JUICE.dust(car.position,8,0xe8d8b0,{size:2});burst(car.position.clone(),[0xffd23b,0xffffff],12,4,3,0.6,0.7);toast(pick(['ガシャーン！ もどった！','セーフ！']),0.9)}liftY=0;liftVy=0}}car.position.y+=liftY}
 function evPose(dt){if(rollHold!==null){evRoll+=(rollHold-evRoll)*Math.min(1,dt*5);evRollV=0}else{evRollV+=(-evRoll*30-evRollV*3)*dt;evRoll+=evRollV*dt}
  if(evYawLock>0)evYawLock-=dt;else evYaw+=(Math.round(evYaw/TAU)*TAU-evYaw)*Math.min(1,dt*4);
  const yc=Math.floor(Math.abs(evYaw)/TAU+0.02);if(yc>evYawN){rot+=yc-evYawN;evYawN=yc}if(evYawLock<=0&&Math.abs(evYaw)<0.01){evYaw=0;evYawN=0}
@@ -641,9 +642,9 @@ function updCam(dt){const cp=car.position;
  const f=62+Math.min(14,sp*0.25);camFov+=(f-camFov)*Math.min(1,dt*2);if(Math.abs(camera.fov-camFov)>0.05){camera.fov=camFov;camera.updateProjectionMatrix()}
  camera.up.set(0,1,0);camera.lookAt(camL)}
 // ---------- loop ----------
-let last=performance.now(),tt=0;
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-last)/1000);last=now;tt+=dt;step(dt);renderer.render(scene,camera)}
-function step(dt){if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}shake=Math.max(0,shake-dt*1.5);boostT=Math.max(0,boostT-dt);
+let last=performance.now(),tt=0,aiOn=0;
+function frame(now){requestAnimationFrame(frame);const dt=JUICE.time(Math.min(0.05,(now-last)/1000));last=now;tt+=dt;step(dt);JUICE.update(dt);JUICE.applyShake(camera,dt);renderer.render(scene,camera)}
+function step(dt){if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}shake=Math.max(0,shake-dt*1.5);boostT=Math.max(0,boostT-dt);if(aiOn&&(boostT<=0||!running)){aiOn=0;JUICE.afterimage(car,false)}
  update(dt);if(running){evLift(dt);evTick(dt);poseCar(dt);evPose(dt)}
  if(boostT>0&&running&&Math.random()<dt*40)part(car.position.clone().addScaledVector(vel.clone().normalize(),-2),new V3(rand(-1,1),rand(0,1),rand(-1,1)),pick([0xff8a2a,0xffd23b]),0.4,0.8,0);
  if(!running){// idle: show the car waiting at the station and a slow fly-around
@@ -655,7 +656,7 @@ function step(dt){if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=
  VOL.lava.material.color.setHSL(0.03+Math.sin(tt*3)*0.02,1,0.5+Math.sin(tt*5)*0.05);if(Math.random()<dt*3)part(VOL.top.clone(),new V3(rand(-3,3),rand(6,12),rand(-3,3)),pick([0xff4a1a,0xffa02a]),1.4,1.5);
  for(let i=PARTS.length-1;i>=0;i--){const p=PARTS[i];p.t-=dt;p.v.y-=p.g*dt;p.m.position.addScaledVector(p.v,dt);const u=p.t/p.l;p.m.material.opacity=u;if(p.t<=0){scene.remove(p.m);p.m.material.dispose();PARTS.splice(i,1)}}
  if(running){const sp=vel.length();maxV=Math.max(maxV,sp);$('hSp').textContent=Math.round(sp*3.6);$('hRot').textContent=Math.floor(rot);if(Math.random()<dt*Math.min(6,sp*0.25))noise(.25,Math.min(.06,sp*.002),900,1)}}
-$('load').hidden=true;zkShow();requestAnimationFrame(frame);
+JUICE.init({scene,camera});$('load').hidden=true;zkShow();requestAnimationFrame(frame);
 window.__R={PH,get ph(){return ph},get phase(){return PHO&&PHO.k},get s(){return s},get v(){return v},car,step,begin,addSpin,boost,PIECES,TOR,get rot(){return rot},ev:startEv,get EVS(){return EVS},get hapN(){return hapN},get catN(){return catN},scene,camera,renderer};
 document.addEventListener('visibilitychange',()=>{try{if(document.hidden){if(ac&&ac.state==='running')ac.suspend();if(window.speechSynthesis)speechSynthesis.cancel()}else if(ac&&ac.state==='suspended')ac.resume()}catch(e){}});addEventListener('pagehide',()=>{try{if(ac)ac.suspend();if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}});
 })();

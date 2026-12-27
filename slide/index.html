@@ -12,6 +12,7 @@
 <meta name="theme-color" content="#9fd8ff">
 <title>すべりだい だいすき</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../juice.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
 <style>
@@ -172,8 +173,8 @@ function landZone(kind,c,r){const g=grp(c.x,0,c.z);
   return g}
 function launchTo(p,vy,target,landY){const g=9.8;const dy=p.y-landY;const tf=(vy+Math.sqrt(vy*vy+2*g*Math.max(0.1,dy)))/g;return new THREE.Vector3((target.x-p.x)/tf,vy,(target.z-p.z)/tf)}
 function startFly(S,p,vel,kind,target,landY,msg){state='fly';P.fp=p.clone();P.fv=vel;P.kind=kind;P.tgt=target;P.landY=landY;P.rx=0;P.ry=0;P.spinX=rand(5,9)*(Math.random()<0.5?-1:1);P.spinY=rand(-4,4);P.h=Math.atan2(vel.x,vel.z);P.bounces=0;
-  $('bL').hidden=true;$('bR').hidden=true;$('gauge').hidden=true;resetPose();boy.g.quaternion.identity();toast(msg||pick(['とんでった〜〜！','ひゅ〜〜ん！','うわ〜〜〜！']),1.6);tone(500,.6,'sine',.07,700)}
-function finishSpecial(S,spot,msg){state='land';P.landT=0;P.landClean=true;P.pose=null;resetPose();boy.g.quaternion.identity();boy.g.rotation.set(0,0,0);boy.g.position.set(spot.x,0,spot.z);toast(msg,2);chime();if(!S.clean){S.clean=true;updScore()}}
+  $('bL').hidden=true;$('bR').hidden=true;$('gauge').hidden=true;resetPose();boy.g.quaternion.identity();toast(msg||pick(['とんでった〜〜！','ひゅ〜〜ん！','うわ〜〜〜！']),1.6);JUICE.afterimage(boy.g,true,{n:3});aiOn=true;tone(500,.6,'sine',.07,700)}
+function finishSpecial(S,spot,msg){state='land';P.landT=0;P.landClean=true;P.pose=null;resetPose();boy.g.quaternion.identity();boy.g.rotation.set(0,0,0);boy.g.position.set(spot.x,0,spot.z);toast(msg,2);chime();JUICE.dust(boy.g.position,6);if(!S.clean){S.clean=true;JUICE.suck(boy.g.position.clone().setY(1.5),$('score'),'⭐',updScore)}}
 function startEnd(S,pos,f){const out=new THREE.Vector3(f.t.x,0,f.t.z).normalize();
   if(S.end==='jump'){const v=f.t.clone().multiplyScalar(Math.max(P.v,10));startFly(S,pos,launchTo(pos,Math.max(4,v.y),S.zone,0.6),'pool',S.zone,0.55,'ジャ〜〜〜ンプ！！')}
   else if(S.end==='fling'){const side=f.t.clone();side.y=0;side.normalize();startFly(S,pos,launchTo(pos,5,S.zone,1.3),'balls',S.zone,1.3,'ふっとんだ〜〜！');P.spinX=0;P.spinY=rand(9,13)}
@@ -184,9 +185,9 @@ function updateCrazy(dt){
   if(state==='fly'){P.fv.y-=9.8*dt;P.fp.addScaledVector(P.fv,dt);P.rx+=P.spinX*dt;P.ry+=P.spinY*dt;
     boy.g.rotation.order='YXZ';boy.g.rotation.set(P.rx,P.h+P.ry,0);boy.g.position.copy(P.fp);const w=Math.sin(P.t*18);P.t+=dt;boy.arms.forEach((a,i)=>a.rotation.z=(i?1:-1)*(1.6+w*0.6));boy.legs.forEach((l,i)=>l.rotation.x=(i?w:-w)*0.8);boy.mouth.rotation.z=0;
     if(P.fp.y<=P.landY&&P.fv.y<0){const S=cur;
-      if(P.kind==='pool'){burstFX(P.fp,0xdff6ff,34,7,0.2);noise(.8,.14,700,0.6);state='splash';P.spT=0;boy.g.rotation.set(0,P.h,0);toast('ざぶ〜〜ん！',1.6)}
-      else if(P.kind==='balls'){burstFX(P.fp,[0xff4a4a,0xffd23b,0x3fa9f5,0x8ad06a,0xff8ad8],30,6,0.3);noise(.4,.1,500,1);state='splash';P.spT=0;boy.g.rotation.set(0,P.h,0);toast('ボールの なかに ずぼっ！',1.6)}
-      else if(P.kind==='tramp'){P.bounces++;const mat=S.zoneG.userData.mat;mat.position.y=0.6;setTimeout(()=>mat.position.y=1.15,180);tone(300+P.bounces*80,.25,'sine',.08,300);
+      if(P.kind==='pool'){burstFX(P.fp,0xdff6ff,34,7,0.2);noise(.8,.14,700,0.6);state='splash';P.spT=0;boy.g.rotation.set(0,P.h,0);toast('ざぶ〜〜ん！',1.6);JUICE.hitStop(0.08);JUICE.shake(0.3)}
+      else if(P.kind==='balls'){burstFX(P.fp,[0xff4a4a,0xffd23b,0x3fa9f5,0x8ad06a,0xff8ad8],30,6,0.3);noise(.4,.1,500,1);state='splash';P.spT=0;boy.g.rotation.set(0,P.h,0);toast('ボールの なかに ずぼっ！',1.6);JUICE.hitStop(0.08);JUICE.shake(0.3)}
+      else if(P.kind==='tramp'){P.bounces++;JUICE.squash(boy.g,0.35,0.2);const mat=S.zoneG.userData.mat;mat.position.y=0.6;setTimeout(()=>mat.position.y=1.15,180);tone(300+P.bounces*80,.25,'sine',.08,300);
         if(P.bounces<4){P.fp.y=P.landY;const vy=[12,10,7][P.bounces-1];P.fv.set(rand(-0.6,0.6),vy,rand(-0.6,0.6));P.spinX=(P.bounces%2?1:-1)*(Math.PI*2/(2*vy/9.8))*(P.bounces<3?2:1);P.spinY=P.bounces===2?rand(5,8):0;P.rx=0;toast(['ぼよ〜ん！','くるくる〜！','もういっかい！'][P.bounces-1],1)}
         else finishSpecial(S,S.zone.clone().add(S.out.clone().multiplyScalar(S.zoneR+1.5)),'スタッ！ トランポリン めいじん！')}}}
   else if(state==='splash'){P.spT+=dt;const S=cur;boy.g.position.y=(P.kind==='pool'?-0.3:0.4)+Math.sin(P.spT*4)*0.1;boy.arms.forEach((a,i)=>a.rotation.z=(i?1:-1)*(2.4+Math.sin(P.spT*8)*0.4));if(P.spT>1.6)finishSpecial(S,S.zone.clone().add(S.out.clone().multiplyScalar(S.zoneR+1.5)),P.kind==='pool'?'およいで もどろう！ たのしかった〜':'ボールの なか きもちいい〜！')}
@@ -242,7 +243,7 @@ function resetPose(){boy.pose.rotation.set(0,0,0);boy.pose.position.set(0,0,0);b
 
 // ---------- state ----------
 const B={x:0,z:2,h:Math.PI,v:0};
-let lastPad=null;let state='walk',cur=null,started=false,toastT=0,shake=0;
+let lastPad=null;let state='walk',cur=null,started=false,toastT=0,shake=0,aiOn=false;
 const P={s:0,v:0,lat:0,latV:0,phi:0,phiV:0,t:0,pose:null,fallT:0,landT:0,climbT:0};
 function toast(t,d=2){const el=$('toast');el.textContent=t;el.style.opacity=1;toastT=d}
 const keys={};addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>keys[e.code]=false);
@@ -285,9 +286,9 @@ function frameAt(s){const S=cur,u=clamp(s/S.L,0,1),i=u*S.N,i0=Math.floor(i),i1=M
   return{p:a.p.clone().lerp(b.p,k),t:a.t.clone().lerp(b.t,k).normalize(),side:a.side.clone().lerp(b.side,k).normalize(),up:a.up.clone().lerp(b.up,k).normalize()}}
 const _m=new THREE.Matrix4(),_q=new THREE.Quaternion();
 const POSES=['belly','back','spin','roll','upside','star'];
-function fall(){state='fallen';P.pose=pick(POSES);P.fallT=0;$('bL').hidden=true;$('bR').hidden=true;$('gauge').hidden=true;toast(pick(['うわわわ〜っ！','あ〜れ〜〜！','ひゃ〜〜！','おっとっと〜！']),1.6);tone(900,.8,'sine',.07,-600);tone(300,.4,'square',.04,200,.1)}
+function fall(){state='fallen';P.pose=pick(POSES);P.fallT=0;JUICE.hitStop(0.1);JUICE.spark(boy.g.position.clone().setY(boy.g.position.y+1),2);$('bL').hidden=true;$('bR').hidden=true;$('gauge').hidden=true;toast(pick(['うわわわ〜っ！','あ〜れ〜〜！','ひゃ〜〜！','おっとっと〜！']),1.6);tone(900,.8,'sine',.07,-600);tone(300,.4,'square',.04,200,.1)}
 function update(dt,t){
-  updateCrazy(dt);
+  updateCrazy(dt);if(aiOn&&state!=='fly'){aiOn=false;JUICE.afterimage(boy.g,false)}
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
   if(state==='walk'){
     let m=0,dx=0,dz=0;let kx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),kz=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0);
@@ -362,14 +363,15 @@ function poseFall(kind,ft){const R=boy.pose,legs=boy.legs,arms=boy.arms;boy.root
   }}
 function land(){state='land';P.landT=0;$('bL').hidden=true;$('bR').hidden=true;$('gauge').hidden=true;
   const S=cur;
-  if(P.pose){P.landClean=false;poseFall(P.pose==='spin'?'star':P.pose,0);boy.stars.visible=true;toast(pick(['ドテッ！','ずでーん！','ゴロゴロ… ドテッ']),2);tone(120,.3,'sine',.12,-50);noise(.3,.12,400,1);shake=0.35;boy.g.position.y=0.3}
-  else{P.landClean=true;resetPose();toast(pick(['スタッ！ じょうず！','かんぺき！','ナイス すべり！']),2);chime();if(!S.clean){S.clean=true;updScore()}}}
-function updScore(){const n=SLIDES.filter(s=>s.clean).length;$('score').textContent=`きれいに すべれた ${n}/${SLIDES.length}`;if(n===SLIDES.length)setTimeout(()=>toast('ぜんぶ クリア！ すごい！',3),1800)}
+  if(P.pose){P.landClean=false;poseFall(P.pose==='spin'?'star':P.pose,0);boy.stars.visible=true;toast(pick(['ドテッ！','ずでーん！','ゴロゴロ… ドテッ']),2);tone(120,.3,'sine',.12,-50);noise(.3,.12,400,1);shake=0.35;boy.g.position.y=0.3;JUICE.hitStop(0.1);JUICE.squash(boy.g,0.3);JUICE.dust(boy.g.position,10)}
+  else{P.landClean=true;resetPose();toast(pick(['スタッ！ じょうず！','かんぺき！','ナイス すべり！']),2);chime();JUICE.dust(boy.g.position,6);JUICE.burst(boy.g.position.clone().setY(1.2),14,[0xffe14d,0xffffff,0xff8ad8],{speed:3,up:4,floor:0.05});if(!S.clean){S.clean=true;JUICE.suck(boy.g.position.clone().setY(1.5),$('score'),'⭐',updScore)}}}
+function updScore(){const n=SLIDES.filter(s=>s.clean).length;$('score').textContent=`きれいに すべれた ${n}/${SLIDES.length}`;if(n===SLIDES.length)setTimeout(()=>{toast('ぜんぶ クリア！ すごい！',3);JUICE.flash(0.4,'#fff6c0');JUICE.burst(boy.g.position.clone().setY(2),30,[0xffe14d,0xff8ad8,0x3fa9f5,0x8ad06a],{speed:5,up:7})},1800)}
 
 // ---------- loop ----------
 let last=performance.now(),frames=0,fpsT=0;
-function frame(now){const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;const t=now/1000;
+function frame(now){const dt=JUICE.time(Math.max(0,Math.min(0.05,(now-last)/1000)));last=now;const t=now/1000;
   if(started)update(dt,t);else{camera.position.set(Math.sin(t*0.1)*60,30,Math.cos(t*0.1)*50);camera.lookAt(0,4,0)}
+  JUICE.update(dt);JUICE.applyShake(camera,dt);
   for(const s of SLIDES){const d=Math.hypot(s.sign.position.x-B.x,s.sign.position.z-B.z);s.sign.visible=(state==='walk'||!started)&&d<70&&d>6}
   if(Math.floor(t*2)!==Math.floor((t-dt)*2))drawMap();
   renderer.render(scene,camera);
@@ -379,7 +381,7 @@ function goFull(){const el=document.documentElement,f=el.requestFullscreen||el.w
 $('full').onclick=()=>{if(document.fullscreenElement||document.webkitFullscreenElement)(document.exitFullscreen||document.webkitExitFullscreen).call(document);else goFull()};
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'おと OFF':'おと ON';swooshOn(0)};
 $('startBtn').onclick=()=>{audio();goFull();$('title').hidden=true;started=true;camYaw=B.h+Math.PI;camera.position.set(B.x+Math.sin(camYaw)*9,5,B.z+Math.cos(camYaw)*9);toast('すきな すべりだいへ いこう！',2.2)};
-resize();boy.g.position.set(B.x,0,B.z);boy.g.rotation.y=B.h;
+JUICE.init({scene,camera});resize();boy.g.position.set(B.x,0,B.z);boy.g.rotation.y=B.h;
 $('loading').hidden=true;requestAnimationFrame(frame);
 window.__dbg={B,P,SLIDES,get state(){return state},startClimb,startSlide,press,go};
 })();

@@ -23,6 +23,7 @@ button{cursor:pointer}
 .bar{height:16px;border:3px solid #fff;border-radius:10px;background:rgba(0,0,0,.45);overflow:hidden;margin-top:3px}
 .fill{height:100%;width:100%;background:linear-gradient(90deg,#ffd23b,#ff8a2a);transition:width .25s}
 .side.r .bar{direction:rtl}
+.side.r .bar>i{left:auto!important;right:0}
 #mid{pointer-events:auto;margin-top:-2px}
 #ctl{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-end;z-index:5;pointer-events:none}
 #ctl>div{display:flex;gap:10px;pointer-events:auto;align-items:flex-end}
@@ -62,6 +63,7 @@ button{cursor:pointer}
 <p id="prog"></p><button class="pill big" id="go">けんか スタート！</button></div></div>
 <div class="ov" id="res" hidden><div class="card"><h1 id="rt">かった！</h1><p id="rm"></p><button class="pill big" id="rn">つぎの あいて</button> <button class="pill" id="rq" style="font-size:18px;padding:8px 16px">どうぶつを かえる</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../juice.js"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
@@ -101,6 +103,7 @@ const canvas=$('c');const renderer=new THREE.WebGLRenderer({canvas,antialias:!MO
 renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x0e1830);scene.fog=new THREE.Fog(0x0e1830,9,26);
 const camera=new THREE.PerspectiveCamera(42,1,0.05,80);
+JUICE.init({scene,camera});
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?62:42;camera.updateProjectionMatrix()}addEventListener('resize',resize);resize();
 scene.add(new THREE.HemisphereLight(0x8aa8e0,0x2a2418,0.55));
 const moon=new THREE.DirectionalLight(0xb8ccff,0.55);moon.position.set(-4,8,5);scene.add(moon);
@@ -371,7 +374,8 @@ function setup(){clearCats();const coat=COATS.find(c=>c.id===SAVE.coat);foeDef=F
   me.x=-3.4;foe.x=3.4;me.dir=1;foe.dir=-1;me.spirit=foe.spirit=100;me.ai=false;foe.ai={t:1,plan:'stalk'};
   const RB=me.kind==='rabbit';$('bHiss').innerHTML=(RB?'<small>🦶</small>ダンッ！':'<small>😾</small>シャー！')+'<span class="cd"></span>';$('bPaw').innerHTML=(RB?'<small>🥊</small>うさパンチ':'<small>🐾</small>ねこパンチ')+'<span class="cd"></span>';
   $('n0').textContent=me.name;$('n1').textContent=foe.name;updBars();state='intro';stT=0}
-function updBars(){$('f0').style.width=Math.max(0,me.spirit)+'%';$('f1').style.width=Math.max(0,foe.spirit)+'%'}
+const LB=[0,1].map(i=>{const f=$('f'+i);f.style.display='none';return JUICE.lagBar(f.parentNode,'linear-gradient(90deg,#ffd23b,#ff8a2a)')});let hitRun=0;
+function updBars(){$('f0').style.width=Math.max(0,me.spirit)+'%';$('f1').style.width=Math.max(0,foe.spirit)+'%';LB[0].set(me.spirit/100);LB[1].set(foe.spirit/100)}
 function other(c){return c===me?foe:me}
 function dist(){return Math.abs(foe.x-me.x)}
 const MIN=()=>me.reachN+foe.reachN,REACH=()=>MIN()+0.32;
@@ -380,19 +384,19 @@ function canAct(c){return(state==='fight')&&!c.act&&!c.stun}
 function doHiss(c){if(!canAct(c)||c.cd.hiss>0)return;c.act='hiss';c.actT=0;c.cd.hiss=2.2;if(c.kind==='rabbit'){setTimeout(()=>{SND.thump();dust(c.x-c.dir*0.2,0.02,2,0.5)},170);setTimeout(()=>{SND.thump();dust(c.x-c.dir*0.2,0.02,2,0.5)},620);SND.grunt(3)}else{SND.hiss(c.pitch);setTimeout(()=>SND.growl(0.9,c.pitch),500)}}
 function doPaw(c){if(!canAct(c)||c.cd.paw>0)return;c.act='paw';c.actT=0;c.cd.paw=0.75;c.hitDone=false;SND.swat()}
 function doJump(c){if(!canAct(c)||c.cd.jump>0)return;c.act='jump';c.actT=0;c.cd.jump=3.2;c.hitDone=false;c.jx=c.x}
-function hurt(c,dmg,txt){c.spirit=Math.max(0,c.spirit-dmg);updBars();c.flinch=0.35;c.vx-=c.dir*1.6;tufts(c.x+c.dir*0.3*c.scale,0.55*c.scale,c.coat,Math.round(dmg/1.5));if(txt)popText(txt,c.x,0.9*c.scale);camShake=Math.min(0.12,dmg*0.008);
+function hurt(c,dmg,txt){c.spirit=Math.max(0,c.spirit-dmg);updBars();if(state==='fight'){if(c===foe){if(txt){hitRun++;JUICE.combo(hitRun,'れんぞく！')}}else{hitRun=0;JUICE.comboEnd()}}c.flinch=0.35;c.vx-=c.dir*1.6;tufts(c.x+c.dir*0.3*c.scale,0.55*c.scale,c.coat,Math.round(dmg/1.5));if(txt)popText(txt,c.x,0.9*c.scale);camShake=Math.min(0.12,dmg*0.008);
   if(c.spirit<=0)finish(c)}
 function dodge(c){if(c.act||c.stun)return false;c.act='dodge';c.actT=0;c.vx=-c.dir*3.2;c.y=0;return true}
 function updAction(c,dt){const o=other(c);const d=dist();const a=c.act;c.actT+=dt;const t=c.actT;
   if(a==='hiss'){if(t>0.35&&!c.hissHit){c.hissHit=true;if(d<2.9){if(o.act==='hiss'){o.spirit-=2;c.spirit-=2;updBars();popText('にらみあい！',(c.x+o.x)/2,1.2,'#ffd23b')}else{hurt(o,5+(c===me?0:o===me?foe.lv*0.3:0),'ビクッ！');o.vx-=o.dir*1.2}}}
     if(t>1.3){c.act=null;c.hissHit=false}}
-  else if(a==='paw'){if(t>0.2&&!c.hitDone){c.hitDone=true;if(d<REACH()){if(o.act==='paw'&&o.actT<0.3){hurt(o,3,'パシパシ！');hurt(c,3)}else if(o.act==='dodge'){popText('スカッ',o.x,1,'#bfe6ff')}else{let dmg=rand(7,10)*(c===foe?0.75+foe.lv*0.07:1)*c.scale;if(o.act==='hiss')dmg*=0.7;SND.hit();hurt(o,dmg,c.kind==='rabbit'?pick(['ポコポコ！','ペシペシ！']):pick(['バシッ！','パンッ！','ベシッ！']))}}else popText('スカッ',c.x+c.dir*0.9,1,'#bfe6ff')}
+  else if(a==='paw'){if(t>0.2&&!c.hitDone){c.hitDone=true;if(d<REACH()){if(o.act==='paw'&&o.actT<0.3){hurt(o,3,'パシパシ！');hurt(c,3)}else if(o.act==='dodge'){popText('スカッ',o.x,1,'#bfe6ff')}else{let dmg=rand(7,10)*(c===foe?0.75+foe.lv*0.07:1)*c.scale;if(o.act==='hiss')dmg*=0.7;SND.hit();JUICE.hitStop(0.08);_jv.set(o.x-o.dir*0.15*o.scale,0.5*o.scale,0.2);JUICE.spark(_jv,1.2);JUICE.squash(o.root,0.14,0.22);hurt(o,dmg,c.kind==='rabbit'?pick(['ポコポコ！','ペシペシ！']):pick(['バシッ！','パンッ！','ベシッ！']))}}else popText('スカッ',c.x+c.dir*0.9,1,'#bfe6ff')}
     if(t>0.5)c.act=null}
   else if(a==='jump'){if(t<0.38){/*crouch + butt wiggle*/}else if(t<0.78){const k=(t-0.38)/0.4;c.x+=c.dir*4.4*dt;c.y=Math.sin(k*Math.PI)*0.45;if(Math.abs(o.x-c.x)<MIN()){c.x=o.x-c.dir*MIN()}}
-    else if(!c.hitDone){c.hitDone=true;c.y=0;if(dist()<REACH()+0.2&&o.act!=='dodge'){startGrapple(c)}else{popText('かわされた！',c.x,1,'#bfe6ff');c.stun=0.7;dust(c.x,0.05,2,0.6)}c.act=null}}
+    else if(!c.hitDone){c.hitDone=true;c.y=0;if(dist()<REACH()+0.2&&o.act!=='dodge'){startGrapple(c)}else{popText('かわされた！',c.x,1,'#bfe6ff');c.stun=0.7;dust(c.x,0.05,2,0.6);JUICE.squash(c.root,0.2,0.25)}c.act=null}}
   else if(a==='dodge'){if(t>0.35)c.act=null}}
 // --- grapple: a rolling ball of fur ---
-let G=null;
+let G=null;const _jv=new THREE.Vector3();
 function startGrapple(attacker){state='grapple';stT=0;G={att:attacker,t:0,taps:0,cx:(me.x+foe.x)/2,ai:(4.5+foe.lv*0.7)*rand(0.85,1.15),aiTaps:0};$('mash').hidden=false;$('tugf').style.width='50%';toast('ドタバタ〜！',1.2);cry(me,1.0);setTimeout(()=>cry(foe,1.1),300)}
 function cry(c,d){if(c.kind==='rabbit')SND.grunt(4);else SND.yowl(c.pitch,d)}
 $('mash').addEventListener('pointerdown',e=>{e.preventDefault();if(state==='grapple'&&G){G.taps++;SND.scuffle();if(Math.random()<0.3)tufts(G.cx,0.5,pick([me.coat,foe.coat]),2)}});
@@ -402,7 +406,7 @@ function updGrapple(dt){G.t+=dt;const k=G.t;G.aiTaps+=G.ai*dt;const share=clamp(
   if(Math.random()<dt*10)dust(G.cx,0.1,1,1.1);if(Math.random()<dt*6)SND.scuffle();camShake=0.05;
   if(k>2.6){$('mash').hidden=true;const meWin=G.taps>=G.aiTaps;for(const c of[me,foe]){c.root.rotation.set(0,0,0);c.root.position.z=0}
     me.x=G.cx-1.1;foe.x=G.cx+1.1;me.y=foe.y=0;const L=meWin?foe:me,Wn=meWin?me:foe;state='fight';G=null;
-    popText(meWin?'かった！':'まけた…',L.x,1.1,meWin?'#ffd23b':'#9ab0ff');hurt(L,22,null);hurt(Wn,5,null);L.stun=0.6;dust((me.x+foe.x)/2,0.05,5,1.2)}}
+    popText(meWin?'かった！':'まけた…',L.x,1.1,meWin?'#ffd23b':'#9ab0ff');hurt(L,22,null);hurt(Wn,5,null);L.stun=0.6;dust((me.x+foe.x)/2,0.05,5,1.2);JUICE.hitStop(0.12);JUICE.shake(0.15);_jv.set((me.x+foe.x)/2,0.5,0.2);JUICE.spark(_jv,1.8);JUICE.burst(_jv,14,meWin?[0xffd23b,0xffffff,0xff8a2a]:[0x9ab0ff,0xffffff,0x5ab0ff],{speed:2.2,up:2.5,size:0.35,floor:0.02})}}
 // --- AI ---
 function updAI(c,dt){const A=c.ai,o=me,d=dist(),lv=c.lv;A.t-=dt;
   // react to the player's attacks
@@ -444,7 +448,7 @@ function updIntro(dt){stT+=dt;const k=stT;
 // --- end: the loser runs away, the winner grooms ---
 let END=null;
 function finish(loser){if(state==='end')return;if(G){$('mash').hidden=true;for(const c of[me,foe]){c.root.rotation.set(0,0,0);c.root.position.z=0;c.y=0}G=null}
-  state='end';stT=0;$('ctl').hidden=true;END={loser,winner:other(loser)};loser.act=null;END.winner.act=null;toast(loser===foe?foe.name+'が にげた！':'にげちゃった…',2);loser.kind==='rabbit'?SND.grunt(2):SND.yowl(loser.pitch*1.2,0.8)}
+  state='end';stT=0;$('ctl').hidden=true;END={loser,winner:other(loser)};JUICE.comboEnd();JUICE.hitStop(0.12);JUICE.slow(0.9,0.3,false);JUICE.flash(0.5);if(loser===foe){JUICE.burst(_jv.set(loser.x,0.6*loser.scale,0.2),20,[0xffd23b,0xffffff,0xff8a2a,0x7ad0ff],{speed:2.5,up:3,size:0.35,floor:0.02})}loser.act=null;END.winner.act=null;toast(loser===foe?foe.name+'が にげた！':'にげちゃった…',2);loser.kind==='rabbit'?SND.grunt(2):SND.yowl(loser.pitch*1.2,0.8)}
 function updEnd(dt){stT+=dt;const L=END.loser,Wn=END.winner;
   // loser turns and gallops off, jumping onto the wall
   if(stT>0.3){L.dir=L===foe?1:-1}
@@ -474,7 +478,7 @@ $('go').onclick=begin;$('rn').onclick=begin;$('rq').onclick=()=>{$('res').hidden
 me=makeCat(COATS[0],1);foe=makeRabbit(COATS.find(c=>c.id==='usa'),1);me.x=-0.9;foe.x=0.9;me.dir=1;foe.dir=-1;
 // ================= frame =================
 let last=performance.now(),TT=0;const camP=new THREE.Vector3(0,1,4),camL=new THREE.Vector3(0,0.4,0);
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-last)/1000);last=now;TT+=dt;
+function frame(now){requestAnimationFrame(frame);const rdt=Math.min(0.05,(now-last)/1000);last=now;const dt=JUICE.time(rdt);TT+=dt;
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
   if(state==='title'){for(const c of[me,foe])poseCat(c,dt,{walk:0,run:0,arch:0,puff:0,crouch:0,ears:0,mouth:0,pupil:0.3,rear:0,sit:1,tailUp:0.3,lash:0.3,tuck:0,swat:0,lick:c===me&&Math.sin(TT*0.5)>0.3?1:0,lie:0,headY:0.5,headP:0})}
   else if(state==='intro')updIntro(dt);
@@ -494,8 +498,8 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-las
   else if(state==='end'){const Wn=END.winner;camP.set(Wn.x+0.3,0.9,2.6);camL.set(Wn.x,0.45,0)}
   else{const zoom=clamp(2.4+spread*0.85,2.8,6);camP.set(mid,0.75+zoom*0.12,zoom);camL.set(mid,0.42,0)}
   camera.position.lerp(camP,Math.min(1,dt*(state==='intro'?3:4)));if(camShake>0){camera.position.x+=rand(-1,1)*camShake;camera.position.y+=rand(-1,1)*camShake;camShake=Math.max(0,camShake-dt*0.5)}
-  camera.lookAt(camL);
-  for(const c of[me,foe])if(c)updTubes(c);updParts(dt);renderer.render(scene,camera)}
+  JUICE.applyShake(camera,rdt);camera.lookAt(camL);
+  for(const c of[me,foe])if(c)updTubes(c);updParts(dt);JUICE.update(dt);renderer.render(scene,camera)}
 requestAnimationFrame(frame);
 window.__K={get me(){return me},get foe(){return foe},get state(){return state},doHiss,doPaw,doJump,begin,hold,get G(){return G},SAVE};
 })();

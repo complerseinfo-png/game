@@ -175,6 +175,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../juice.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -190,6 +191,8 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0xf3e3c7);
 const camera=new THREE.PerspectiveCamera(50,1,0.1,200);
+JUICE.init({scene,camera});const _jv=new THREE.Vector3(),_jp=new THREE.Vector3();let bonkRun=0,bonkAt=-9;
+const onScr=v=>{_jp.copy(v).project(camera);return _jp.z<1&&Math.abs(_jp.x)<0.95&&Math.abs(_jp.y)<0.95};
 function resize(){
   const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);
   camera.aspect=w/h;camera.fov=w<h?72:58;camera.updateProjectionMatrix();
@@ -1588,7 +1591,7 @@ const ballTex=canvasTex(256,128,(g,w,h)=>{
 const BALL_R=0.32;
 const ballMesh=mesh(new THREE.SphereGeometry(BALL_R,28,18),new THREE.MeshPhongMaterial({map:ballTex,shininess:60}),0,BALL_R,6);
 const ball={x:0,z:6,y:0,vx:0,vz:0,vy:0,r:BALL_R,rest:0.55,ground:true,rampCd:0,bounceLand:true};
-ball.onLand=()=>sfx.land();
+ball.onLand=(land)=>{sfx.land();if(land<-7&&state==='play'){_jv.set(ball.x,ball.y,ball.z);JUICE.dust(_jv,6)}};
 ball.onTramp=(land,q)=>{
   const pw=(ball.supObj&&ball.supObj.power)||1;
   const big=pw>=1;
@@ -1920,7 +1923,7 @@ function reset(){
   Object.assign(ball,{y:0});
   ballMesh.quaternion.identity();
   cats.forEach(c=>Object.assign(c,{y:0,vx:0,vz:0,vy:0,ground:true,state:'chase',t:0,stuck:0,sideT:0,jumpCd:0,rampCd:0,spin:0,punchT:0,atkCd:0,talk:rand(2,5),heading:Math.PI}));cats.forEach(c=>c.ring.visible=false);
-  lives=maxLives;inv=0;
+  lives=maxLives;inv=0;bonkRun=0;bonkAt=-9;JUICE.comboEnd();
   sw=null;time=0;bonks=0;caughtBy=null;caughtT=0;shake=0;if(FAN){FAN.on=0;FAN.cd=0}TV.on=0;REMOTE.cd=0;drawTV(0);
   updateHud();
 }
@@ -1960,6 +1963,7 @@ function stunCat(c,power,nx=0,nz=0,msg){
   c.vx=nx*power*0.7+rand(-1,1);c.vz=nz*power*0.7+rand(-1,1);
   c.spin=(Math.random()<.5?-1:1)*(8+power);
   bonks++;updateHud();sfx.bonk();setTimeout(()=>meow(c.voice*1.25,0.4),120);shake=Math.max(shake,.2);
+  if(state==='play'){_jv.set(c.x,c.y+0.9,c.z);JUICE.spark(_jv,2);JUICE.hitStop(power>=10?0.08:0.05);if(onScr(_jv)){JUICE.pop(_jv,'+1',{color:'#ffe14d',size:32});JUICE.suck(_jv,'#bonk','⭐')}bonkRun=time-bonkAt<3?bonkRun+1:1;bonkAt=time;JUICE.combo(bonkRun,'れんぞく！')}
   if(msg)toast(msg);
 }
 
@@ -1992,7 +1996,7 @@ function update(dt){
   else if(churu.st==='ground'){
     churu.t-=dt;
     if(churu.t<=0)churu.st='none';
-    else if(Math.hypot(ball.x-churu.x,ball.z-churu.z)<1.0&&Math.abs(ball.y-churu.y)<1){churu.st='held';toast('ちゅ〜る ゲット！ タップで おけるよ',1.8);tone(990,.08,'square',.05);tone(1320,.12,'square',.05,0,.07);updateItem()}
+    else if(Math.hypot(ball.x-churu.x,ball.z-churu.z)<1.0&&Math.abs(ball.y-churu.y)<1){churu.st='held';_jv.set(churu.x,1.2,churu.z);JUICE.pop(_jv,'ゲット！',{color:'#ff9a2a',size:32});JUICE.burst(_jv,14,[0xff8a1f,0xffdd33,0xffffff],{speed:3,up:4});toast('ちゅ〜る ゲット！ タップで おけるよ',1.8);tone(990,.08,'square',.05);tone(1320,.12,'square',.05,0,.07);updateItem()}
   }else if(churu.st==='placed'){
     churu.t-=dt;
     if(churu.t<=0){churu.st='none';cats.forEach(c=>{if(c.state==='eat')c.state='chase'})}
@@ -2293,7 +2297,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)]}
 
 function punched(c,nx,nz){
   if(lives>1){
-    lives--;inv=3;updateHud();
+    lives--;inv=3;updateHud();JUICE.hitStop(0.12);JUICE.flash(0.35,'#ff5a5a');_jv.set(ball.x,ball.y+1.2,ball.z);JUICE.pop(_jv,'-1 ♥',{color:'#ff5a6a',size:34});JUICE.comboEnd();bonkRun=0;
     ball.vx=nx*9;ball.vz=nz*9;ball.vy=7;ball.ground=false;shake=0.3;
     sfx.bonk();setTimeout(()=>meow(c.voice*1.1,0.4,0.1),200);
     toast('いたっ！ のこり '+'♥'.repeat(lives),1.5);
@@ -2301,7 +2305,7 @@ function punched(c,nx,nz){
     return;
   }
   lives=0;updateHud();
-  state='caught';caughtBy=c;caughtT=0;
+  state='caught';caughtBy=c;caughtT=0;JUICE.comboEnd();JUICE.hitStop(0.14);JUICE.slow(0.8,0.3,false);_jv.set(ball.x,ball.y+0.5,ball.z);JUICE.spark(_jv,2.6);JUICE.burst(_jv,16,[0xffffff,0xffe14d,0xff7a5a]);
   ball.vx=nx*14;ball.vz=nz*14;ball.vy=9;ball.ground=false;shake=0.4;
   sfx.bonk();setTimeout(()=>meow(c.voice*1.1,0.7,0.13),300);setTimeout(sfx.caught,700);
   toast(c.name+'の ねこパンチ！');
@@ -2508,10 +2512,11 @@ function sync(dt){
 sel=0;reset();state='menu';
 let last=performance.now();
 function frame(now){
-  const dt=Math.min(1/30,(now-last)/1000);last=now;
+  const rdt=Math.min(1/30,(now-last)/1000);last=now;
   if(!document.hidden){
-    const steps=2;for(let i=0;i<steps;i++)update(dt/steps);
-    sync(dt);renderer.render(scene,camera);
+    const dt=JUICE.time(rdt);
+    const steps=2;if(dt>0)for(let i=0;i<steps;i++)update(dt/steps);
+    sync(dt);JUICE.update(dt);JUICE.applyShake(camera,rdt);renderer.render(scene,camera);
     if(!frame.shown){frame.shown=true;$('loading').hidden=true;$('menu').hidden=false;}
   }
   requestAnimationFrame(frame);

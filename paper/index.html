@@ -53,6 +53,7 @@ button.pill{cursor:pointer}button.pill:active{transform:translateY(2px);box-shad
 </div></div>
 <div class="ov" id="clear" hidden><div class="card"><h1>ゴール！</h1><div class="stars" id="cstars">⭐⭐⭐</div><p id="cmsg"></p><button class="pill big go" id="next">つぎの ステージ</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../juice.js"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
@@ -75,7 +76,7 @@ let toastT=0;function toast(t,d=1.4){const el=$('toast');el.textContent=t;el.sty
 // ================= three =================
 const canvas=$('c');const renderer=new THREE.WebGLRenderer({canvas,antialias:!MOBILE});renderer.setPixelRatio(Math.min(MOBILE?1:1.5,devicePixelRatio||1));
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xcfeeff);scene.fog=new THREE.Fog(0xcfeeff,50,130);
-const camera=new THREE.PerspectiveCamera(55,1,0.1,300);
+const camera=new THREE.PerspectiveCamera(55,1,0.1,300);JUICE.init({scene,camera});
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?72:55;camera.updateProjectionMatrix()}addEventListener('resize',resize);resize();
 scene.add(new THREE.HemisphereLight(0xffffff,0x8ab8d8,0.75));const sun=new THREE.DirectionalLight(0xfff4e0,0.55);sun.position.set(-20,40,25);scene.add(sun);
 const lam=c=>new THREE.MeshLambertMaterial({color:c}),basic=c=>new THREE.MeshBasicMaterial({color:c});
@@ -215,6 +216,7 @@ const ballTex=ctex(128,64,(g,w,h)=>{const cs=['#ff5a5a','#ffffff','#ffd23b','#ff
 const ballG=grp();const ballM=mesh(new THREE.SphereGeometry(R,20,14),new THREE.MeshLambertMaterial({map:ballTex}),0,0,0,ballG);
 const shadow=mesh(new THREE.CircleGeometry(R*0.9,20),new THREE.MeshBasicMaterial({color:0x10304a,transparent:true,opacity:0.3,depthWrite:false}),0,0,0);shadow.rotation.x=-Math.PI/2;
 const B={x:0,y:BASE+R,z:1,vx:0,vy:0,vz:0,ground:true,safe:{x:0,z:1,y:BASE},safeT:0,fall:0};
+const _jp=new THREE.Vector3();
 function placeBall(){ballG.position.set(B.x,B.y,B.z)}
 // ================= splash particles =================
 const PARTS=[];const partM=new THREE.MeshBasicMaterial({color:0xffffff});
@@ -266,7 +268,7 @@ function updPull(dt){let moved=0;
       const nv=Math.max(0,v-(4+0.2*v)*dt);RL.dT-=dt;if(RL.dT<=0){RL.dT=rand(0.3,0.9);RL.drift=clamp(RL.drift+rand(-0.6,0.6),-0.8,0.8)}
       const a=Math.atan2(RL.vx,RL.vz)+RL.drift*dt*Math.min(1,v/6);RL.vx=Math.sin(a)*nv;RL.vz=Math.cos(a)*nv;v=nv;
       RL.x+=RL.vx*dt;RL.z+=RL.vz*dt;RL.spin+=v*dt/rollR;
-      {const hr=Math.hypot(RL.x,RL.z+20);if(hr>78){const nx=RL.x/hr,nz=(RL.z+20)/hr;const vn=RL.vx*nx+RL.vz*nz;if(vn>0){RL.vx-=2*vn*nx*0.8;RL.vz-=2*vn*nz*0.8}RL.x=nx*78;RL.z=nz*78-20;toast('ボヨン！ おふろの かべ！',1);tone(200,.2,'triangle',.06)}}
+      {const hr=Math.hypot(RL.x,RL.z+20);if(hr>78){const nx=RL.x/hr,nz=(RL.z+20)/hr;const vn=RL.vx*nx+RL.vz*nz;if(vn>0){RL.vx-=2*vn*nx*0.8;RL.vz-=2*vn*nz*0.8}RL.x=nx*78;RL.z=nz*78-20;toast('ボヨン！ おふろの かべ！',1);tone(200,.2,'triangle',.06);JUICE.squash(rollG,0.3,0.3);JUICE.shake(0.2)}}
       RL.hopV=(RL.hopV||0)-30*dt;RL.hop+= RL.hopV*dt;if(RL.hop<=0){RL.hop=0;RL.hopV=v>9?rand(2,4)*(v/20):0;if(v>9)noise(.08,.05,400,1)}
       let last=P[P.length-1];let gx=RL.x-last.x,gz=RL.z-last.z;while(Math.hypot(gx,gz)>=STEP&&usedLen()<stage.max){const l=Math.hypot(gx,gz);addPoint(last.x+gx/l*STEP,last.z+gz/l*STEP);moved++;last=P[P.length-1];gx=RL.x-last.x;gz=RL.z-last.z}
       if(usedLen()>=stage.max){RL.vx=RL.vz=0;RL.x=last.x;RL.z=last.z;toast('かみが なくなった〜！',1.4);tone(300,.4,'triangle',.06,-150)}
@@ -274,7 +276,7 @@ function updPull(dt){let moved=0;
   if(moved)updMeter();
   const spd=Math.hypot(RL.vx,RL.vz);loop('pull',500,0.8);setLoop('pull',Math.min(0.22,spd*0.012),300+spd*25);
   placeRoll();
-  if(!reached){const l=P[P.length-1],g=stage.goal;if(Math.hypot(l.x-g.x,l.z-g.z)<2.6){reached=true;toast('ゴールに とどいた！ ころがそう！',2);chime();$('roll').classList.add('pulse')}}
+  if(!reached){const l=P[P.length-1],g=stage.goal;if(Math.hypot(l.x-g.x,l.z-g.z)<2.6){reached=true;toast('ゴールに とどいた！ ころがそう！',2);chime();_jp.set(g.x,BASE+1,g.z);JUICE.spark(_jp,3);JUICE.burst(_jp,16,[0xffe14d,0xffffff,0x7ad0ff],{floor:BASE});$('roll').classList.add('pulse')}}
   // camera: high and looking down, following the roll
   camT.x+=(RL.x-camT.x)*Math.min(1,dt*2.5);camT.z+=(RL.z-camT.z)*Math.min(1,dt*2.5);camT.y=BASE+Math.min(4,P[P.length-1].h);
   camera.position.set(camT.x,camT.y+11,camT.z+10);camera.lookAt(camT.x,camT.y,camT.z-3)}
@@ -285,16 +287,16 @@ function updRoll(dt){const MAXV=13;
   // wind from fans
   for(const F of stage.fans){const along=(B.x-F.x)*F.dx+(B.z-F.z)*F.dz,side=Math.abs((B.x-F.x)*F.dz-(B.z-F.z)*F.dx);if(side<F.r&&along>-7&&along<F.r){B.vx+=F.dx*3.2*dt;B.vz+=F.dz*3.2*dt;if(!F.said){F.said=1;toast('かぜだ〜！ とばされる！',1.2)}}}
   const sp=support(B.x,B.z,B.y-R);
-  if(sp&&B.y-R<=sp.y+0.05&&B.vy<=0.5){B.y=sp.y+R;B.vy=0;if(!B.ground&&B.fall>0.15){noise(.1,.08,600,1)}B.ground=true;B.fall=0;if(sp.slope){B.vx-=sp.slope.gx*9.8*0.7*dt;B.vz-=sp.slope.gz*9.8*0.7*dt}
+  if(sp&&B.y-R<=sp.y+0.05&&B.vy<=0.5){B.y=sp.y+R;B.vy=0;if(!B.ground&&B.fall>0.15){noise(.1,.08,600,1);JUICE.squash(ballG,Math.min(0.35,0.12+B.fall*0.3),0.22);_jp.set(B.x,sp.y,B.z);JUICE.dust(_jp,6,0xffffff)}B.ground=true;B.fall=0;if(sp.slope){B.vx-=sp.slope.gx*9.8*0.7*dt;B.vz-=sp.slope.gz*9.8*0.7*dt}
     const f=Math.pow(0.8,dt);B.vx*=f;B.vz*=f;B.safeT-=dt;if(B.safeT<=0&&Math.hypot(B.vx,B.vz)<9){B.safeT=0.3;B.safe={x:B.x,z:B.z,y:sp.y}}}
   else{B.ground=false;B.vy-=18*dt;B.fall+=dt}
   B.x+=B.vx*dt;B.z+=B.vz*dt;B.y+=B.vy*dt;
   const v=Math.hypot(B.vx,B.vz);loop('roll',1800,0.6);setLoop('roll',B.ground&&v>0.3?Math.min(0.08,v*0.012):0,1200+v*150);
   if(v>0.01){const ax=new THREE.Vector3(B.vz,0,-B.vx).normalize();ballM.rotateOnWorldAxis(ax,v*dt/R)}
-  if(B.y<R*0.4&&!B.splashed){B.splashed=true;splash(B.x,B.z);noise(.5,.18,900,0.7,'lowpass',300);tone(500,.3,'sine',.06,-300);toast(pick(['ポチャン！','おっとっと〜','おちちゃった〜']),1.2);B.respawn=1.0}
-  if(B.respawn>0){B.respawn-=dt;B.y=Math.max(B.y,-1);B.vx*=0.9;B.vz*=0.9;if(B.respawn<=0){B.splashed=false;B.respawn=0;B.x=B.safe.x;B.z=B.safe.z;B.y=B.safe.y+R+0.3;B.vx=B.vz=B.vy=0;tone(880,.15,'sine',.05)}}
+  if(B.y<R*0.4&&!B.splashed){B.splashed=true;splash(B.x,B.z);noise(.5,.18,900,0.7,'lowpass',300);tone(500,.3,'sine',.06,-300);toast(pick(['ポチャン！','おっとっと〜','おちちゃった〜']),1.2);B.respawn=1.0;JUICE.shake(0.3)}
+  if(B.respawn>0){B.respawn-=dt;B.y=Math.max(B.y,-1);B.vx*=0.9;B.vz*=0.9;if(B.respawn<=0){B.splashed=false;B.respawn=0;B.x=B.safe.x;B.z=B.safe.z;B.y=B.safe.y+R+0.3;B.vx=B.vz=B.vy=0;tone(880,.15,'sine',.05);JUICE.blink(ballG,0.8)}}
   // stars
-  for(const S of stage.stars)if(!S.got&&Math.hypot(S.x-B.x,S.z-B.z)<1.1&&B.y>BASE-0.2){S.got=true;S.g.visible=false;updStars();tone(1320,.12,'square',.05);tone(1760,.2,'square',.05,0,.08);toast('ほし ゲット！ ⭐',1);confettiSmall(S.x,BASE+1,S.z)}
+  for(const S of stage.stars)if(!S.got&&Math.hypot(S.x-B.x,S.z-B.z)<1.1&&B.y>BASE-0.2){S.got=true;S.g.visible=false;updStars();tone(1320,.12,'square',.05);tone(1760,.2,'square',.05,0,.08);toast('ほし ゲット！ ⭐',1);confettiSmall(S.x,BASE+1,S.z);_jp.set(S.x,BASE+1,S.z);JUICE.spark(_jp,2.5);JUICE.pop(_jp,'+1',{size:34});JUICE.suck(_jp,$('st'),'⭐')}
   // goal
   const g=stage.goal;if(Math.hypot(B.x-g.x,B.z-g.z)<2.3&&B.ground&&B.y<BASE+R+0.2)win();
   B.boost=Math.max(0,(B.boost||0)-dt);
@@ -320,7 +322,7 @@ $('cont').onclick=()=>begin(SAVE.stage);$('newg').onclick=()=>begin(1);
 genStage(SAVE.stage);mode='title';
 // ================= frame =================
 let last=performance.now(),T=0;
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-last)/1000);last=now;T+=dt;
+function frame(now){requestAnimationFrame(frame);const dt=JUICE.time(Math.min(0.05,(now-last)/1000));last=now;T+=dt;
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
   waterTex.offset.x=T*0.01;waterTex.offset.y=T*0.006;
   DUCKS.forEach(d=>{d.g.position.y=Math.sin(T*1.2+d.ph)*0.12;d.g.rotation.z=Math.sin(T*0.9+d.ph)*0.05});
@@ -334,7 +336,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-las
   if(mode==='clear'){const g=stage.goal;const a=T*0.4;camera.position.set(g.x+Math.sin(a)*8,BASE+5,g.z+Math.cos(a)*8);camera.lookAt(g.x,BASE+1,g.z)}
   if(dirty)buildPaper();if(stage){updTail();stage.holder.visible=false;tail.visible=false;rollG.visible=mode!=='roll'&&mode!=='clear'}
   {const s=mode==='roll'||mode==='clear'?support(B.x,B.z,B.y-R+0.01):null;const sy=s?s.y+0.01:0.02;shadow.position.set(B.x,sy,B.z);const h=Math.max(0,B.y-R-sy);shadow.scale.setScalar(1/(1+h*0.4));shadow.material.opacity=0.3/(1+h*0.5)}
-  updParts(dt);renderer.render(scene,camera)}
+  updParts(dt);JUICE.update(dt);const jx=camera.position.x,jy=camera.position.y;JUICE.applyShake(camera,dt);renderer.render(scene,camera);camera.position.x=jx;camera.position.y=jy}
 placeBall();requestAnimationFrame(frame);
 window.__P={get P(){return P},get stage(){return stage},B,get mode(){return mode},begin,startRoll,head,addPoint,get camA(){return camA}};
 })();

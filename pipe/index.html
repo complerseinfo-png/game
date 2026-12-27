@@ -42,6 +42,7 @@ h1{margin:0 0 6px;font-size:clamp(28px,5.5vw,44px);color:#e8702a;text-shadow:0 3
 <p id="best"></p><button class="big" id="go">よーい どん！</button></div></div>
 <div class="ov" id="res" hidden><div class="card"><h1 id="rT"></h1><p id="rP"></p><button class="big" id="again">もういっかい</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../juice.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -64,6 +65,7 @@ let msgT=0;function msg(s,d=1.4){$('msg').textContent=s;$('msg').style.opacity=1
 const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:!MOB});renderer.setPixelRatio(Math.min(devicePixelRatio||1,MOB?1.2:1.75));
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fd8ff);scene.fog=new THREE.Fog(0x9fd8ff,40,140);
 const camera=new THREE.PerspectiveCamera(58,1,.1,500);
+JUICE.init({scene,camera});
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?78:58;camera.updateProjectionMatrix()}addEventListener('resize',resize);resize();
 scene.add(new THREE.HemisphereLight(0xffffff,0x8a9a7a,.85));const sun=new THREE.DirectionalLight(0xfff2dc,.6);sun.position.set(30,80,20);scene.add(sun);
 const MC={};const lam=c=>MC[c]||(MC[c]=new THREE.MeshLambertMaterial({color:c}));
@@ -163,11 +165,11 @@ cv.addEventListener('pointerup',e=>{if(!sw||e.pointerId!==sw.id)return;const dx=
 cv.addEventListener('pointercancel',()=>{sw=null});
 addEventListener('keydown',e=>{if(state!=='play'||e.repeat||!P)return;if(e.code==='ArrowLeft')P.va-=2.2;if(e.code==='ArrowRight')P.va+=2.2;if(e.code==='ArrowUp')flick(0,-100,50);if(e.code==='Space')doJump()});
 // ---------- race ----------
-let jogs=[],jogT=3,kos=0;function clearRacers(){jogs.forEach(j=>scene.remove(j.m.g));jogs=[];kos=0;racers.forEach(r=>scene.remove(r.m.g));racers=[];fats.forEach(f=>scene.remove(f.g));fats=[]}
+let jogs=[],jogT=3,kos=0,ramN=0,ramT=-9,halfDone=false;function clearRacers(){jogs.forEach(j=>scene.remove(j.m.g));jogs=[];kos=0;racers.forEach(r=>scene.remove(r.m.g));racers=[];fats.forEach(f=>scene.remove(f.g));fats=[]}
 function start(){audio();clearRacers();if(!hero){hero=makeHero();hero.g.scale.setScalar(1.15)}P=newRunner(hero,true);P.a=0;racers.push(P);
  RIV.forEach((r,i)=>{const m=makeBeast(r.type);m.g.scale.setScalar(0.75);const R2=newRunner(m,false);R2.a=[-0.8,0.8,0.4][i];R2.info=r;racers.push(R2)});
  bar.querySelectorAll('span').forEach(x=>x.remove());racers.forEach(r=>{const sp=document.createElement('span');sp.textContent=r.me?'🐶':r.info.e;bar.appendChild(sp);r.icon=sp});
- buildCourse();bones=0;state='count';startT=T;cd=3;$('title').hidden=true;$('res').hidden=true;['hud','bar','hint'].forEach(i=>$(i).hidden=false);setTimeout(()=>$('hint').hidden=true,8000);msg('3',0.8);tone(600,.15,'square',.08)}
+ buildCourse();bones=0;halfDone=false;ramN=0;JUICE.comboEnd();state='count';startT=T;cd=3;$('title').hidden=true;$('res').hidden=true;['hud','bar','hint'].forEach(i=>$(i).hidden=false);setTimeout(()=>$('hint').hidden=true,8000);msg('3',0.8);tone(600,.15,'square',.08)}
 const PP=[];const pGeo=new THREE.OctahedronGeometry(0.18,0);
 function burst(pos,n,cols){for(let i=0;i<n;i++){let o=PP.find(q=>!q.on);if(!o){if(PP.length>160)break;o={m:new THREE.Mesh(pGeo,new THREE.MeshBasicMaterial({color:0xffffff}))};scene.add(o.m);PP.push(o)}o.on=1;o.m.visible=true;o.m.material.color.setHex(pick(cols));o.m.position.copy(pos);o.v=new THREE.Vector3(rand(-6,6),rand(-6,6),rand(-8,4));o.t=rand(0.5,1.1);o.m.scale.setScalar(rand(0.6,1.6))}}
 const FLY=[];function launch(obj,pos,v,life=1.8){FLY.push({obj,v,spin:new THREE.Vector3(rand(-38,38),rand(-38,38),rand(-38,38)),t:life});obj.position.copy(pos)}
@@ -175,11 +177,11 @@ function updFX(dt){for(const o of PP){if(!o.on)continue;o.t-=dt;o.v.multiplyScal
  for(const f of FLY.slice()){f.t-=dt;const p=f.obj.position;const out=new THREE.Vector3(p.x,p.y,0);const r=out.length()||1;f.v.addScaledVector(out.normalize(),18*dt);p.addScaledVector(f.v,dt);if(Math.hypot(p.x,p.y)>PR-0.3){const k=(PR-0.3)/Math.hypot(p.x,p.y);p.x*=k;p.y*=k;const n=new THREE.Vector3(p.x,p.y,0).normalize();const vn=f.v.dot(n);if(vn>0)f.v.addScaledVector(n,-vn*1.5);f.v.multiplyScalar(0.8)}
   f.obj.rotation.x+=f.spin.x*dt;f.obj.rotation.y+=f.spin.y*dt;f.obj.rotation.z+=f.spin.z*dt;if(f.t<=0){scene.remove(f.obj);FLY.splice(FLY.indexOf(f),1)}}}
 function crashObs(o){if(o.gone||o.bar)return;o.gone=true;const pos=o.g.position.clone();const inward=new THREE.Vector3(-pos.x,-pos.y,0).normalize();launch(o.g,pos,inward.multiplyScalar(rand(9,14)).add(new THREE.Vector3(rand(-5,5),rand(-3,3),-rand(14,26))),2.2);burst(pos,14,[0xffd23b,0xffffff,0xa8703f,0xff7a5a])}
-function tumble(r,why,big){if(r.tumble<=0&&r.flat<=0&&big){r.vy=rand(7,10.5);r.va+=rand(-2.5,2.5);const pos=r.m.g.position.clone();burst(pos,r.me?26:12,[0xffd23b,0xffffff,0xff7a5a,0xc8a070,0x8ad0ff]);if(r.me){shakeT=0.6;msg('💥 クラッシュ！！',1.2)}}
+function tumble(r,why,big){if(r.tumble<=0&&r.flat<=0&&big){r.vy=rand(7,10.5);r.va+=rand(-2.5,2.5);const pos=r.m.g.position.clone();burst(pos,r.me?26:12,[0xffd23b,0xffffff,0xff7a5a,0xc8a070,0x8ad0ff]);if(r.me){shakeT=0.6;msg('💥 クラッシュ！！',1.2);JUICE.hitStop(0.12);JUICE.spark(pos,3)}}
  if(r.tumble>0||r.flat>0)return;r.tumble=big?1.3:1.0;r.spin=new THREE.Vector3(rand(20,32)*(Math.random()<.5?-1:1),rand(-14,14),rand(-22,22));r.v*=0.93;
  if(r.me){msg(why,1.1);noise(.4,.2,500);tone(200,.4,'sawtooth',.07,0,80);say(pick(['うわー！','ぎゃー！','いてて！']))}}
-function flatten(r){if(r.flat>0)return;r.flat=1.0;r.tumble=0;r.v*=0.8;if(r.me){msg('ペチャンコ〜〜！',1.3);noise(.5,.25,200);tone(120,.5,'sine',.15,0,60);say('ぺちゃんこー')}}
-function finish(){state='done';const t=T-startT;const rank=racers.filter(r=>r.finT!=null&&r.finT<t).length+1;const rec=!best||t<best;if(rec){best=t;ls('pipe-best',best)}
+function flatten(r){if(r.flat>0)return;r.flat=1.0;r.tumble=0;r.v*=0.8;if(r.me){JUICE.hitStop(0.14);JUICE.shake(0.5);JUICE.flash(0.35);msg('ペチャンコ〜〜！',1.3);noise(.5,.25,200);tone(120,.5,'sine',.15,0,60);say('ぺちゃんこー')}}
+function finish(){state='done';if(P&&P.ai){P.ai=false;JUICE.afterimage(hero.b,false)}const t=T-startT;const rank=racers.filter(r=>r.finT!=null&&r.finT<t).length+1;const rec=!best||t<best;if(rec){best=t;ls('pipe-best',best)}
  $('rT').textContent=rank===1?'🏆 1い！ ゴール！':rank+'いで ゴール！';$('rP').innerHTML=`タイム <b>${t.toFixed(1)}びょう</b>　🦴 ${bones}こ　💥 ${kos}ひき<br>${rec?'🎉 さいこう きろく！':'さいこう きろく '+best.toFixed(1)+'びょう'}`;
  setTimeout(()=>{$('res').hidden=false},1200);[523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',.08,i*.12));say(rank===1?'いちい！ やったー！':'ゴール！')}
 $('go').onclick=start;$('again').onclick=start;
@@ -192,7 +194,7 @@ function stepRunner(r,dt){if(r.finT!=null&&!r.me){r.v*=0.97}
  else{let vm=r.vmax*(r.slow>0?0.55:1);if(r.boost>0)vm+=9;if(r.dash>0)vm+=5;r.v+=(vm-r.v)*Math.min(1,dt*(r.v<vm?1.6:2))}
  r.slow=Math.max(0,r.slow-dt);r.boost=Math.max(0,r.boost-dt);r.dash=Math.max(0,r.dash-dt);
  r.s+=r.v*dt;r.va-=Math.sin(r.a)*7*dt;r.va*=Math.max(0,1-dt*3.2);r.a+=r.va*dt;if(r.a>1.35){r.a=1.35;if(r.va>0)r.va*=-0.3}if(r.a<-1.35){r.a=-1.35;if(r.va<0)r.va*=-0.3}
- if(r.vy||r.y>0){r.vy-=20*dt;r.y+=r.vy*dt;if(r.y<0){r.y=0;r.vy=0}}
+ if(r.vy||r.y>0){r.vy-=20*dt;r.y+=r.vy*dt;if(r.y<0){if(r.me&&r.vy<-4){if(r.tumble<=0&&r.flat<=0)JUICE.squash(hero.b,0.3);JUICE.dust(r.m.g.position,6,0xffffff)}r.y=0;r.vy=0}}
  // rivals dodge a bit on their own
  if(!r.me&&r.tumble<=0){for(const o of obs){const d=o.s-r.s;if(d>0&&d<10&&!o.bar&&o.type!=='boost'&&o.type!=='bone'&&o.type!=='spring'&&o.type!=='fan'){let da=Math.atan2(Math.sin(r.a-o.a),Math.cos(r.a-o.a));if(Math.abs(da)<0.6&&Math.random()<0.75)r.va+=Math.sign(da||1)*dt*8;break}}}
  // obstacles
@@ -201,15 +203,15 @@ function stepRunner(r,dt){if(r.finT!=null&&!r.me){r.v*=0.97}
   const da=Math.abs(Math.atan2(Math.sin(r.a-o.a),Math.cos(r.a-o.a)))*PR;if(da>o.w)continue;o.hit[racers.indexOf(r)]=1;
   if(o.type==='crate'||o.type==='hurdle'){if(r.y>0.9&&o.type==='hurdle')continue;if(r.y>1.4)continue;tumble(r,o.type==='crate'?'はこに つまずいた〜！':'ハードルに ひっかかった〜！',true);crashObs(o)}
   else if(o.type==='banana'){if(r.y>0.4)continue;tumble(r,'バナナで ツルッ〜！',true);crashObs(o);if(r.me)noise(.2,.12,2500)}
-  else if(o.type==='ball'){tumble(r,'おおだまに ドカーン！',true);crashObs(o)}
-  else if(o.type==='car'||o.type==='carmove'){if(r.y>1.7)continue;tumble(r,o.type==='car'?'くるまに ドーン！':'くるまに はねられた〜！',true);crashObs(o);if(r.me){noise(.4,.25,400);tone(300,.3,'square',.08,0,200)}}
+  else if(o.type==='ball'){tumble(r,'おおだまに ドカーン！',true);crashObs(o);if(r.me)JUICE.slow(0.8,0.3)}
+  else if(o.type==='car'||o.type==='carmove'){if(r.y>1.7)continue;tumble(r,o.type==='car'?'くるまに ドーン！':'くるまに はねられた〜！',true);crashObs(o);if(r.me){JUICE.slow(0.8,0.3);noise(.4,.25,400);tone(300,.3,'square',.08,0,200)}}
   else if(o.type==='weight'){if(o.g.userData.wt.position.y>1.0){delete o.hit[racers.indexOf(r)];continue}flatten(r);crashObs(o);if(r.me){msg('どすーん！ ペチャンコ〜〜！',1.3)}}
-  else if(o.type==='spring'){r.vy=11;r.y=0.05;r.boost=Math.max(r.boost,1.2);if(r.me){msg('びよ〜〜ん！',1);tone(300,.5,'sine',.1,0,1200)}}
+  else if(o.type==='spring'){r.vy=11;r.y=0.05;r.boost=Math.max(r.boost,1.2);if(r.me){JUICE.stretch(hero.b,0.35,0.35);msg('びよ〜〜ん！',1);tone(300,.5,'sine',.1,0,1200)}}
   else if(o.type==='fan'){delete o.hit[racers.indexOf(r)];continue}
   else if(o.type==='cones'){if(r.y>0.6)continue;tumble(r,'コーンに つまずいた〜！',true);crashObs(o)}
   else if(o.type==='slime'){r.slow=1.6;if(r.me){msg('ネバネバ〜…',0.9);noise(.4,.06,300)}}
   else if(o.type==='boost'){r.boost=1.6;if(r.me){msg('ギュイーン！！',0.8);tone(300,.5,'sawtooth',.07,0,1400)}}
-  else if(o.type==='bone'&&r.me){bones++;o.g.visible=false;tone(1320,.1,'square',.05);tone(1760,.15,'square',.05,.08)}}
+  else if(o.type==='bone'&&r.me){bones++;o.g.visible=false;JUICE.pop(o.g.position,'+1',{size:30});JUICE.suck(o.g.position,$('bn'),'🦴');tone(1320,.1,'square',.05);tone(1760,.15,'square',.05,.08)}}
  if(r.s>=LEN&&r.finT==null){r.finT=T-startT;if(r.me)finish()}}
 function poseRunner(r,dt){const m=r.m;wallPos(r.s,r.a,0,m.g.position);m.g.position.addScaledVector(upAt(r.a),r.y);orient(m.g,r.a);
  const ph=(r.ph+=dt*(4+r.v*0.6));
@@ -233,7 +235,7 @@ function update(dt){T+=dt;if(msgT>0&&(msgT-=dt)<=0)$('msg').style.opacity=0;
    for(const r of racers){if(r.tumble>0||r.flat>0)continue;const ds=j.s-r.s,da=Math.atan2(Math.sin(r.a-j.a),Math.cos(r.a-j.a));if(ds<0.9&&ds>-0.6&&Math.abs(da)*PR<1.1&&r.v>j.v+1){
      const pos=j.m.g.position.clone();const side=new THREE.Vector3(Math.cos(j.a),Math.sin(j.a),0).multiplyScalar(Math.sign(-da||1)*rand(7,11));const inward=new THREE.Vector3(-pos.x,-pos.y,0).normalize().multiplyScalar(rand(5,8));
      launch(j.m.g,pos,side.add(inward).add(new THREE.Vector3(0,0,-r.v*1.1)),2);burst(pos,16,[0xffd23b,0xffffff,0xff9ab8]);jogs.splice(jogs.indexOf(j),1);r.v*=0.97;
-     if(r.me){kos++;shakeT=0.35;msg(pick(['ドカーン！ ななめに ふっとんだ〜！','どいて どいて〜！','ボカーン！']),1);noise(.35,.2,500);tone(220,.3,'square',.08,0,90)}break}}
+     if(r.me){kos++;shakeT=0.35;ramN=T-ramT<2.5?ramN+1:1;ramT=T;JUICE.combo(ramN,'ボカーン！');JUICE.pop(pos,ramN>1?ramN+'れんぱつ！':'ボカーン！',{color:'#ff9ab8',size:26});JUICE.hitStop(0.05);JUICE.spark(pos,2.5);msg(pick(['ドカーン！ ななめに ふっとんだ〜！','どいて どいて〜！','ボカーン！']),1);noise(.35,.2,500);tone(220,.3,'square',.08,0,90)}break}}
    if(jogs.includes(j)&&j.s<P.s-30){scene.remove(j.m.g);jogs.splice(jogs.indexOf(j),1)}}
   updFX(dt);
   // fat cats roll in from behind
@@ -244,13 +246,15 @@ function update(dt){T+=dt;if(msgT>0&&(msgT-=dt)<=0)$('msg').style.opacity=0;
   for(const r of racers)poseRunner(r,dt);
   if(state==='play'){const t=T-startT;$('tm').textContent=t.toFixed(1)+'びょう';$('spd').textContent=Math.round(P.v*3.6)+'km/h';$('bn').textContent='🦴 '+bones;const rank=racers.filter(r=>!r.me&&r.s>P.s).length+1;$('rank').textContent=rank+'い';
    racers.forEach(r=>{r.icon.style.left=(Math.min(1,r.s/LEN)*100)+'%'});
+   const ai=(P.dash>0||P.boost>0)&&P.tumble<=0&&P.flat<=0;if(ai!==!!P.ai){P.ai=ai;JUICE.afterimage(hero.b,ai,{n:3,gap:0.03,color:0x8ad0ff})}
+   if(!halfDone&&P.s>=LEN/2){halfDone=true;JUICE.banner('はんぶん！','あと '+(LEN/2)+'メートル')}
    if(Math.random()<dt*P.v*0.4&&P.tumble<=0)tone(150+Math.random()*60,.03,'square',.03)}}
  else if(!hero){}
  // camera rides behind the dog and turns with it so the dog stays at the bottom
  if(P){const cp=new THREE.Vector3(0,-PR+2.9,-(P.s-6.8));if(!camInit){camP.copy(cp);camInit=true}camP.copy(cp);camera.position.copy(camP);if(shakeT>0){shakeT-=dt;camera.position.x+=(Math.random()-.5)*shakeT;camera.position.y+=(Math.random()-.5)*shakeT}camera.up.set(0,1,0);camera.lookAt(0,-PR+1.3,-(P.s+9));const fv=62+clamp((P.v-18)*1.4,0,20)+(P.boost>0?6:0);camera.fov+=(fv-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix();updLines()}
  else{camera.position.set(0,-2,8+(-T*20%60));camera.up.set(0,1,0);camera.lookAt(0,-2,camera.position.z-10)}}
-let last=performance.now();function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);renderer.render(scene,camera)}requestAnimationFrame(frame);
-window.__Q={step:dt=>{update(dt);renderer.render(scene,camera)},start,get P(){return P},get racers(){return racers},get obs(){return obs},get state(){return state},LEN};
+let last=performance.now();function frame(now){requestAnimationFrame(frame);const dt=JUICE.time(Math.min(.05,(now-last)/1000));last=now;update(dt);JUICE.update(dt);JUICE.applyShake(camera,dt);renderer.render(scene,camera)}requestAnimationFrame(frame);
+window.__Q={step:dt=>{dt=JUICE.time(dt);update(dt);JUICE.update(dt);JUICE.applyShake(camera,dt);renderer.render(scene,camera)},start,get P(){return P},get racers(){return racers},get obs(){return obs},get state(){return state},LEN};
 })();
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('../sw.js').catch(()=>{}));</script>

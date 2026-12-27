@@ -61,6 +61,8 @@ canvas{display:block;width:100vw;height:100vh}
 <div class="ov" id="endV" hidden><div class="card"><h1>🌕 つきを たべちゃった！？</h1><p id="endT"></p><button class="big" id="endOk">🐸 まだ あそぶ！</button></div></div>
 <div id="load">よみこみちゅう…</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../juice.js"></script>
+<style>.jz-banner{top:37%}</style>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -208,7 +210,7 @@ function updTongue(dt){if(!tong){TONG.visible=false;return}tong.t+=dt;const mp=m
  const OUT=0.13,IN=0.17;
  if(tong.moon){target=MOON.position.clone();const L=target.distanceTo(mp);const u=tong.t<0.5?tong.t/0.5:Math.max(0,1-(tong.t-0.5)/1.4);len=L*u;if(tong.t>0.5&&!tong.got){tong.got=1;eatMoon()}if(tong.t>0.5){MOON.position.copy(mp).add(target.sub(mp).multiplyScalar(u));target=MOON.position.clone();len=MOON.position.distanceTo(mp)}if(tong.t>1.9){MOON.visible=false;tong=null;TONG.visible=false;return}}
  else if(tong.miss){const u=tong.t<OUT?tong.t/OUT:Math.max(0,1-(tong.t-OUT)/IN);len=tong.len*u;target=mp.clone().addScaledVector(tong.dir,len);if(tong.t>OUT+IN){tong=null;TONG.visible=false;return}}
- else{const o=tong.o;const p=o.m.position;if(tong.t<OUT){target=p.clone();len=p.distanceTo(mp)*(tong.t/OUT)}else{if(!tong.got){tong.got=1;tong.L=p.distanceTo(mp);o.eaten=1;SFX.kero()}const u=Math.max(0,1-(tong.t-OUT)/IN);len=tong.L*u;target=null;
+ else{const o=tong.o;const p=o.m.position;if(tong.t<OUT){target=p.clone();len=p.distanceTo(mp)*(tong.t/OUT)}else{if(!tong.got){tong.got=1;tong.L=p.distanceTo(mp);o.eaten=1;SFX.kero();JUICE.hitStop(0.06);JUICE.spark(p,1.2*F.s)}const u=Math.max(0,1-(tong.t-OUT)/IN);len=tong.L*u;target=null;
    const dir=tong.dir||(tong.dir=p.clone().sub(mp).normalize());o.m.position.copy(mp).addScaledVector(dir,len);if(tong.t>OUT+IN){gulp(o);tong=null;TONG.visible=false;return}}}
  TONG.visible=true;const dir=(target?target.clone().sub(mp):(tong.dir||new V3(0,0,1)).clone().multiplyScalar(len));const L=Math.max(0.01,target?Math.min(len,dir.length()):len);dir.normalize();
  // TONG lives in frog space: convert direction
@@ -216,13 +218,14 @@ function updTongue(dt){if(!tong){TONG.visible=false;return}tong.t+=dt;const mp=m
  TONG.quaternion.setFromUnitVectors(new V3(0,0,1),ld);TBody.scale.set(0.07,ll,0.07);TBody.position.set(0,0,ll/2);TTip.position.set(0,0,ll)}
 function gulp(o){scene.remove(o.m);CR.splice(CR.indexOf(o),1);respawnQ.push({k:o.k,t:rand(2,5)});const d=KD[o.k];SFX.gulp();FL.sac.userData.t=0.6;
  const first=!SV.zk[o.k];SV.zk[o.k]=(SV.zk[o.k]||0)+1;SV.eaten++;SV.xp+=d.xp;
+ JV.set(F.x,F.y+1.2*F.s,F.z);JUICE.pop(JV,'+'+d.xp,{size:30});JUICE.suck(JV,$('xp'),d.ic);eatN=tt-eatT<3?eatN+1:1;eatT=tt;JUICE.combo(eatN,'パクパク！');
  toast(first?`はじめて！ ${d.ic} ${d.nm} パクッ！`:pick([`${d.nm} パクッ！`,'ごっくん！','おいしい〜！','パクッ！']),first?1.6:0.8,first?d.nm+' はじめて たべた':false);
  if(first)burst(F.x,F.y+F.s,F.z,[0xffd23b,0xffffff,0x8ae85a],18,3*F.s,2*F.s,0.6*F.s,0.8);
  if(SV.lv<LV.length-1&&SV.xp>=LV[SV.lv].need)levelUp();save();updHud()}
-function levelUp(){SV.xp-=LV[SV.lv].need;SV.lv++;F.mode='grow';F.growT=0;F.s0=F.s;F.sT=LV[SV.lv].s;SFX.lvup();toast(`ぐんぐん〜！ ${LV[SV.lv].nm}に なった！`,2.2,LV[SV.lv].nm+'に なった');
+function levelUp(){SV.xp-=LV[SV.lv].need;SV.lv++;F.mode='grow';F.growT=0;F.s0=F.s;F.sT=LV[SV.lv].s;SFX.lvup();toast(`ぐんぐん〜！ ${LV[SV.lv].nm}に なった！`,2.2,LV[SV.lv].nm+'に なった');JUICE.banner('レベルアップ！',LV[SV.lv].nm);JUICE.flash(0.35,'#fff6b0');
  setTimeout(()=>{const nw=KEYS.filter(k=>KD[k].lv===SV.lv&&k!=='tsuki').map(k=>KD[k].nm);if(nw.length)toast('たべられる: '+nw.join('、'),2.2)},2300);
  syncCritters();if(SV.lv>=6){MOON.visible=true;setTimeout(()=>toast('そらの つきも たべられるかも…？',2.4,'つきも たべられるかも'),4800)}}
-function eatMoon(){toast('つきを パクッ！？！？',2,'つきを たべちゃった');SFX.gulp();SFX.lvup();scene.background.set(0x10183a);scene.fog.color.set(0x10183a);SV.zk.tsuki=(SV.zk.tsuki||0)+1;const first=!SV.cleared;SV.cleared=1;save();
+function eatMoon(){toast('つきを パクッ！？！？',2,'つきを たべちゃった');JUICE.hitStop(0.14);JUICE.shake(0.6*F.s);JUICE.flash(0.7,'#fff3b0');SFX.gulp();SFX.lvup();scene.background.set(0x10183a);scene.fog.color.set(0x10183a);SV.zk.tsuki=(SV.zk.tsuki||0)+1;const first=!SV.cleared;SV.cleared=1;save();
  setTimeout(()=>{$('endT').innerHTML=`ちっちゃな カエルが こんなに おおきく なって…<br>とうとう <b>つき</b>まで たべちゃった！🐸🌕<br>たべた かず <b>${SV.eaten}</b>　ずかん <b>${zkCount()}/${KEYS.length}</b><br><br>…ケロッ。ペッ！ つきは そらに もどしておいたよ。`;$('endV').hidden=false;F.mode='end'},2600)}
 // ---------- input: pull back & release to jump, tap = tongue ----------
 let drag=null;
@@ -242,8 +245,8 @@ function previewArc(j){const v=jumpVel(j);let x=F.x,y=F.y,z=F.z;const dt=0.07;fo
 function onPad(x,z){return PADS.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+0.3*F.s)}
 function physF(dt){if(F.mode!=='air')return;F.air+=dt;F.vy-=G*dt;F.x+=F.vx*dt;F.y+=F.vy*dt;F.z+=F.vz*dt;
  const r=Math.hypot(F.x,F.z);if(r>WR){F.x*=WR/r;F.z*=WR/r;F.vx*=-0.4;F.vz*=-0.4;toast('この さきは やま！',0.8)}
- if(F.vy<0){for(const m of MUSH){if(Math.hypot(m.x-F.x,m.z-F.z)<m.r+0.3*F.s&&F.y<m.top+0.3&&F.y>m.top-1.2){F.y=m.top;F.vy=Math.max(-F.vy*1.05,14*jumpK());SFX.boing();m.sq=1;toast('ボヨーン！',0.7);return}}}
- if(F.y<=0.08&&F.vy<=0){const inPond=Math.hypot(F.x,F.z)<POND;if(inPond&&!onPad(F.x,F.z)){F.y=-0.05*F.s;F.swim=1;splash(F.x,F.z,Math.min(3,0.5+F.s*0.3));SFX.splash();if(F.air>0.4&&Math.random()<0.4)toast('ポチャン！',0.6)}else{F.y=inPond?0.1:0;F.swim=0;SFX.land();for(let i=0;i<5;i++)part(F.x,0.1,F.z,rand(-1,1)*F.s,rand(0.5,1.5)*F.s,rand(-1,1)*F.s,0xc8e8a0,0.4,F.s*0.6,6)}
+ if(F.vy<0){for(const m of MUSH){if(Math.hypot(m.x-F.x,m.z-F.z)<m.r+0.3*F.s&&F.y<m.top+0.3&&F.y>m.top-1.2){F.y=m.top;F.vy=Math.max(-F.vy*1.05,14*jumpK());SFX.boing();m.sq=1;FB.scale.set(1,1,1);JUICE.stretch(FB,0.3);toast('ボヨーン！',0.7);return}}}
+ if(F.y<=0.08&&F.vy<=0){const inPond=Math.hypot(F.x,F.z)<POND;if(inPond&&!onPad(F.x,F.z)){F.y=-0.05*F.s;F.swim=1;splash(F.x,F.z,Math.min(3,0.5+F.s*0.3));SFX.splash();if(F.air>0.4&&Math.random()<0.4)toast('ポチャン！',0.6)}else{F.y=inPond?0.1:0;F.swim=0;SFX.land();for(let i=0;i<5;i++)part(F.x,0.1,F.z,rand(-1,1)*F.s,rand(0.5,1.5)*F.s,rand(-1,1)*F.s,0xc8e8a0,0.4,F.s*0.6,6);if(F.air>0.25){FB.scale.set(1,1,1);JUICE.squash(FB,0.3);JV.set(F.x,F.y,F.z);JUICE.dust(JV,6,0xe8e0c0,{size:F.s,speed:1.6*F.s})}}
   F.vx=F.vy=F.vz=0;F.mode='idle';F.lt=0}}
 // ---------- rain ----------
 let rain=0,rainCD=90,RD=[];{const m=new THREE.MeshBasicMaterial({color:0xcfe8ff});for(let i=0;i<70;i++){const d=box(0.04,0.8,0.04,m,0,-10,0);d.visible=false;RD.push(d)}}
@@ -278,7 +281,7 @@ bind($('beroB'),shootTongue);bind($('keroB'),()=>{audio();SFX.kero();FL.sac.user
 addEventListener('keydown',e=>{if(e.code==='Space')shootTongue()});
 function tStat(){$('tStat').innerHTML=`いまの カエル: <b>${LV[SV.lv].nm}</b>（${sizeTxt(LV[SV.lv].s)}）　📖 ${zkCount()}/${KEYS.length}${SV.cleared?'　👑':''}`}
 // ---------- loop ----------
-let last=performance.now(),tt=0;
+let last=performance.now(),tt=0,eatN=0,eatT=-9;const JV=new V3();
 function step(dt){tt+=dt;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
  if(playing){if(drag&&F.mode==='idle'){const dx=drag.cx-drag.x,dy=drag.cy-drag.y;if(Math.hypot(dx,dy)>=18){const j=aimFrom(dx,dy);previewArc(j);F.yaw=Math.atan2(j.dir.x,j.dir.z);$('pow').hidden=false;$('pow').firstChild.style.width=(j.pow*100)+'%'}}
   const n=3;for(let i=0;i<n;i++)physF(dt/n);
@@ -297,8 +300,8 @@ function step(dt){tt+=dt;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.o
  for(const m of MUSH){if(m.sq){m.sq=Math.max(0,m.sq-dt*3);m.g.scale.y=1-Math.sin(m.sq*Math.PI)*0.3}}
  if(MOON.visible&&!(tong&&tong.moon))MOON.position.y=150+Math.sin(tt*0.3)*3;
  updParts(dt);if(playing||F.mode==='end')updCam(dt);else{const a=tt*0.1;camera.position.set(Math.cos(a)*30,10,Math.sin(a)*30);camera.lookAt(0,1,0)}}
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-last)/1000);last=now;step(dt);renderer.render(scene,camera)}
-F.s=F.sT=LV[SV.lv].s;FROG.scale.setScalar(F.s);syncCritters();tStat();$('load').hidden=true;requestAnimationFrame(frame);
+function frame(now){requestAnimationFrame(frame);let dt=Math.min(0.05,(now-last)/1000);last=now;dt=JUICE.time(dt);step(dt);JUICE.update(dt);JUICE.applyShake(camera,dt);renderer.render(scene,camera)}
+JUICE.init({scene,camera});F.s=F.sT=LV[SV.lv].s;FROG.scale.setScalar(F.s);syncCritters();tStat();$('load').hidden=true;requestAnimationFrame(frame);
 window.__K={F,SV,KD,step,start,jump,aimFrom,shootTongue,get CR(){return CR},scene,camera,renderer,levelUp,MOON,get tong(){return tong},syncCritters,get camYaw(){return camYaw}};
 document.addEventListener('visibilitychange',()=>{try{if(document.hidden){if(ac&&ac.state==='running')ac.suspend();if(window.speechSynthesis)speechSynthesis.cancel()}else if(ac&&ac.state==='suspended')ac.resume()}catch(e){}});addEventListener('pagehide',()=>{try{if(ac)ac.suspend();if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}});
 })();

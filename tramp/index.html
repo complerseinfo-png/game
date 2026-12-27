@@ -56,6 +56,7 @@ ul{text-align:left;font-size:16px;line-height:1.6;margin:8px 0;padding-left:1.2e
  <button class="big" id="go">あそぶ！</button></div></div>
 <div id="loading">よみこみちゅう…</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../juice.js"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id);const MOBILE=/Android|Silk|Mobile|Tablet|iPad|KF[A-Z]/i.test(navigator.userAgent);
@@ -166,10 +167,10 @@ const FLIP_DUR=0.55;
 function trickName(){const n=[];if(flipDone.f)n.push(`まえくるん×${flipDone.f}`);if(flipDone.b)n.push(`うしろくるん×${flipDone.b}`);if(flipDone.t)n.push(`ひねり×${flipDone.t}`);return n.join(' ＋ ')}
 function land(){
   const busy=flips.length>0;
-  if(busy){state='fail';failT=0;combo=0;S.fail();toast('ずっこけ〜！',1.4);judge('','#fff');contactT=0;return}
+  if(busy){state='fail';failT=0;combo=0;S.fail();toast('ずっこけ〜！',1.4);JUICE.hitStop(0.12);JUICE.shake(0.25);_jv.set(0,MAT_Y+0.4,0);JUICE.spark(_jv,2.2);perfN=0;JUICE.comboEnd();judge('','#fff');contactT=0;return}
   const tc=flipDone.f+flipDone.b+flipDone.t;if(tc){combo++;const pts=Math.round((flipDone.f*100+flipDone.b*120+flipDone.t*80)*(1+Math.log10(1+h))*(1+combo*0.1));score+=pts;S.land();
-    $('tricks').textContent=`${trickName()}  +${pts}`;setTimeout(()=>$('tricks').textContent='',1400)}
-  state='contact';contactT=0}
+    $('tricks').textContent=`${trickName()}  +${pts}`;_jv.set(0,MAT_Y+1.2,0);JUICE.pop(_jv,'+'+pts,{size:32});JUICE.suck(_jv,$('hS'),'⭐');setTimeout(()=>$('tricks').textContent='',1400)}
+  state='contact';contactT=0;JUICE.squash(boy,0.25,0.3)}
 // ---------- camera ----------
 let camPitch=0,camD=7;const look=new THREE.Vector3();
 function updCam(dt){const y=boy.position.y;let tgt,pos;
@@ -181,7 +182,8 @@ function updCam(dt){const y=boy.position.y;let tgt,pos;
   camera.far=Math.max(12000,y*4+MOONR*(y>1e8?3:0));camera.near=0.1;camera.updateProjectionMatrix();stars.position.copy(camera.position)}
 // ---------- loop ----------
 let last=performance.now();const _c=new THREE.Color(),DAY=new THREE.Color(0x8fd0ff),HIGH=new THREE.Color(0x1a3a8a),SPACE=new THREE.Color(0x02030a);
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-last)/1000);last=now;clock+=dt;
+let perfN=0;const _jv=new THREE.Vector3();
+function frame(now){requestAnimationFrame(frame);let dt=Math.min(0.05,(now-last)/1000);last=now;dt=JUICE.time(dt);clock+=dt;
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}if(judgeT>0){judgeT-=dt;if(judgeT<=0)$('judge').style.opacity=0}
   for(const f of ANIM)f(dt);
   birds.forEach(o=>{o.a+=o.sp*dt;o.b.position.set(Math.cos(o.a)*o.rad,o.y+Math.sin(o.a*3)*4,Math.sin(o.a)*o.rad-20);o.b.rotation.y=-o.a;const w=Math.sin(clock*10+o.rad)*0.6;o.l.rotation.x=w;o.r.rotation.x=-w});
@@ -194,18 +196,18 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-las
       if(k>=1){flipDone[f.kind]++;flips.shift();piv.rotation.set(0,0,0)}pose('tuck',Math.min(1,dt*14))}
     else pose(p<0.45?'up':p<0.85?'star':'stand',Math.min(1,dt*6));
     // milestones
-    while(milestone<MILES.length&&boyY>=MILES[milestone][0]){toast(MILES[milestone][1],2.2);S.mile();if(MILES[milestone][0]>=MOON-10)touchMoon=true;milestone++}
+    while(milestone<MILES.length&&boyY>=MILES[milestone][0]){toast(MILES[milestone][1],2.2);S.mile();if(MILES[milestone][0]>=MOON-10){touchMoon=true;JUICE.flash(0.6,'#fff8d0')}milestone++}
     best=Math.max(best,boyY);
     const remain=flightD-flightT;$('jump').classList.toggle('ready',remain<0.35);
     if(p>=1){boyY=0;land()}}
   else if(state==='contact'){contactT+=dt;const CT=0.3;const k=Math.min(1,contactT/CT);const d=clamp(0.18+Math.log(1+h)*0.06,0.18,0.55);depress=Math.sin(k*Math.PI)*d;boyY=-depress;
     pose('squat',Math.min(1,dt*20));$('jump').classList.remove('ready');$('jump').classList.add('now');
     if(k>=1){$('jump').classList.remove('now');const mid=clock-CT/2,dtp=pressAt-mid;let nh;
-      if(Math.abs(dtp)<0.17){nh=h*(h<100?1.45:h<10000?1.7:2.2)+0.6;judge('ぴったり！','#ffe14a');S.perfect()}
-      else if(dtp>-0.45&&dtp<0.3){nh=h*1.15+0.3;judge('いいね','#9aff7a');S.good()}
-      else{nh=Math.max(0.6,h*0.6);if(h>2)judge(dtp<0?'はやすぎ':'もうすこし はやく','#ffffff')}
+      if(Math.abs(dtp)<0.17){nh=h*(h<100?1.45:h<10000?1.7:2.2)+0.6;judge('ぴったり！','#ffe14a');S.perfect();perfN++;_jv.set(0,MAT_Y+0.1,0);JUICE.spark(_jv,3);JUICE.burst(_jv,12,[0xffe14a,0xffffff,0x9aff7a],{speed:3,up:3,life:0.6,size:0.8});JUICE.combo(perfN,'ぴったり！')}
+      else if(dtp>-0.45&&dtp<0.3){nh=h*1.15+0.3;judge('いいね','#9aff7a');S.good();perfN=0}
+      else{nh=Math.max(0.6,h*0.6);if(h>2)judge(dtp<0?'はやすぎ':'もうすこし はやく','#ffffff');perfN=0}
       if(touchMoon){nh=Math.max(0.6,h*0.6);touchMoon=false}
-      launch(nh)}}
+      launch(nh);JUICE.stretch(boy,0.25,0.35)}}
   else if(state==='fail'){failT+=dt;const k=Math.min(1,failT/1.3);boyY=Math.max(0,Math.sin(k*Math.PI)*0.7);depress=failT<0.2?Math.sin(failT/0.2*Math.PI)*0.3:0;
     piv.rotation.set(0,piv.rotation.y,lerp(piv.rotation.z%TAU,Math.PI/2,Math.min(1,dt*8)));pose('flat',Math.min(1,dt*8));if(k>=1){piv.rotation.set(0,0,0);flips=[];launch(0.8)}}
   else if(state==='title'){const p=(clock*0.9)%1;boyY=1.2*4*p*(1-p);pose(p<0.5?'up':'star',dt*6)}
@@ -219,9 +221,9 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-las
   if(wind&&!muted){const sp=state==='air'?Math.abs(h*4*(1-2*flightT/flightD))/flightD:0;wind.g.gain.value=clamp(Math.log(1+sp)*0.01,0,0.06);wind.f.frequency.value=300+Math.min(2000,sp)}
   $('hH').textContent=fmt(Math.max(0,boyY));$('hB').textContent=fmt(best);$('hS').textContent=score;
   const lv=v=>clamp(Math.log10(1+v)/Math.log10(1+MOON),0,1);$('altDot').style.top=(100-lv(boyY)*100)+'%';$('altBest').style.top=(100-lv(best)*100)+'%';
-  updCam(dt);renderer.render(scene,camera);
+  updCam(dt);JUICE.update(dt);JUICE.applyShake(camera,dt);renderer.render(scene,camera);
   if(best>0)try{localStorage.setItem('trampBest',best)}catch(e){}}
-setMat(0);resize();$('loading').hidden=true;requestAnimationFrame(frame);
+JUICE.init({scene,camera});setMat(0);resize();$('loading').hidden=true;requestAnimationFrame(frame);
 window.__T={get state(){return state},press,trick,get h(){return h},set h(v){h=v},get flightT(){return flightT},set flightT(v){flightT=v},get flightD(){return flightD},launch,get y(){return boyY},start};
 })();
 </script><script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('../sw.js').catch(()=>{}));</script>

@@ -54,6 +54,7 @@ canvas{display:block;width:100vw;height:100vh}
  <button class="big" id="go">あそぶ！</button></div></div>
 <div id="load">よみこみちゅう…</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../juice.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -168,7 +169,7 @@ function updObj(dt){const lv=crazyLv();
    if(k.paper||k.leaf){o.v.y+=(w*2.2-5)*dt}else if(k.float){o.v.y+=(0.6+w*0.3)*dt*2-1.5*dt}else o.v.y-=20*dt;
    if(lv>=3)vortex(p,o,dt,1);
    o.v.multiplyScalar(Math.exp(-dt*(p.y<=0.01&&!k.paper?3:0.6)));p.addScaledVector(o.v,dt);
-   if(p.y<0){p.y=0;o.v.y=0}const walls=F.walls<0.3;const top=walls?RM.h-1.5:80;if(p.y>top){p.y=top;o.v.y=-Math.abs(o.v.y)*0.3}
+   if(p.y<0){if(o.v.y<-4&&!k.paper&&!k.leaf&&!k.float){JUICE.squash(o.mesh,0.3);JUICE.dust(p,6)}p.y=0;o.v.y=0}const walls=F.walls<0.3;const top=walls?RM.h-1.5:80;if(p.y>top){p.y=top;o.v.y=-Math.abs(o.v.y)*0.3}
    if(walls){if(p.x<RM.x0+0.8){p.x=RM.x0+0.8;o.v.x*=-0.5}if(p.x>RM.x1-0.8){p.x=RM.x1-0.8;o.v.x*=-0.5}if(p.z<RM.z0+0.8){p.z=RM.z0+0.8;o.v.z*=-0.5}}if(p.z>10.5&&walls){p.z=10.5;o.v.z*=-0.5}
    if(Math.hypot(p.x-FAN.position.x,p.z-FAN.position.z)<1.6&&p.y<5){const a=Math.atan2(p.x-FAN.position.x,p.z-FAN.position.z);p.x=FAN.position.x+Math.sin(a)*1.6;p.z=FAN.position.z+Math.cos(a)*1.6}
    if(k.paper){o.mesh.rotation.x+=o.v.y*dt*0.8;o.mesh.rotation.z+=o.v.x*dt*0.6}else if(!k.float&&p.y>0.05){o.mesh.rotation.x+=dt*o.v.length()*0.8}}
@@ -190,7 +191,7 @@ const CAT=grp(4.5,0,6);{const c=lam(0x8a8a90);const b=sph(1,c,0,0.7,0,CAT,1.1,0.
  const t=grp(-0.9,0.7,0,CAT);cyl(0.12,1.4,c,0,0.7,0,t);t.rotation.z=0.5;CAT.userData={tail:t,hd,v:new V3(),air:0,home:new V3(4.5,0,6)};CAT.rotation.y=-2.2}
 // ================= controls =================
 function setLevel(l){audio();const old=level;level=l;beep(l>3?1600:2400);if(l===0){say('とめます',true)}else if(old===0)say(l+'で まわします',true);
- if(old<=3&&l>3)toast('え！？ 3より つよい！？ ありえない ゾーン！',1.8,'ありえない ゾーン');if(l>=999&&old<999)toast('かぜの つよさ ∞（むげんだい）！！！',2,'むげんだい');updUI()}
+ if(old<=3&&l>3){JUICE.flash(0.4,'#d8f4ff');JUICE.shake(0.3)}if(old<=3&&l>3)toast('え！？ 3より つよい！？ ありえない ゾーン！',1.8,'ありえない ゾーン');if(l>=999&&old<999){JUICE.flash(0.55,'#ffffff');JUICE.shake(0.6)}if(l>=999&&old<999)toast('かぜの つよさ ∞（むげんだい）！！！',2,'むげんだい');updUI()}
 $('panel').querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>setLevel(+b.dataset.s)));
 let rep=null;const upStep=()=>{if(!started)return;const i=SPEEDS.indexOf(level);if(i<SPEEDS.length-1)setLevel(SPEEDS[i+1])};
 const bindHold=(el,fn,up)=>{el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audio();el.classList.add('prs');fn()});['pointerup','pointercancel','pointerleave'].forEach(n=>el.addEventListener(n,()=>{el.classList.remove('prs');up&&up()}))};
@@ -218,11 +219,11 @@ function step(dt){tt+=dt;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.o
  // recoil: the fan slides back in a crazy wind
  if(lv>=2){F.slide=Math.min(3,F.slide+dt*0.15*lv);if(!F.m2){F.m2=1;toast('せんぷうきが うしろに すべってる〜！',1.4,'すべってる')}}else{F.slide=Math.max(0,F.slide-dt*0.5);F.m2=0}FAN.position.z=-F.slide;
  FAN.position.x=lv>=2?Math.sin(tt*40)*0.03*lv:0;shake=lv>=2?0.04*lv:0;
- if(lv>=3&&!F.m3){F.m3=1;toast('へやの なかに たいふうが できた〜〜！',1.8,'たいふうだ')}if(lv<3)F.m3=0;
+ if(lv>=3&&!F.m3){F.m3=1;JUICE.shake(0.4);toast('へやの なかに たいふうが できた〜〜！',1.8,'たいふうだ')}if(lv<3)F.m3=0;
  // the walls blow away at infinity, and come back afterwards
- if(lv>=4){F.wallT+=dt;if(F.wallT>1.5&&F.walls<1){if(F.walls===0){toast('いえの かべが ふきとんだ〜〜！？',2,'かべが ふきとんだ');noise(1.5,.3,200,.5)}F.walls=Math.min(1,F.walls+dt*0.6)}}else{F.wallT=0;if(F.walls>0){F.walls=Math.max(0,F.walls-dt*0.5);if(F.walls===0)toast('かべが もどってきた！ ふ〜、もとどおり',1.8,'もとどおり')}}
+ if(lv>=4){F.wallT+=dt;if(F.wallT>1.5&&F.walls<1){if(F.walls===0){JUICE.hitStop(0.14);JUICE.shake(0.9);JUICE.flash(0.5);JUICE.slow(0.8,0.3);toast('いえの かべが ふきとんだ〜〜！？',2,'かべが ふきとんだ');noise(1.5,.3,200,.5)}F.walls=Math.min(1,F.walls+dt*0.6)}}else{F.wallT=0;if(F.walls>0){F.walls=Math.max(0,F.walls-dt*0.5);if(F.walls===0)toast('かべが もどってきた！ ふ〜、もとどおり',1.8,'もとどおり')}}
  WALLS.forEach((w,i)=>{const h=w.userData.home;const k=F.walls;const dir=[new V3(0,6,-40),new V3(-40,8,0),new V3(40,8,0),new V3(0,40,10)][i];w.position.copy(h.p).addScaledVector(dir,k*k);w.rotation.set(h.r.x+k*k*(i+1)*1.7,h.r.y+k*k*2.3,h.r.z+k*k*(i%2?3:-3))});
- BOOKS.forEach((b,i)=>{if(lv>=2&&!b.fly&&Math.random()<dt*0.8){b.fly=1;b.v.set(rand(-1,1),2,rand(2,5))}if(F.walls>0.05&&!b.fly){b.fly=1}if(b.fly){b.v.y-=12*dt;if(lv>=3)vortex(b.m.position,b,dt,1);b.m.position.addScaledVector(b.v,dt);b.v.multiplyScalar(Math.exp(-dt*0.5));if(b.m.position.y<0.6){b.m.position.y=0.6;b.v.y=0;b.v.multiplyScalar(0.8)}b.m.rotation.x+=dt*b.v.length()*0.5;if(F.walls<0.3){b.m.position.x=clamp(b.m.position.x,RM.x0+0.5,RM.x1-0.5);b.m.position.z=clamp(b.m.position.z,RM.z0+0.5,10.5);b.m.position.y=Math.min(b.m.position.y,RM.h-0.6)}}
+ BOOKS.forEach((b,i)=>{if(lv>=2&&!b.fly&&Math.random()<dt*0.8){b.fly=1;b.v.set(rand(-1,1),2,rand(2,5))}if(F.walls>0.05&&!b.fly){b.fly=1}if(b.fly){b.v.y-=12*dt;if(lv>=3)vortex(b.m.position,b,dt,1);b.m.position.addScaledVector(b.v,dt);b.v.multiplyScalar(Math.exp(-dt*0.5));if(b.m.position.y<0.6){if(b.v.y<-6)JUICE.dust(b.m.position,4);b.m.position.y=0.6;b.v.y=0;b.v.multiplyScalar(0.8)}b.m.rotation.x+=dt*b.v.length()*0.5;if(F.walls<0.3){b.m.position.x=clamp(b.m.position.x,RM.x0+0.5,RM.x1-0.5);b.m.position.z=clamp(b.m.position.z,RM.z0+0.5,10.5);b.m.position.y=Math.min(b.m.position.y,RM.h-0.6)}}
   if(lv===0&&level===0&&b.fly&&F.walls===0){b.fly=0;b.m.position.copy(b.home);b.m.rotation.set(0,0,0);b.v.set(0,0,0)}});
  // curtains
  const back=WALLS[0];back.userData.cur.forEach((c,i)=>{const w=windAt(7+(i?4.2:-4.2),5.8,RM.z0+0.6);c.rotation.x=-Math.min(1.4,w*0.25)+Math.sin(tt*6+i)*Math.min(0.3,w*0.04)});
@@ -243,9 +244,9 @@ function step(dt){tt+=dt;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.o
  if(Math.floor(tt*4)!==Math.floor((tt-dt)*4))updDisp()}
 function updDisp(){const lv=crazyLv();$('disp').innerHTML=`${level===0?'ていし':'🌀 かいてんちゅう'}　つよさ ${lvName(level)}<small>${F.neck?'くびふり ちゅう　':''}${lv>=4?'⚠ かべが ふきとぶ かぜ！':lv>=3?'⚠ へやの なかで たいふう！':lv?'⚠ ありえない かぜ！':'すずしい〜'}</small>`}
 let last=performance.now();
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-last)/1000);last=now;step(dt);renderer.render(scene,camera)}
+function frame(now){requestAnimationFrame(frame);const dt=JUICE.time(Math.min(0.05,(now-last)/1000));last=now;step(dt);JUICE.update(dt);JUICE.applyShake(camera,dt);renderer.render(scene,camera)}
 $('go').onclick=()=>{audio();$('title').hidden=true;started=true;toast('「1」を おして かぜを だそう！',1.8)};
-$('mute').textContent=MUTED?'🔇 なし':'🔈 おと';updUI();updDisp();$('load').hidden=true;requestAnimationFrame(frame);
+JUICE.init({scene,camera});$('mute').textContent=MUTED?'🔇 なし':'🔈 おと';updUI();updDisp();$('load').hidden=true;requestAnimationFrame(frame);
 window.__F={step,F,get level(){return level},setLevel,addObj,get OBJ(){return OBJ},scene,camera,renderer,CAT};
 })();
 </script>

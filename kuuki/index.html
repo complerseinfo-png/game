@@ -59,6 +59,8 @@ canvas{display:block;width:100vw;height:100vh}
 <div class="ov" id="endV" hidden><div class="card"><h1>🌏 ちきゅうの くうきが<br>ピカピカに なった！</h1><p id="endT"></p><button class="big" id="again">もういちど</button></div></div>
 <div id="load">よみこみちゅう…</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../juice.js"></script>
+<style>.jz-combo{right:auto;left:14px;transform-origin:0 50%}</style>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -164,8 +166,8 @@ const ptarget=new V3(0,0,3);
 function power(){audio();on=!on;beep(on?2400:1600);$('pwr').classList.toggle('on',on);$('pwr').textContent=on?'⏹ スイッチ オフ':'🌀 スイッチ オン';if(on)say(stage===0?'くうきを きれいに します':'すいすいくん、パワー全開',true)}
 $('pwr').addEventListener('click',power);
 $('panel').querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{audio();fan=+b.dataset.f;beep();$('panel').querySelectorAll('[data-f]').forEach(x=>x.classList.toggle('on',x===b));if(!on)power();toast(['','しずか モード','ふつう','ターボ！ ゴォー'][fan],0.9)}));
-$('crazy').addEventListener('click',()=>{audio();if(!on)power();crazyT=8;noise(1,.2,300,.6);tone(150,1,'sawtooth',.05,600);toast('ありえない パワー！！ ぜんぶ すいこめ〜！',1.6,'ありえないパワー')});
-$('next').addEventListener('click',()=>{audio();if(stage<2){zoomT=0;zoomFrom=stage;setupStage(stage+1);toast(stage===1?'すいすいくんが きょだい かした〜！ まちの くうきも！':'ちきゅうの うえに たった〜！ ちきゅうの くうきも ぜんぶ！',2.2,stage===1?'まちの くうきも きれいにするよ':'ちきゅうの くうきも きれいにするよ')}});
+$('crazy').addEventListener('click',()=>{audio();if(!on)power();crazyT=8;JUICE.shake(0.5);JUICE.flash(0.35,'#c8ffe8');noise(1,.2,300,.6);tone(150,1,'sawtooth',.05,600);toast('ありえない パワー！！ ぜんぶ すいこめ〜！',1.6,'ありえないパワー')});
+$('next').addEventListener('click',()=>{audio();if(stage<2){zoomT=0;zoomFrom=stage;setupStage(stage+1);JUICE.flash(0.7);toast(stage===1?'すいすいくんが きょだい かした〜！ まちの くうきも！':'ちきゅうの うえに たった〜！ ちきゅうの くうきも ぜんぶ！',2.2,stage===1?'まちの くうきも きれいにするよ':'ちきゅうの くうきも きれいにするよ')}});
 $('mute').addEventListener('click',()=>{MUTED=!MUTED;try{localStorage.setItem('snd-mute',MUTED?'1':'0')}catch(e){}audio();if(MASTER)MASTER.gain.value=MUTED?0:0.45;$('mute').textContent=MUTED?'🔇 おと なし':'🔈 おと'});
 $('again').addEventListener('click',()=>{$('endV').hidden=true;setupStage(0);if(on)power()});
 // drag on the floor to move the purifier, on the globe to spin it
@@ -180,10 +182,10 @@ function moveTo(e){if(stage===2)return;ray.setFromCamera({x:e.clientX/innerWidth
 // ================= quality =================
 function updQ(force){const remain=DIRT.length+GERMS.length*3;quality=clamp(1-remain/Math.max(1,total0),0,1);$('qv').textContent=Math.round(quality*100)+'%';$('q').querySelector('i').style.width=(quality*100)+'%';$('face').textContent=quality>0.8?'😊':quality>0.45?'😐':'😫';drawFace(quality);
  PB.userData.ring.material.color.setHex(quality>0.8?0x3ad88a:quality>0.45?0xffb02a:0xff4a3a);
- if(!cleared&&(quality>=0.95||remain===0)&&started){cleared=true;[523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',.08,0,i*.13));for(let i=0;i<40;i++)SPARK.push({p:PUR.position.clone().add(new V3(rand(-1,1),rand(0,1),rand(-1,1)).multiplyScalar(5*SC())),v:new V3(rand(-1,1),rand(0.5,2),rand(-1,1)).multiplyScalar(SC()*2),t:1.5});
+ if(!cleared&&(quality>=0.95||remain===0)&&started){cleared=true;JUICE.flash(0.5,'#f0fff8');[523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',.08,0,i*.13));for(let i=0;i<40;i++)SPARK.push({p:PUR.position.clone().add(new V3(rand(-1,1),rand(0,1),rand(-1,1)).multiplyScalar(5*SC())),v:new V3(rand(-1,1),rand(0.5,2),rand(-1,1)).multiplyScalar(SC()*2),t:1.5});
   if(stage<2){toast(stage===0?'へやの くうき ピカピカ〜！':'まちの くうき ピカピカ〜！',2,'くうきが きれいに なりました');setTimeout(()=>{$('next').hidden=false;$('next').textContent=stage===0?'🏙️ まちの くうきも！ ▶':'🌍 ちきゅうの くうきも！ ▶'},1500)}
   else{EFACE.visible=true;toast('ちきゅうが にっこり！',2,'ちきゅうの くうきが ピカピカに なりました');setTimeout(()=>{$('endT').innerHTML=`すいすいくんが すいこんだ よごれ <b>${totalSucked}</b>こ<br>やっつけた ばいきん <b>${germN}</b>ひき<br><br>へや → まち → ちきゅう… ありえない パワー！ 🌀✨`;$('endV').hidden=false},4000)}}}
-let totalSucked=0,zoomT=1,zoomFrom=0;
+let totalSucked=0,zoomT=1,zoomFrom=0,gCombo=0,gLast=-9;
 // ================= main step =================
 function step(dt){tt+=dt;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}suckCD-=dt;crazyT=Math.max(0,crazyT-dt);
  const S=SC(),R=on?(STG[stage].R[fan]*(crazyT>0?2.2:1)):0,pw=on?(fan*(crazyT>0?3:1)):0;humSet(on?fan+(crazyT>0?3:0):0);
@@ -211,7 +213,7 @@ function step(dt){tt+=dt;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.o
   g.v.multiplyScalar(Math.exp(-dt*1.5));g.p.addScaledVector(g.v,dt);if(stage===0){g.p.x=clamp(g.p.x,RM.x0+0.5,RM.x1-0.5);g.p.z=clamp(g.p.z,RM.z0+0.5,RM.z1-0.5);g.p.y=clamp(g.p.y,0.5,RM.h-0.5)}else if(stage===1)g.p.y=clamp(g.p.y,3,60);else{const r=g.p.length();if(r<ER*1.15)g.p.multiplyScalar(ER*1.15/r);if(r>ER*1.8)g.p.multiplyScalar(ER*1.8/r)}
   g.g.rotation.z=Math.sin(tt*6+g.ph)*0.3;g.g.rotation.y+=dt;const sq=dist<R?1+Math.sin(tt*30)*0.15:1+Math.sin(tt*4+g.ph)*0.08;g.g.scale.setScalar(0.55*S*sq);
   if(stage===2){g.g.position.copy(g.p).applyAxisAngle(new V3(0,1,0),EARTH.rotation.y)}
-  if(dist<(stage===0?2.4:stage===1?22:34)){scene.remove(g.g);GERMS.splice(i,1);germN++;totalSucked++;tone(1200,.1,'square',.05,-600);tone(500,.2,'square',.04,-300,.08);toast(pick(['ばいきん やっつけた！','ばいきん すいこんだ！','ばいばい ばいきん！']),0.9);for(let k=0;k<8;k++)SPARK.push({p:wpI.clone(),v:new V3(rand(-1,1),rand(0.5,2),rand(-1,1)).multiplyScalar(2*S),t:0.8})}}
+  if(dist<(stage===0?2.4:stage===1?22:34)){scene.remove(g.g);GERMS.splice(i,1);germN++;totalSucked++;JUICE.spark(wpI,2*S);JUICE.suck(wp,$('q'),'✨');gCombo=tt-gLast<2.5?gCombo+1:1;gLast=tt;JUICE.combo(gCombo,'ひき！');tone(1200,.1,'square',.05,-600);tone(500,.2,'square',.04,-300,.08);toast(pick(['ばいきん やっつけた！','ばいきん すいこんだ！','ばいばい ばいきん！']),0.9);for(let k=0;k<8;k++)SPARK.push({p:wpI.clone(),v:new V3(rand(-1,1),rand(0.5,2),rand(-1,1)).multiplyScalar(2*S),t:0.8})}}
  // draw dirt
  const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new V3(),pp=new V3();const cnt={};for(const k in IM)cnt[k]=0;
  for(const d of DIRT){const im=IM[d.k];const i=cnt[d.k]++;pp.copy(d.p);if(stage===2)pp.applyAxisAngle(new V3(0,1,0),EARTH.rotation.y);const s=d.s*(d.k==='smell'?1+Math.sin(tt*5+d.ph)*0.2:1)*(1-d.g*0.3);const st=d.g>0?1+d.g*1.5:1;
@@ -230,9 +232,9 @@ function step(dt){tt+=dt;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.o
  const ease=zoomT<1?(1-Math.pow(1-zoomT,3)):1;const Dz=D*(0.35+0.65*ease);camera.position.set(tgt.x+Math.sin(camA)*Dz,tgt.y+H*(0.4+0.6*ease),tgt.z+Math.cos(camA)*Dz);if(stage===0){camera.position.x=clamp(camera.position.x,-11,11);camera.position.z=Math.min(camera.position.z,RM.z1+12)}camera.lookAt(tgt);fitOffset()}
 function fitOffset(){const W=innerWidth,H=innerHeight;const pw=$('panel').offsetWidth+16,th=$('tray').offsetHeight+16,top=50;const ox=pw/2,oy=(th-top)/2;if(!camera.view||!camera.view.enabled||Math.abs(camera.view.offsetX-ox)>0.5||Math.abs(camera.view.offsetY-oy)>0.5||camera.view.fullWidth!==W)camera.setViewOffset(W,H,ox,oy,W,H)}
 let last=performance.now();
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-last)/1000);last=now;step(dt);renderer.render(scene,camera)}
+function frame(now){requestAnimationFrame(frame);const dt=JUICE.time(Math.min(0.05,(now-last)/1000));last=now;step(dt);JUICE.update(dt);JUICE.applyShake(camera,dt);renderer.render(scene,camera)}
 $('go').onclick=()=>{audio();$('title').hidden=true;started=true;toast('🌀スイッチ オン で すいこもう！',1.8)};
-$('mute').textContent=MUTED?'🔇 おと なし':'🔈 おと';setupStage(0);$('load').hidden=true;requestAnimationFrame(frame);
+JUICE.init({scene,camera});$('mute').textContent=MUTED?'🔇 おと なし':'🔈 おと';setupStage(0);$('load').hidden=true;requestAnimationFrame(frame);
 window.__Q={step,power,get stage(){return stage},get quality(){return quality},get DIRT(){return DIRT},GERMS,next:()=>$('next').click(),crazy:()=>$('crazy').click(),scene,camera,renderer,setFan:f=>$('panel').querySelector(`[data-f="${f}"]`).click(),get cleared(){return cleared},get on(){return on}};
 })();
 </script>

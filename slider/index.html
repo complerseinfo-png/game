@@ -48,6 +48,7 @@ h1{margin:0 0 6px;font-size:clamp(30px,6vw,48px);color:#ff5a2a;text-shadow:0 3px
 <button class="big" id="go">すべる！</button></div></div>
 <div class="ov" id="res" hidden><div class="card"><h1 id="rT">ゴール！</h1><p id="rP"></p><button class="big" id="again">もういっかい</button> <button class="big b2" id="chg">のりものを かえる</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../juice.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -70,7 +71,7 @@ let msgT=0;function msg(s,d=1.6){const m=$('msg');m.textContent=s;m.style.opacit
 // ---------- three ----------
 const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:!MOB});renderer.setPixelRatio(Math.min(devicePixelRatio||1,MOB?1.25:1.75));
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fd8ff);scene.fog=new THREE.Fog(0x9fd8ff,70,240);
-const camera=new THREE.PerspectiveCamera(62,1,.1,600);
+const camera=new THREE.PerspectiveCamera(62,1,.1,600);JUICE.init({scene,camera});
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?78:62;camera.updateProjectionMatrix()}addEventListener('resize',resize);resize();
 scene.add(new THREE.HemisphereLight(0xffffff,0x7a9a5a,.8));const sun=new THREE.DirectionalLight(0xfff2dc,.65);sun.position.set(30,60,20);scene.add(sun);
 const lam=c=>new THREE.MeshLambertMaterial({color:c}),phong=(c,s=80)=>new THREE.MeshPhongMaterial({color:c,shininess:s});
@@ -170,7 +171,7 @@ function stepBody(b,dt){if(!b.go||b.done)return;const p=b.p,v=b.v,d=-p.z;
  // side walls
  const dd=-p.z,cx=cxAt(dd),u=p.x-cx;if(Math.abs(u)>HW+0.3){p.x=cx+Math.sign(u)*(HW+0.3);if(v.x*Math.sign(u)>0){v.x*=-(0.3+b.V.rest);if(b.bumpCd<=0&&b.isMe){tone(200,.12,'sine',.12,0,120);b.bumpCd=.3}}}
  const hs=hAt(p.x,dd);
- if(p.y<=hs){p.y=hs;normalAt(p.x,dd,_n);const vn=v.dot(_n);if(vn<0){const bounce=(!b.ground&&vn<-3)?b.V.rest:0;v.addScaledVector(_n,-vn*(1+bounce));if(!b.ground&&b.isMe){if(vn<-4){noise(.25,.2,250);tone(90,.2,'sine',.2,0,60);shake=Math.min(.5,-vn*.05)}if(b.air>0.7){msg(pick(['ちゃくち〜！','ナイス ちゃくち！','すた〜ん！']),1.2)}}}
+ if(p.y<=hs){p.y=hs;normalAt(p.x,dd,_n);const vn=v.dot(_n);if(vn<0){const bounce=(!b.ground&&vn<-3)?b.V.rest:0;v.addScaledVector(_n,-vn*(1+bounce));if(!b.ground&&b.isMe){if(vn<-4){noise(.25,.2,250);tone(90,.2,'sine',.2,0,60);shake=Math.min(.5,-vn*.05);JUICE.squash(b.R.root,Math.min(0.4,-vn*0.04),0.25);JUICE.dust(p,8,0xffffff,{size:1.2})}if(b.air>0.7){msg(pick(['ちゃくち〜！','ナイス ちゃくち！','すた〜ん！']),1.2)}}}
   if(!b.ground){b.maxAir=Math.max(b.maxAir,b.air)}b.ground=true;b.air=0}
  else if(p.y>hs+0.12){if(b.ground&&b.isMe&&v.length()>8)b.launchT=T;b.ground=false;b.air+=dt;if(b.isMe&&b.air>0.55&&!b.saidAir){b.saidAir=1;msg(pick(['とんだ〜〜！','ふわ〜っ！','ひゃっほ〜！']),1.2);say(pick(['とんだー！','ひゃっほー！']))}}
  if(b.ground)b.saidAir=0;
@@ -204,7 +205,7 @@ $('back').onclick=()=>{state='title';$('res').hidden=true;$('title').hidden=fals
 // controls
 function hold(id,on,off){const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();audio();el.classList.add('on');on()});const f=()=>{el.classList.remove('on');off&&off()};el.addEventListener('pointerup',f);el.addEventListener('pointercancel',f);el.addEventListener('pointerleave',f)}
 hold('bJ',jump);
-function jump(){if(!me||state!=='run'||!me.ground||me.jumpCd>0)return;normalAt(me.p.x,-me.p.z,_n);me.v.addScaledVector(_n,5.2);me.p.y+=0.15;me.ground=false;me.jumpCd=.5;tone(400,.25,'square',.08,0,900)}
+function jump(){if(!me||state!=='run'||!me.ground||me.jumpCd>0)return;normalAt(me.p.x,-me.p.z,_n);me.v.addScaledVector(_n,5.2);me.p.y+=0.15;me.ground=false;me.jumpCd=.5;tone(400,.25,'square',.08,0,900);JUICE.stretch(me.R.root,0.25,0.3)}
 let sw=null;const cv=$('c');
 function flick(dx,dy,ms){const Ln=Math.hypot(dx,dy);if(Ln<14||!me||state!=='run')return;const sp=Ln/Math.max(16,ms)*1000;const imp=Math.min(9,3+sp/260)*(me.ground?1:0.5);
  const fw=new THREE.Vector3();camera.getWorldDirection(fw);fw.y=0;fw.normalize();const rt=new THREE.Vector3(-fw.z,0,fw.x);
@@ -217,7 +218,7 @@ cv.addEventListener('pointerup',e=>{if(!sw||e.pointerId!==sw.id)return;const dx=
 cv.addEventListener('pointercancel',()=>{sw=null});
 const KEY={};addEventListener('keydown',e=>{KEY[e.key]=1;if(e.key===' '){jump();e.preventDefault()}});addEventListener('keyup',e=>KEY[e.key]=0);
 // ---------- loop ----------
-const camP=new THREE.Vector3(),camL=new THREE.Vector3();let camInit=false;
+const camP=new THREE.Vector3(),camL=new THREE.Vector3();let camInit=false;const _jv=new THREE.Vector3();let starRun=0,starT=-9;
 function update(dt){T+=dt;if(msgT>0&&(msgT-=dt)<=0)$('msg').style.opacity=0;
  if(me){me.steer=(KEY.ArrowRight?1:0)-(KEY.ArrowLeft?1:0);me.brake=KEY.ArrowDown?1:0}
  const all=me?[me,...others]:[];
@@ -225,10 +226,10 @@ function update(dt){T+=dt;if(msgT>0&&(msgT-=dt)<=0)$('msg').style.opacity=0;
  const sub=4;for(let s=0;s<sub;s++)for(const b of all)stepBody(b,dt/sub);
  // bumping into each other
  for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],b=all[j];if(!a.go||!b.go)continue;const dx=b.p.x-a.p.x,dy=b.p.y-a.p.y,dz=b.p.z-a.p.z,dl=Math.hypot(dx,dy,dz);if(dl<1.15&&dl>0.01){const nx=dx/dl,ny=dy/dl,nz=dz/dl;const rv=(b.v.x-a.v.x)*nx+(b.v.y-a.v.y)*ny+(b.v.z-a.v.z)*nz;const push=(1.15-dl)/2;a.p.x-=nx*push;a.p.z-=nz*push;b.p.x+=nx*push;b.p.z+=nz*push;
-   if(rv<0){const im=-(1.6)*rv/2;a.v.x-=nx*im;a.v.y-=ny*im-1.5;a.v.z-=nz*im;b.v.x+=nx*im;b.v.y+=ny*im+1.5;b.v.z+=nz*im;a.ground=b.ground=false;a.p.y+=.1;b.p.y+=.1;if(a.isMe||b.isMe){tone(500,.18,'sine',.18,0,900);msg(pick(['ぽよ〜ん！','ぶつかった〜！','ボヨ〜ン！']),1)}}}}
+   if(rv<0){const im=-(1.6)*rv/2;a.v.x-=nx*im;a.v.y-=ny*im-1.5;a.v.z-=nz*im;b.v.x+=nx*im;b.v.y+=ny*im+1.5;b.v.z+=nz*im;a.ground=b.ground=false;a.p.y+=.1;b.p.y+=.1;if(a.isMe||b.isMe){tone(500,.18,'sine',.18,0,900);msg(pick(['ぽよ〜ん！','ぶつかった〜！','ボヨ〜ン！']),1);_jv.copy(a.p).add(b.p).multiplyScalar(0.5);_jv.y+=0.6;JUICE.hitStop(0.07);JUICE.spark(_jv,2.2);JUICE.burst(_jv,10,[0xffffff,0xffe14d,0x7ad0ff],{speed:3,up:3})}}}}
  for(const b of all)placeBody(b,dt);
  // stars
- if(me&&state==='run')for(const s of STARS){if(s.got)continue;if(s.m.position.distanceToSquared(me.p.clone().add(new THREE.Vector3(0,.6,0)))<1.6){s.got=true;s.m.visible=false;stars++;tone(1320,.12,'square',.06);tone(1760,.2,'square',.06,.08)}}
+ if(me&&state==='run')for(const s of STARS){if(s.got)continue;if(s.m.position.distanceToSquared(me.p.clone().add(new THREE.Vector3(0,.6,0)))<1.6){s.got=true;s.m.visible=false;stars++;tone(1320,.12,'square',.06);tone(1760,.2,'square',.06,.08);JUICE.spark(s.m.position,2);JUICE.pop(s.m.position,'+1',{size:32});JUICE.suck(s.m.position,$('stars'),'⭐');starRun=T-starT<2.5?starRun+1:1;starT=T;JUICE.combo(starRun,'れんぞく！')}}
  STARS.forEach((s,i)=>{if(!s.got)s.m.rotation.y=T*2+i});
  if(state==='run'&&me.done)finish();
  // HUD
@@ -237,7 +238,7 @@ function update(dt){T+=dt;if(msgT>0&&(msgT-=dt)<=0)$('msg').style.opacity=0;
  let tp,tl;if(me&&state!=='title'){const p=me.p,v=me.v;const f=new THREE.Vector3(v.x,0,v.z);if(f.lengthSq()<1)f.set(0,0,-1);f.normalize();f.lerp(new THREE.Vector3(0,0,-1),0.5).normalize();const far=me.ground?6:8;tp=p.clone().addScaledVector(f,-far).add(new THREE.Vector3(0,me.ground?3.2:4,0));const hh=hAt(tp.x,-tp.z)+1.2;if(tp.y<hh)tp.y=hh;tl=p.clone().addScaledVector(f,5).add(new THREE.Vector3(0,.5,0))}
  else{const a=T*0.1;const d=60+Math.sin(a)*40;const x=cxAt(d);tp=new THREE.Vector3(x+26*Math.cos(a*0.7),hAt(x,d)+14,-d+18);tl=new THREE.Vector3(cxAt(d+20),hAt(x,d+20),-(d+20))}
  if(!camInit){camP.copy(tp);camL.copy(tl);camInit=true}const k=Math.min(1,dt*5);camP.lerp(tp,k);camL.lerp(tl,k);camera.position.copy(camP);if(shake>0){shake-=dt;camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake}camera.lookAt(camL)}
-let last=performance.now();function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);renderer.render(scene,camera)}requestAnimationFrame(frame);
+let last=performance.now();function frame(now){requestAnimationFrame(frame);const dt=JUICE.time(Math.min(.05,(now-last)/1000));last=now;update(dt);JUICE.update(dt);JUICE.applyShake(camera,dt);renderer.render(scene,camera)}requestAnimationFrame(frame);
 window.__S={step:dt=>{update(dt);renderer.render(scene,camera)},start,get me(){return me},get others(){return others},get state(){return state},set vsel(v){vsel=v},hAt,cxAt,LEN,setIn:(l,r)=>{inL=l;inR=r},jump};
 })();
 </script>

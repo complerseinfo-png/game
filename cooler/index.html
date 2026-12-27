@@ -53,6 +53,7 @@ canvas{display:block;width:100vw;height:100vh}
  <button class="big" id="go">あそぶ！</button></div></div>
 <div id="load">よみこみちゅう…</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../juice.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -140,7 +141,7 @@ const KINDS=[
  {ic:'🍉',nm:'スイカ',m:2,make:o=>T(g=>{const s=sph(0.75,lam(0x3aa84a),0,0.72,0,g,1,0.95,1);for(let i=0;i<6;i++){const st=sph(0.76,lam(0x1a5a2a),0,0.72,0,g,0.15,0.96,1.01);st.rotation.y=i*Math.PI/6}const fr=sph(0.8,iceM(),0,0.72,0,g);fr.visible=false;
   const h1=grp(0,0,0,g);h1.visible=false;mesh(new THREE.SphereGeometry(0.75,16,10,0,Math.PI),lam(0x3aa84a),0,0.72,0,h1);const r=mesh(new THREE.CircleGeometry(0.72,20),lam(0xff3a4a),0,0.72,0.001,h1);r.rotation.y=Math.PI;o.parts={s,fr,h1,g}}),
   tick(o,c,dt){o.cold=clamp(o.cold+(c*0.3-(roomT>20?0.05:0))*dt,0,9);o.parts.fr.visible=o.cold>1.5;o.parts.fr.material.opacity=clamp((o.cold-1.5)/2,0,0.5);if(o.cold>1.5&&!o.m1){o.m1=1;toast('スイカが ひえひえ〜！ おいしそう！',1.4,'ひえひえ')}
-   if(o.cold>6&&crazyLv()>=3&&!o.crack){o.crack=1;toast('パキーーン！ スイカが われた！',1.4,'パキーン');tone(1800,.3,'triangle',.06,-1200);noise(.2,.2,3000,1);o.parts.g.children.forEach(ch=>{if(ch!==o.parts.h1)ch.visible=false});o.parts.h1.visible=true;const h2=o.parts.h1.clone();h2.rotation.y=Math.PI;h2.position.x=0.4;o.parts.h1.position.x=-0.4;o.parts.g.add(h2)}}},
+   if(o.cold>6&&crazyLv()>=3&&!o.crack){o.crack=1;toast('パキーーン！ スイカが われた！',1.4,'パキーン');{const q=new V3(o.p.x,o.p.y+0.8,o.p.z);JUICE.hitStop(0.1);JUICE.shake(0.4);JUICE.spark(q,3);JUICE.burst(q,16,[0xff3a4a,0x3aa84a,0xffffff],{speed:3,up:4,floor:0.05})}tone(1800,.3,'triangle',.06,-1200);noise(.2,.2,3000,1);o.parts.g.children.forEach(ch=>{if(ch!==o.parts.h1)ch.visible=false});o.parts.h1.visible=true;const h2=o.parts.h1.clone();h2.rotation.y=Math.PI;h2.position.x=0.4;o.parts.h1.position.x=-0.4;o.parts.g.add(h2)}}},
  {ic:'🥤',nm:'ジュース',m:0.7,make:o=>T(g=>{box(0.6,1.1,0.4,lam(0xff9a3a),0,0.55,0,g);box(0.62,0.3,0.42,lam(0xffffff),0,0.8,0,g);const st=box(0.06,0.6,0.06,lam(0xd8ccb0),0,1.3,0,g);st.visible=false;const ic=box(0.7,1.2,0.5,iceM(),0,0.55,0,g);ic.visible=false;o.parts={st,ic}}),
   tick(o,c,dt){o.cold=clamp(o.cold+(c*0.35-(roomT>20?0.1:0))*dt,0,9);o.parts.ic.visible=o.cold>2;o.parts.st.visible=o.cold>2.5;if(o.cold>2.5&&!o.m1){o.m1=1;toast('ジュースが アイスキャンディーに！',1.4,'アイスキャンディー')}}},
  {ic:'⛄',nm:'ゆきだるま',m:1.2,make:o=>T(g=>{const w=phong(0xffffff,40);const a=sph(0.7,w,0,0.7,0,g),b=sph(0.48,w,0,1.75,0,g);const n=cone(0.08,0.4,lam(0xff8a2a),0,1.75,0.5,g);n.rotation.x=Math.PI/2;const hat=cyl(0.35,0.4,lam(0x5a8ad8),0,2.3,0,g);for(const s of[-1,1])sph(0.06,basic(0x111111),s*0.16,1.88,0.42,g);o.parts={g,a,b,n,hat};o.sz=1}),
@@ -173,7 +174,7 @@ function addObj(i,x,z){if(OBJ.length>=20){scene.remove(OBJ[0].mesh);OBJ.shift()}
 $('clean').addEventListener('click',()=>{audio();OBJ.forEach(o=>scene.remove(o.mesh));OBJ.length=0;toast('ピカピカ！',0.8);tone(880,.2,'sine',.05)});
 function updObj(dt){const lv=crazyLv();const icy=ICEFLOOR.material.opacity>0.3;
  for(const o of OBJ){const p=o.p;const c=coldAt(p.x,p.y+0.8,p.z);const w=windAt(p.x,p.y+0.8,p.z);
-  o.v.y-=20*dt;if(lv>=3&&w>0.3){o.v.z+=w*dt*2.5}o.v.multiplyScalar(Math.exp(-dt*(p.y<=0.01?(icy?0.2:5):0.5)));p.addScaledVector(o.v,dt);if(p.y<0){p.y=0;o.v.y=0}
+  o.v.y-=20*dt;if(lv>=3&&w>0.3){o.v.z+=w*dt*2.5}o.v.multiplyScalar(Math.exp(-dt*(p.y<=0.01?(icy?0.2:5):0.5)));p.addScaledVector(o.v,dt);if(p.y<0){if(o.v.y<-4){if(o.k.nm!=='ゆきだるま'&&o.k.nm!=='ペンギン')JUICE.squash(o.mesh,0.3);JUICE.dust(p,6)}p.y=0;o.v.y=0}
   if(p.x<RM.x0+1){p.x=RM.x0+1;o.v.x*=-0.5}if(p.x>RM.x1-1){p.x=RM.x1-1;o.v.x*=-0.5}if(p.z>9.5){p.z=9.5;o.v.z*=-0.5}if(p.z<RM.z0+1){p.z=RM.z0+1;o.v.z*=-0.5}
   if(icy&&p.y<=0.01&&Math.random()<dt*0.5){o.v.x+=rand(-1.5,1.5);o.v.z+=rand(-1.5,1.5)}
   o.k.tick(o,c+(lv>=2?roomT<0?0.25:0:0),dt);o.ice.visible=lv>=4&&S.ice>0.5;o.mesh.position.copy(p)}}
@@ -192,7 +193,7 @@ function power(){audio();beep();if(S.def){toast('いまは しもとり ちゅ�
  if(S.state==='off'){S.state='start';S.t=0;say('れいぼうを はじめます',true);toast('ピッ！ れいぼう スタート',1.2)}else{S.state='off';S.t=0;say('うんてんを ていし します',true)}updUI()}
 $('pwr').addEventListener('click',power);
 let rep=null;function stepT(d){if(!started)return;const old=setT;const st=setT>16||(setT===16&&d>0)?1:setT>-10?1:setT>-100?10:setT>-500?100:250;setT=clamp(setT+d*st,-999,32);if(setT<-999)setT=-999;
- if(old>=16&&setT<16){toast('え！？ 16℃ より した！？ ありえない ゾーン！',1.8,'ありえない ゾーン')}if(setT<=-999&&old>-999){toast('マイナス 999℃！！！ ありえな〜〜い！！',2,'マイナス きゅうひゃくきゅうじゅうきゅう ど')}beep(setT<16?1600:2400);updUI()}
+ if(old>=16&&setT<16){JUICE.flash(0.45,'#bfe8ff');JUICE.shake(0.3);toast('え！？ 16℃ より した！？ ありえない ゾーン！',1.8,'ありえない ゾーン')}if(setT<=-999&&old>-999){JUICE.flash(0.6,'#bfe8ff');JUICE.shake(0.6);toast('マイナス 999℃！！！ ありえな〜〜い！！',2,'マイナス きゅうひゃくきゅうじゅうきゅう ど')}beep(setT<16?1600:2400);updUI()}
 const bindHold=(el,fn,up)=>{el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audio();el.classList.add('prs');fn()});['pointerup','pointercancel','pointerleave'].forEach(n=>el.addEventListener(n,()=>{el.classList.remove('prs');up&&up()}))};
 bindHold($('dn'),()=>{stepT(-1);rep=setInterval(()=>stepT(-1),170)},()=>clearInterval(rep));bindHold($('up'),()=>{stepT(1);rep=setInterval(()=>stepT(1),170)},()=>clearInterval(rep));
 $('pow').addEventListener('click',()=>{audio();if(S.state!=='on'){toast('まず うんてん してね',1);return}S.boost=20;beep();toast('パワフル うんてん！ ビューーン！',1.4,'パワフル');updUI()});
@@ -210,7 +211,7 @@ function tapScene(x,y){ray.setFromCamera({x:x/innerWidth*2-1,y:-(y/innerHeight)*
  if(o===AC){if(S.filt&&S.dirty>0.05){cleanFilter();return}power();return}if(o===CAT){tone(800,.16,'triangle',.06,400);tone(1100,.22,'triangle',.05,-600,.14);toast(roomT>28?'ニャ〜 あつい〜':roomT<5?'ニャ… さむい…':'ニャ〜♪',0.9);return}
  const ob=OBJ.find(q=>q.mesh===o);if(ob){ob.v.y=6;tone(600,.1,'sine',.05,300)}}
 function cleanFilter(){const d=FILTER.userData.dust.filter(m=>m.visible);for(let i=0;i<Math.min(6,d.length);i++){const m=d[i];m.visible=false;const p=new V3();m.getWorldPosition(p);for(let k=0;k<3;k++)part(p.x,p.y,p.z,rand(-2,2),rand(0,2),rand(1,3),0x9a9a9a,1,0.8,3)}noise(.3,.15,1200,.6);
- S.dirty=FILTER.userData.dust.filter(m=>m.visible).length/18;if(S.dirty<0.05){toast('ピカピカ〜！ これで パワー アップ！',1.6,'ピカピカ');tone(880,.2,'sine',.06);tone(1320,.3,'sine',.05,0,.1);setTimeout(()=>{S.filt=0},900)}}
+ S.dirty=FILTER.userData.dust.filter(m=>m.visible).length/18;if(S.dirty<0.05){JUICE.burst(new V3(0,9,0),20,[0xffe14d,0xffffff,0x9affd0],{speed:4,up:4});JUICE.spark(new V3(0,9,0),4);toast('ピカピカ〜！ これで パワー アップ！',1.6,'ピカピカ');tone(880,.2,'sine',.06);tone(1320,.3,'sine',.05,0,.1);setTimeout(()=>{S.filt=0},900)}}
 // ================= main step =================
 function step(dt){tt+=dt;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
  const lv=crazyLv();S.t+=dt;
@@ -232,7 +233,7 @@ function step(dt){tt+=dt;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.o
  if(snowing&&!S.m1){S.m1=1;toast('へやの なかに ゆきが ふってきた〜！',1.6,'ゆきが ふってきた')}if(roomT>6)S.m1=0;
  if(roomT<-15&&!S.m2){S.m2=1;toast('ゆかが スケートリンクに！ つるつる〜',1.6,'つるつる')}if(roomT>-5)S.m2=0;
  // -999: the AC freezes over, then the defrost safety kicks in
- if(on&&lv>=4){S.ice=Math.min(1,S.ice+dt*0.25);if(S.ice>=1&&!S.def){S.def=1;S.dt=0;S.state='off';noise(.5,.2,3000,1);tone(1800,.4,'triangle',.06,-1000);toast('クーラーが こおっちゃった！ ピー… しもとり うんてん します',2.4,'しもとり うんてんを します');updUI()}}
+ if(on&&lv>=4){S.ice=Math.min(1,S.ice+dt*0.25);if(S.ice>=1&&!S.def){S.def=1;S.dt=0;S.state='off';JUICE.hitStop(0.12);JUICE.shake(0.6);JUICE.flash(0.5,'#cff0ff');JUICE.burst(new V3(0,8.6,-0.6),24,[0xcff0ff,0xffffff,0x8ad0ff],{speed:4,up:3});noise(.5,.2,3000,1);tone(1800,.4,'triangle',.06,-1000);toast('クーラーが こおっちゃった！ ピー… しもとり うんてん します',2.4,'しもとり うんてんを します');updUI()}}
  if(S.def){S.dt+=dt;S.ice=Math.max(0,1-(S.dt-1.5)/4);if(Math.random()<dt*6)part(rand(-3,3),7.4,RM.z0+2,0,-3,0,0x8ad0ff,0.8,0.4,6);if(S.dt>6){S.def=0;setT=26;S.ice=0;toast('しもとり かんりょう！ 26℃に もどったよ',1.8,'しもとり かんりょう');updUI()}}
  else if(!(on&&lv>=4))S.ice=Math.max(0,S.ice-dt*0.2);
  ACICE.visible=S.ice>0.05;ACICE.material.opacity=S.ice*0.6;if(on&&lv>=3){AC.position.x=Math.sin(tt*35)*0.01*lv}else AC.position.x=0;
@@ -257,9 +258,9 @@ function step(dt){tt+=dt;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.o
 function updDisp(){const lv=crazyLv();$('disp').innerHTML=`${S.def?'❄️ しもとり ちゅう':S.state==='on'?'❄️ れいぼう ちゅう':S.state==='start'?'ウィーン…':'ていし'}　${setT}℃<small>へやの おんど ${Math.round(roomT)}℃　フィルター ${S.dirty<0.1?'ピカピカ':'ほこり あり'}${lv?'　⚠ありえない！':''}</small>`}
 function fitOffset(){const W=innerWidth,H=innerHeight;const pw=$('panel').offsetWidth+16,th=$('tray').offsetHeight+16,top=50;const ox=pw/2,oy=(th-top)/2;if(!camera.view||!camera.view.enabled||Math.abs(camera.view.offsetX-ox)>0.5||Math.abs(camera.view.offsetY-oy)>0.5||camera.view.fullWidth!==W)camera.setViewOffset(W,H,ox,oy,W,H)}
 let last=performance.now();
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-last)/1000);last=now;step(dt);renderer.render(scene,camera)}
+function frame(now){requestAnimationFrame(frame);const dt=JUICE.time(Math.min(0.05,(now-last)/1000));last=now;step(dt);JUICE.update(dt);JUICE.applyShake(camera,dt);renderer.render(scene,camera)}
 $('go').onclick=()=>{audio();$('title').hidden=true;started=true;toast('リモコンの ❄️うんてん を おしてみよう！',1.8)};
-$('mute').textContent=MUTED?'🔇 なし':'🔈 おと';updUI();updDisp();drawTherm(roomT);$('load').hidden=true;requestAnimationFrame(frame);
+JUICE.init({scene,camera});$('mute').textContent=MUTED?'🔇 なし':'🔈 おと';updUI();updDisp();drawTherm(roomT);$('load').hidden=true;requestAnimationFrame(frame);
 window.__C={step,S,get setT(){return setT},set setT(v){setT=v;updUI()},power,addObj,get OBJ(){return OBJ},get roomT(){return roomT},set roomT(v){roomT=v},scene,camera,renderer,cleanFilter};
 })();
 </script>

@@ -108,6 +108,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../juice.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -212,7 +213,7 @@ function blowAwayWall(){
     wallBits.push({m,vx:rand(8,18),vy:rand(3,10),vz:rand(-3,3),rx:rand(-5,5),rz:rand(-5,5),life:3.5});
   }
   puff(W,3,0,30,0xd8dde2);puff(W,6,-6,20,0xd8dde2);puff(W,6,6,20,0xd8dde2);
-  shake=1;tone(90,.8,'sawtooth',.12,-50);tone(160,.6,'square',.08,-100,.1);
+  shake=1;JUICE.hitStop(0.14);JUICE.flash(0.5);JUICE.slow(0.8,0.3);tone(90,.8,'sawtooth',.12,-50);tone(160,.6,'square',.08,-100,.1);
   setTimeout(()=>toast('かべごと ふきとんだ！<br><span style="font-size:.6em">かべ ぜんぶが まどに なったよ</span>',2.4),2700);
 }
 function updateWallBits(dt){
@@ -676,7 +677,7 @@ addEventListener('keyup',e=>{keys[e.code]=false});
 
 // ---------- game state ----------
 let chanceS=null;
-let state='menu',time=0,overAt=0,toastT=0,shake=0,total=0;
+let state='menu',time=0,overAt=0,toastT=0,shake=0,total=0,poofN=0,poofT=-9,suckT=-9;const _jv=new THREE.Vector3();
 let best=0;try{best=+localStorage.getItem('fan-best')||0}catch(e){}
 function showBest(){$('bestLine').textContent=best?`さいこうきろく ${Math.round(best)} びょう`:''}
 showBest();
@@ -718,7 +719,7 @@ function start(){
 $('retryBtn').addEventListener('click',e=>{e.stopPropagation();start()});
 $('startBtn').addEventListener('click',start);$('againBtn').addEventListener('click',start);
 function levelUp(){
-  level++;batt=0;lvT=0;buildFan(level);updateHud();shake=0.5;
+  level++;batt=0;lvT=0;buildFan(level);updateHud();shake=0.5;JUICE.flash(0.4,'#fff6a0');if(fanG)JUICE.stretch(fanG,0.3,0.4);
   puff(fan.x,1,fan.z,24,0xffee55,true);
   [523,659,784,1047,1319].forEach((f,i)=>tone(f,.15,'square',.06,0,i*.08));
   const what=['','','かみゴミと つつみがみ が とばせる！','ペットボトルと かん が とばせる！','こものが ぜんぶ とばせる！','かぐも にんげんも とばせる！！'][level];
@@ -732,7 +733,7 @@ function gameClear(){
   let isNew=false;if(!best||time<best){best=time;isNew=true;try{localStorage.setItem('fan-best',best)}catch(e){}}
   $('bestMsg').innerHTML=isNew?'<span class="new">しんきろく！</span>':`さいこうきろく ${Math.round(best)} びょう`;
   showBest();
-  [523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,.2,'square',.05,0,i*.12));
+  [523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,.2,'square',.05,0,i*.12));JUICE.banner('ピカピカ！','いえが からっぽ！',{dur:1100});
   cats.forEach((c,i)=>setTimeout(()=>meow(c.voice,0.6,0.08),800+i*300));
   setTimeout(()=>{$('over').hidden=false;$('againBtn').focus({preventScroll:true})},1200);
 }
@@ -812,7 +813,7 @@ function blowItem(it,s,dt,dir){
     it.expo+=dt;
     it.k.position.x=Math.sin(time*40)*0.05*it.size; // it shakes in the wind
     if(it.expo>0.25+it.size*0.12){ // poof! one size smaller
-      it.expo=0;puff(it.x,0.4*it.size,it.z,Math.round(6+it.size*4));poofSnd();
+      it.expo=0;puff(it.x,0.4*it.size,it.z,Math.round(6+it.size*4));poofSnd();poofN=time-poofT<1.5?poofN+1:1;poofT=time;JUICE.combo(poofN,'ポフッ！');
       addBlow();
       it.size-=1.1;
       if(it.size<0.9){it.out=true;it.gone=true;scene.remove(it.g)}
@@ -868,14 +869,14 @@ function blowPerson(p,s,dt,dir){
       const g=grp();const n=p.m.paperM.clone();n.position.set(0,0,0);n.visible=true;n.rotation.x=-Math.PI/2;g.add(n);
       const it=newItem('news',2,p.x,p.z+1.2,3,0.8,0,g,{battery:true});it.ground=false;it.vy=4;it.vx=fx*8;it.vz=fz*8;it.moved=true;
       addBlow();
-      sayAh(240);toast('おとうさんの しんぶんが とんだ！',1.6);
+      sayAh(240);toast('おとうさんの しんぶんが とんだ！',1.6);JUICE.hitStop(0.08);_jv.set(p.x,4.4,p.z+1);JUICE.spark(_jv,3);
     }
     if(p.hasWig&&level>=4){ // the wig flies off
       p.hasWig=false;p.m.wig.visible=false;
       const g=grp();mesh(new THREE.SphereGeometry(0.61,16,10,0,Math.PI*2,0,Math.PI*0.45),lam(0x4a3020),0,0,0,g);
       const it=newItem('wig',2,p.x,p.z,4.2,0.6,0,g,{battery:true});it.ground=false;it.vy=6;it.vx=fx*10;it.vz=fz*10;it.moved=true;
       addBlow();
-      sayAh(200);toast('おとうさんの カツラが とんだ！',1.8);p.cough=1.5;
+      sayAh(200);toast('おとうさんの カツラが とんだ！',1.8);JUICE.hitStop(0.08);_jv.set(p.x,4.4,p.z);JUICE.spark(_jv,3);p.cough=1.5;
     }
   }
   if(p.kind==='mom'&&level>=4&&!p.lostApron){p.lostApron=true;sayAh(420)}
@@ -996,7 +997,7 @@ function update(dt){
     if(it.x>W+0.3){
       it.out=true;
       if(it.weight<=3&&!it.human)it.vanish=0.7;
-      if(it.count){tone(880,.08,'triangle',.05);tone(1175,.1,'triangle',.04,0,.06);if(it.human)toast((it.kind==='dad'?'おとうさん':'おかあさん')+' そとへ！',1.2);else if(it.weight===5)toast('ばいばーい！',0.8)}
+      if(it.count){tone(880,.08,'triangle',.05);tone(1175,.1,'triangle',.04,0,.06);_jv.set(it.x,it.y+1,it.z);if(time-suckT>0.12){suckT=time;JUICE.suck(_jv,$('left'),'✨')}if(it.weight>=5){JUICE.shake(it.human?0.5:0.3);JUICE.spark(_jv,it.human?5:4);if(it.human){JUICE.hitStop(0.1);JUICE.burst(_jv,20)}}if(it.human)toast((it.kind==='dad'?'おとうさん':'おかあさん')+' そとへ！',1.2);else if(it.weight===5)toast('ばいばーい！',0.8)}
       updateHud();
     }
   }
@@ -1006,7 +1007,7 @@ function update(dt){
     const p=pickups[i];p.t+=dt;
     p.vy-=20*dt;p.y+=p.vy*dt;if(p.y<0){p.y=0;p.vy=0}
     if(p.t>0.4&&Math.hypot(p.x-fan.x,p.z-fan.z)<fan.r+0.55){
-      scene.remove(p.g);pickups.splice(i,1);chime();
+      scene.remove(p.g);pickups.splice(i,1);chime();_jv.set(p.x,1,p.z);JUICE.pop(_jv,'⚡+1',{size:28});JUICE.suck(_jv,$('batt'),'🔋');
       if(level<5){batt++;if(batt>=LV[level].need)levelUp();else updateHud()}
     }
   }
@@ -1147,15 +1148,16 @@ function sync(dt){
 }
 
 // ---------- start ----------
+JUICE.init({scene,camera});
 resetWorld();
 state='menu';camSnap=true;
 const perf={t:0,n:0,step:0};let last0=performance.now();
 let last=performance.now();
 function frame(now){
   last0=last;
-  const dt=Math.min(1/30,(now-last)/1000);last=now;
+  let dt=Math.min(1/30,(now-last)/1000);last=now;
   if(!document.hidden){
-    update(dt/2);update(dt/2);sync(dt);renderer.render(scene,camera);
+    dt=JUICE.time(dt);update(dt/2);update(dt/2);sync(dt);JUICE.update(dt);JUICE.applyShake(camera,dt);renderer.render(scene,camera);
     perf.t+=now-last0;perf.n++;
     if(perf.n>=90){ // every ~1.5 s
       const avg=perf.t/perf.n;perf.t=0;perf.n=0;

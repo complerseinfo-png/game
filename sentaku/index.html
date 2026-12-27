@@ -55,6 +55,7 @@ canvas{display:block;width:100vw;height:100vh}
  <button class="big" id="go">あそぶ！</button></div></div>
 <div id="load">よみこみちゅう…</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../juice.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -217,23 +218,23 @@ function runStep(dt){const C=COURSES[course];st+=dt;remain=Math.max(0,remain-dt)
  else if(st<tE){phase='ストップ';omegaT=0;levelT=0}
  else{finish()}
  if(crazy)crazyStep(dt,st-tR,tS-tR)}
-function finish(){state='done';phase='';omegaT=0;$('start').classList.remove('run');$('start').textContent='▶ スタート';melody();setTimeout(()=>say('せんたくが おわりました',true),2600);toast('せんたく おわり〜！ ピカピカ！',2);
+function finish(){state='done';phase='';omegaT=0;$('start').classList.remove('run');$('start').textContent='▶ スタート';melody();setTimeout(()=>say('せんたくが おわりました',true),2600);toast('せんたく おわり〜！ ピカピカ！',2);JUICE.burst(new V3(DC.x,DC.y,ZF+0.5).applyMatrix4(BODY.matrixWorld),24,[0xffe14d,0xffffff,0x8ad0ff],{speed:4,up:5});
  IN.forEach(o=>o.shine=3);soap=0;$('soapL').textContent=0;if(crazy&&crazy.burst){}crazy=null;updDisp()}
 // ---------- ありえない ----------
 function crazyStep(dt,k,K){const c=crazy;if(k<0)return;
  // walking & hopping washer
  if(k>3&&!c.fly){const w=Math.min(1,(k-3)/6);c.walk.x+=Math.sin(st*1.7)*dt*6*w;c.walk.z+=Math.cos(st*1.3)*dt*3*w;c.walk.x=clamp(c.walk.x,-8,8);c.walk.z=clamp(c.walk.z,-2,6);
-  WM.position.x=c.walk.x;WM.position.z=c.walk.z;WM.rotation.y=Math.sin(st*0.9)*0.4*w;WM.position.y=Math.abs(Math.sin(st*9))*0.6*w;if(Math.random()<dt*6*w)noise(.08,.15,200,1);
+  WM.position.x=c.walk.x;WM.position.z=c.walk.z;WM.rotation.y=Math.sin(st*0.9)*0.4*w;WM.position.y=Math.abs(Math.sin(st*9))*0.6*w;if(w>0.3&&Math.floor(st*9/Math.PI)!==Math.floor((st-dt)*9/Math.PI))JUICE.dust(WM.position,4,0xe8d8b0,{size:2});if(Math.random()<dt*6*w)noise(.08,.15,200,1);
   if(!c.m1&&k>5){c.m1=1;toast('せんたくきが あるきだした〜！？',1.6,'あるきだした')}if(!c.m2&&k>9){c.m2=1;toast('ガタガタガタ〜〜！！',1.2)}cat.scare=Math.max(cat.scare,0.5)}
  if(k>11&&!c.fly){c.fly=1;c.t=0;c.p0=WM.position.clone();toast('とびだした〜〜〜！！',2,'とびだした');noise(1.5,.3,150,.6);tone(80,2,'sawtooth',.08,400);cat.scare=3}
  if(c.fly===1){c.t+=dt;const t=c.t;
   if(t<1){WM.position.y=c.p0.y+t*t*8;WM.position.x+=(0-WM.position.x)*dt*2;WM.position.z+=(0-WM.position.z)*dt*2}
-  else if(t<6){if(!c.hole&&WM.position.y>ROOM.h-9){c.hole=1;CEHOLE.visible=true;noise(1,.35,120,.6);for(let i=0;i<30;i++)part(0,ROOM.h+4,0,rand(-8,8),rand(4,14),rand(-8,8),pick([0xd8584a,0xa83a2a,0xffffff]),1.6,2,14);toast('やねを つきやぶった〜！！',1.6,'やねを つきやぶった')}
+  else if(t<6){if(!c.hole&&WM.position.y>ROOM.h-9){c.hole=1;CEHOLE.visible=true;JUICE.hitStop(0.1);JUICE.shake(0.6);JUICE.spark(new V3(0,ROOM.h,0),8);noise(1,.35,120,.6);for(let i=0;i<30;i++)part(0,ROOM.h+4,0,rand(-8,8),rand(4,14),rand(-8,8),pick([0xd8584a,0xa83a2a,0xffffff]),1.6,2,14);toast('やねを つきやぶった〜！！',1.6,'やねを つきやぶった')}
    const u=(t-1)/5;WM.position.y=8+u*70+Math.sin(u*Math.PI)*20;WM.position.x=Math.sin(u*TAU)*22;WM.position.z=Math.cos(u*TAU)*14-14;WM.rotation.z=u*TAU*2;WM.rotation.x=Math.sin(u*TAU)*0.6;
    for(let i=0;i<2;i++)part(WM.position.x,WM.position.y+1,WM.position.z,rand(-3,3),rand(-6,-2),rand(-3,3),pick([0xffffff,0xd8f0ff,0x8ad0ff]),1,1.4,0);
    if(!c.m3&&t>2.5){c.m3=1;toast('そらを とぶ せんたくき〜！！',1.6,'そらを とんでる')}}
   else if(t<8){const u=(t-6)/2;WM.position.set(0,78*(1-u)*(1-u)+0,0);WM.rotation.set(0,0,u*TAU*1.5)}
-  else{c.fly=2;WM.position.set(0,0,0);WM.rotation.set(0,0,0);noise(1.2,.4,120,.6);tone(50,1,'sine',.25,-20);shake=1.4;toast('ガッシャーーン！！ もどってきた！',1.8,'ガッシャーン');burstOut()}}
+  else{c.fly=2;WM.position.set(0,0,0);WM.rotation.set(0,0,0);noise(1.2,.4,120,.6);tone(50,1,'sine',.25,-20);shake=1.4;JUICE.hitStop(0.14);JUICE.flash(0.4);JUICE.spark(new V3(0,2,2),8);JUICE.squash(WM,0.3,0.35);JUICE.dust(WM.position,18,0xe8d8b0,{size:4,speed:5});JUICE.slow(0.8,0.3);toast('ガッシャーーン！！ もどってきた！',1.8,'ガッシャーン');burstOut()}}
 }
 function burstOut(){// the door bursts open and everything flies across the room
  doorOpen=true;doorT=-2.6;$('door').textContent='🚪 しめる';
@@ -287,7 +288,7 @@ function step(dt){tt+=dt;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.o
  for(let i=FLY.length-1;i>=0;i--){const f=FLY[i];f.t+=dt/0.55;const u=Math.min(1,f.t);const p1=f.p1.clone().applyMatrix4(BODY.matrixWorld);const p=f.p0.clone().lerp(p1,u);p.y+=Math.sin(u*Math.PI)*5;f.o.mesh.position.copy(p);f.o.mesh.rotation.z+=dt*10;
   if(u>=1){IN.push(f.o);FLY.splice(i,1);noise(.08,.08,400,1);toast(f.o.it.nm+' ポイッ！',0.7);updTray()}}
  // items flying around the room
- for(const o of OUT){o.t+=dt;if(o.basket&&o.t>0.6){o.mesh.visible=false;continue}o.v.y-=G*dt;o.p.addScaledVector(o.v,dt);if(o.p.y<o.it.r){o.p.y=o.it.r;o.v.y=-o.v.y*0.35;o.v.x*=0.7;o.v.z*=0.7;o.av.multiplyScalar(0.6)}
+ for(const o of OUT){o.t+=dt;if(o.basket&&o.t>0.6){o.mesh.visible=false;continue}o.v.y-=G*dt;o.p.addScaledVector(o.v,dt);if(o.p.y<o.it.r){if(o.v.y<-8)JUICE.dust(o.p,4);o.p.y=o.it.r;o.v.y=-o.v.y*0.35;o.v.x*=0.7;o.v.z*=0.7;o.av.multiplyScalar(0.6)}
   if(o.p.x<ROOM.x0+0.6){o.p.x=ROOM.x0+0.6;o.v.x*=-0.5}if(o.p.x>ROOM.x1-0.6){o.p.x=ROOM.x1-0.6;o.v.x*=-0.5}if(o.p.z>ROOM.z1){o.p.z=ROOM.z1;o.v.z*=-0.5}if(o.p.z<ROOM.z0+0.6){o.p.z=ROOM.z0+0.6;o.v.z*=-0.5}if(o.p.y>ROOM.h-0.5){o.p.y=ROOM.h-0.5;o.v.y*=-0.5}
   o.mesh.position.copy(o.p);o.mesh.rotation.x+=o.av.x*dt;o.mesh.rotation.y+=o.av.y*dt;o.mesh.rotation.z+=o.av.z*dt}
  // door
@@ -325,9 +326,9 @@ function step(dt){tt+=dt;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.o
 let fitC={w:0,h:0,d:16};function fitView(){const W=innerWidth,H=innerHeight;const pw=$('panel').offsetWidth+16,th=$('tray').offsetHeight+16,top=56;const fw=Math.max(120,W-pw),fh=Math.max(120,H-th-top);
  const t=Math.tan(25*Math.PI/180);const dv=11.5/(2*t*fh/H),dh=9.5/(2*t*(W/H)*fw/W);const d=clamp(Math.max(dv,dh),12,40);
  const ox=W/2-fw/2,oy=H/2-(top+fh/2);if(Math.abs(ox-fitC.w)>0.5||Math.abs(oy-fitC.h)>0.5){fitC.w=ox;fitC.h=oy;camera.setViewOffset(W,H,ox,oy,W,H)}else if(!camera.view||!camera.view.enabled)camera.setViewOffset(W,H,ox,oy,W,H);return d}
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-last)/1000);last=now;step(dt);renderer.render(scene,camera)}
+function frame(now){requestAnimationFrame(frame);const dt=JUICE.time(Math.min(0.05,(now-last)/1000));last=now;step(dt);JUICE.update(dt);JUICE.applyShake(camera,dt);renderer.render(scene,camera)}
 $('go').onclick=()=>{audio();$('title').hidden=true;started=true;toast('かごの せんたくものを タップして いれよう！',2.2)};
-updDisp();$('mute').textContent=MUTED?'🔇 おと なし':'🔈 おと';$('load').hidden=true;requestAnimationFrame(frame);
+JUICE.init({scene,camera});updDisp();$('mute').textContent=MUTED?'🔇 おと なし':'🔈 おと';$('load').hidden=true;requestAnimationFrame(frame);
 window.__S={step,addItem,get IN(){return IN},get state(){return state},get phase(){return phase},get omega(){return omega},WM,scene,camera,renderer,setCourse:c=>{$('panel').querySelector(`[data-c="${c}"]`).click()},start:()=>$('start').click(),soapBtn:()=>$('soap').click(),get OUT(){return OUT},setView:v=>{if(viewIn!==v)$('view').click()},get crazy(){return crazy}};
 document.addEventListener('visibilitychange',()=>{try{if(document.hidden){if(ac&&ac.state==='running')ac.suspend();if(window.speechSynthesis)speechSynthesis.cancel()}else if(ac&&ac.state==='suspended')ac.resume()}catch(e){}});addEventListener('pagehide',()=>{try{if(ac)ac.suspend();if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}});
 })();

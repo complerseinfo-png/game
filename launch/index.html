@@ -50,6 +50,7 @@ canvas{display:block;width:100vw;height:100vh}
 <div class="ov" id="res" hidden><div class="card"><h1 id="rT"></h1><p id="rP"></p><button class="big" id="again">もう いっかい！</button></div></div>
 <div id="load">よみこみちゅう…</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../juice.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -76,7 +77,7 @@ const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPrefer
 let QUAL=1;try{QUAL=+(localStorage.getItem('coaster-q')||(MOBILE?1:2))}catch(e){}
 function applyQ(){renderer.setPixelRatio(QUAL>=2?Math.min(devicePixelRatio||1,1.5):QUAL===1?1:0.7);$('qual').textContent=['✨ がしつ: かるい','✨ がしつ: ふつう','✨ がしつ: きれい'][QUAL];resize()}
 
-const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(62,1,0.1,2500);
+const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(62,1,0.1,2500);JUICE.init({scene,camera});
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}addEventListener('resize',resize);
 // simple sky: one gradient dome with a soft sun (also used to make reflections for the metal and the paint)
 const SUN=new V3(0.45,0.55,-0.7).normalize();
@@ -198,10 +199,15 @@ const O=fr(),O2=fr(),m4=new THREE.Matrix4();
 function placeTrain(){for(let k=0;k<NC;k++){const c=CARS[k];frameAt(s-k*GAP,O);m4.makeBasis(new V3().crossVectors(O.u,O.t),O.u,O.t);c.g.quaternion.setFromRotationMatrix(m4);c.g.position.copy(O.p).addScaledVector(O.u,0.1);
   const h=Math.max(0,O.p.y);c.sh.position.set(O.p.x,0.03,O.p.z);c.sh.scale.set(1.2+h*0.02,1.8+h*0.02,1);c.sh.material.opacity=clamp(0.32-h*0.006,0.05,0.32);c.sh.rotation.z=-Math.atan2(O.t.z,O.t.x)+Math.PI/2}}
 const GRAV=9.81,VMIN=16,VMAX=42;const need=0.78;
+// trajectory preview: while charging, dots on the track show how far up the big hill the train will get (green = over the top)
+const PRED=[],predO=fr();{const g=new THREE.SphereGeometry(0.5,8,6);PRED.ok=new THREE.MeshBasicMaterial({color:0x5aff7a});PRED.no=new THREE.MeshBasicMaterial({color:0xffb02a});for(let i=0;i<16;i++){const m=new THREE.Mesh(g,PRED.no);m.visible=false;scene.add(m);PRED.push(m)}}
+function updPred(){if(!(charging&&charge>0.02)){if(PRED.vis){PRED.vis=0;PRED.forEach(m=>m.visible=false)}return}PRED.vis=1;
+ const V=VMIN+(VMAX-VMIN)*charge,H=0.805*V*V/(2*GRAV);let sR=LAUNCH.s1;while(sR<TOPH){frameAt(sR,predO);if(predO.p.y>=H)break;sR+=1}const ok=sR>=TOPH;
+ const s0=s+4;for(let i=0;i<PRED.length;i++){frameAt(s0+(sR-s0)*(i+1)/PRED.length,predO);const m=PRED[i];m.position.copy(predO.p).addScaledVector(predO.u,1.4);m.material=ok?PRED.ok:PRED.no;m.visible=true}}
 $('meter').querySelector('s').style.bottom=(need*100)+'%';$('meterL').style.bottom=(18+need*210-6)+'px';
 function fireDown(){audio();if(!started||st!=='ready')return;charging=true;charge=0;$('fire').classList.add('prs')}
 function fireUp(){$('fire').classList.remove('prs');if(!charging)return;charging=false;if(charge<0.05){charge=0;return}launchV=VMIN+(VMAX-VMIN)*charge;st='launch';tries++;ev={};maxV=0;maxG=1;
- msg(charge>=need?'ドドーン！！！':'ドーン！',1.2,charge>=need?'どどーん！':'どーん！');tone(80,1.4,'sawtooth',.12,600);noise(1.6,.2,400,.6)}
+ msg(charge>=need?'ドドーン！！！':'ドーン！',1.2,charge>=need?'どどーん！':'どーん！');JUICE.shake(charge>=need?0.9:0.5);JUICE.afterimage(CARS[0].g,true,{color:0xffb070});tone(80,1.4,'sawtooth',.12,600);noise(1.6,.2,400,.6)}
 const fb=$('fire');fb.addEventListener('pointerdown',e=>{e.preventDefault();fireDown()});['pointerup','pointercancel','pointerleave'].forEach(n=>fb.addEventListener(n,fireUp));
 addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat)fireDown()});addEventListener('keyup',e=>{if(e.code==='Space')fireUp()});
 $('hands').addEventListener('pointerdown',e=>{e.preventDefault();audio();hands=!hands;$('hands').classList.toggle('on',hands);if(hands)say('ばんざーい！')});
@@ -214,7 +220,7 @@ let REC={v:0,g:0,ok:0};try{REC=Object.assign(REC,JSON.parse(localStorage.getItem
 // ================= physics =================
 function physics(dt){const lap=((s%LEN)+LEN)%LEN;frameAt(s,O);let a=-GRAV*O.t.y-0.0011*v*Math.abs(v)-0.12*Math.sign(v);
  if(st==='ready'){v=0;return}
- if(st==='launch'){a=14;if(v>=launchV){st='run';v=launchV}}
+ if(st==='launch'){a=14;if(v>=launchV){st='run';v=launchV;JUICE.afterimage(CARS[0].g,false)}}
  if(st==='run'||st==='back'){
   // rolling back into the launch track: the motors catch the train and bring it home
   if(v<0&&lap<LAUNCH.s1+30){const want=-Math.max(1,Math.min(9,(lap-STATION.stop)*0.4));a=v<want-0.5?14:0;if(v>want)v=want;if(lap<=STATION.stop+0.1){v=0;s=STATION.stop;st='ready';msg('もういちど パワーを ためて！',2,'もういちど！');return}}
@@ -231,12 +237,12 @@ function physics(dt){const lap=((s%LEN)+LEN)%LEN;frameAt(s,O);let a=-GRAV*O.t.y-
  events(lp,prev)}
 function events(lp,prev){const pass=x=>prev<x&&lp>=x&&v>0;
  if(st==='run'&&v>0&&lp>TOPH-50&&lp<TOPH&&!ev.up){ev.up=1;msg('たか〜い！ 58メートル！',1.6,'たかーい')}
- if(pass(TOPH)){ev.top=1;msg('こえた〜！！ いけ〜！',1.4,'こえたー！')}
+ if(pass(TOPH)){ev.top=1;msg('こえた〜！！ いけ〜！',1.4,'こえたー！');JUICE.slow(0.8,0.35);frameAt(s,O2);JUICE.spark(O2.p.clone().addScaledVector(O2.u,2),5)}
  if(st==='run'&&v<0&&!ev.back){ev.back=1;msg('とどかない〜！ もどる〜〜！',2,'とどかないー！');noise(.5,.08,500)}
  if(pass(sNear(163,29,4))){msg('ちゅうがえり〜！',1.2,true)}
  if(pass(sNear(138,13,56))){msg('コークスクリュー！ くるっ！',1.3,'くるっ')}
  if(pass(TUN.s0)){msg('まっくら トンネル！',1.2)}
- if(lp>SPL.s0&&lp<SPL.s1&&v>4){if(!ev.spl){ev.spl=1;msg('ザッパ〜ン！！',1.4,'ざっぱーん');noise(1.2,.2,900,.5)}frameAt(s,O2);for(let i=0;i<3;i++)part(O2.p.clone().add(new V3(rand(-2,2),0,rand(-2,2))),new V3(rand(-4,4),rand(5,11),rand(-4,4)),pick([0xffffff,0xbfe8ff,0x8ad0ff]),1.1,rand(0.6,1.2),9.8)}}
+ if(lp>SPL.s0&&lp<SPL.s1&&v>4){if(!ev.spl){ev.spl=1;msg('ザッパ〜ン！！',1.4,'ざっぱーん');noise(1.2,.2,900,.5);JUICE.shake(0.7);JUICE.flash(0.35,'#bfe8ff')}frameAt(s,O2);for(let i=0;i<3;i++)part(O2.p.clone().add(new V3(rand(-2,2),0,rand(-2,2))),new V3(rand(-4,4),rand(5,11),rand(-4,4)),pick([0xffffff,0xbfe8ff,0x8ad0ff]),1.1,rand(0.6,1.2),9.8)}}
 function finish(){st='done';const ok=ev.top;if(maxV>REC.v)REC.v=maxV;if(maxG>REC.g)REC.g=maxG;if(ok)REC.ok++;try{localStorage.setItem('launch-rec',JSON.stringify(REC))}catch(e){}
  $('rT').textContent='🎉 とうちゃく！';$('rP').innerHTML=`はっしゃ そくど <b>${Math.round(launchV*3.6)} km/h</b>　さいこう <b>${Math.round(maxV*3.6)} km/h</b>　さいだい <b>${maxG.toFixed(1)}G</b><br>${tries>1?tries+'かいめで こえたね！':'1かいで こえた！ すごい！'}<br><small>きろく: さいこう ${Math.round(REC.v*3.6)}km/h　${REC.g.toFixed(1)}G　かんそう ${REC.ok}かい</small>`;
  tries=0;setTimeout(()=>{$('res').hidden=false},800);[523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',.07,0,i*.12));say('とうちゃく！',true)}
@@ -252,12 +258,12 @@ let last=performance.now(),shake=0;
 function step(dt){tt+=dt;if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
  if(charging){charge=Math.min(1,charge+dt*0.45);if(Math.random()<dt*10)tone(200+charge*900,.05,'square',.03)}
  $('meter').querySelector('i').style.height=(charge*100)+'%';$('fire').classList.toggle('off',st!=='ready');
- const n=4;for(let i=0;i<n;i++)physics(dt/n);placeTrain();updParts(dt);shake=Math.max(0,shake-dt*1.2);if(st==='launch')shake=0.25;
+ const n=4;for(let i=0;i<n;i++)physics(dt/n);placeTrain();updPred();updParts(dt);shake=Math.max(0,shake-dt*1.2);if(st==='launch')shake=0.25;
  const wild=hands||Math.abs(v)>20||G<0.4||G>2.8;ARMS.forEach((a,i)=>{a.rotation.z=(wild?(i%2?-2.6:2.6):(i%2?-0.25:0.25))+Math.sin(tt*6+i)*0.1});
  snd(st==='ready'?0:v,st==='launch',false);
  $('spd').firstChild.textContent=Math.round(Math.abs(v)*3.6);$('gg').firstChild.textContent=G.toFixed(1);$('mx').firstChild.textContent=Math.round(maxV*3.6);
  updCam(dt)}
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-last)/1000);last=now;step(dt);renderer.render(scene,camera)}
+function frame(now){requestAnimationFrame(frame);const dt=JUICE.time(Math.min(0.05,(now-last)/1000));last=now;step(dt);JUICE.update(dt);JUICE.applyShake(camera,dt);renderer.render(scene,camera)}
 applyQ();$('mute').textContent=MUTED?'🔇 おと なし':'🔈 おと';placeTrain();$('load').hidden=true;requestAnimationFrame(frame);
 window.__L={P,U,T,camera,CARS,scene,renderer,step:dt=>{step(dt);renderer.render(scene,camera)},get st(){return st},get s(){return s},get v(){return v},set charge(x){charge=x},fire:(c)=>{started=true;charging=true;charge=c;fireUp()},LEN,TOPH,setView:x=>{view=x},get G(){return G},get maxV(){return maxV}};
 })();
