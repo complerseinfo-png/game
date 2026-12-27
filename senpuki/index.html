@@ -25,7 +25,7 @@ canvas{display:block;width:100vw;height:100vh}
 #sp.crazy{color:#ff5a8a;animation:blink .4s infinite}
 @keyframes blink{50%{opacity:.5}}
 #up{background:#ff9ab0}
-#aa{background:#ffd23b;font-size:20px}
+#aa{background:#ffd23b;font-size:20px}#kind{background:#c8e8ff;font-size:15px}
 #disp{position:fixed;left:50%;top:8px;transform:translateX(calc(-50% - 120px));background:#10302a;color:#7affc8;border:4px solid var(--ink);border-radius:14px;padding:4px 14px;font-weight:900;font-size:18px;text-align:center;min-width:240px;font-family:ui-monospace,monospace;pointer-events:none}
 #disp small{display:block;font-size:13px;color:#d0fff0}
 #toast{position:fixed;top:20%;left:0;right:240px;text-align:center;font-size:clamp(24px,5vw,46px);font-weight:900;color:#fff;-webkit-text-stroke:2px var(--ink);text-shadow:0 4px 0 var(--ink);pointer-events:none;opacity:0;transition:opacity .2s}
@@ -43,6 +43,7 @@ canvas{display:block;width:100vw;height:100vh}
  <div id="sp">切<small>かぜの つよさ</small></div>
  <div class="row"><button class="pb" data-s="0">切</button><button class="pb" data-s="1">1</button><button class="pb" data-s="2">2</button><button class="pb" data-s="3">3</button></div>
  <button class="pb" id="up">▲ もっと つよく！</button>
+ <button class="pb" id="kind">🔄 サーキュレーターに する</button>
  <button class="pb" id="neck">↔ くびふり</button>
  <button class="pb" id="aa">🗣️ あ〜〜（おしつづける）</button>
  <div class="row"><button class="pb" id="clean">🗑️ かたづけ</button><button class="pb" id="mute">🔈 おと</button></div>
@@ -50,7 +51,7 @@ canvas{display:block;width:100vw;height:100vh}
 <div id="toast"></div>
 <div class="ov" id="title"><div class="card"><h1>🌀 ありえない せんぷうき</h1>
  <p>なつの へや。せんぷうきを「1・2・3」で まわそう！<br>したの ものを タップして せんぷうきの まえに おいてみよう。</p>
- <p>「🗣️あ〜〜」で せんぷうきの まえで こえを だすと…？<br>「▲もっと つよく！」を おしつづけると… ∞！？</p>
+ <p>「🔄」で <b>サーキュレーター</b>にも かわるよ！ ちいさいけど まっすぐ とおくまで かぜが とどく！<br>「🗣️あ〜〜」で せんぷうきの まえで こえを だすと…？<br>「▲もっと つよく！」を おしつづけると… ∞！？</p>
  <button class="big" id="go">あそぶ！</button></div></div>
 <div id="load">よみこみちゅう…</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -123,13 +124,41 @@ const FAN=grp(0,0,0);const HEAD=grp(0,4.6,0,FAN);const BL=grp(0,0,0.55,HEAD);
  const gm=lam(0xd8dee2);mesh(new THREE.TorusGeometry(1.95,0.06,6,40),gm,0,0,0.45,HEAD);mesh(new THREE.TorusGeometry(1.95,0.06,6,40),gm,0,0,-0.15,HEAD);for(let r=0.6;r<1.9;r+=0.45)mesh(new THREE.TorusGeometry(r,0.025,4,30),gm,0,0,0.75,HEAD);
  for(let i=0;i<16;i++){const a=i/16*TAU;const s=box(0.03,0.03,0.9,gm,Math.cos(a)*1.95,Math.sin(a)*1.95,0.15,HEAD)}
  const cap=cyl(0.35,0.08,lam(0x5ab8ff),0,0,0.78,HEAD);cap.rotation.x=Math.PI/2}
+// ================= the circulator (switchable) =================
+const FANPARTS=[];[FAN,HEAD,BL].forEach(g=>g.children.forEach(c=>{if(c!==HEAD&&c!==BL)FANPARTS.push(c)}));
+const CIRCPARTS=[];
+{const w=phong(0xf4f6f8,80),dk=phong(0x3a4048,40),ac=phong(0x2ab0e8,90),add=(o)=>{CIRCPARTS.push(o);return o};
+ // round base and a yoke that holds the head on two pivots
+ add(cyl(1.15,0.28,w,0,0.14,0,FAN));add(cyl(1.18,0.05,ac,0,0.3,0,FAN));add(cyl(0.45,0.5,w,0,0.55,0,FAN));
+ const yk=new THREE.Mesh(new THREE.TorusGeometry(1.45,0.11,8,24,Math.PI),w);yk.rotation.z=Math.PI;yk.position.set(0,1.75,-0.1);FAN.add(yk);add(yk);
+ for(const sx of[-1,1]){add(sph(0.2,dk,sx*1.45,1.75,-0.1,FAN));}
+ add(box(0.5,0.08,0.3,ac,0,0.33,0.95,FAN));
+ // deep round body
+ add(cyl(1.3,1.1,w,0,0,-0.35,HEAD)).rotation.x=Math.PI/2;add(sph(1.3,w,0,0,-0.9,HEAD,1,1,0.55));
+ add(mesh(new THREE.TorusGeometry(1.32,0.09,8,40),ac,0,0,0.2,HEAD));
+ // spiral front grille
+ const gm=lam(0xdde3e8);for(let r=0.35;r<1.3;r+=0.18)add(mesh(new THREE.TorusGeometry(r,0.022,4,32),gm,0,0,0.32,HEAD));
+ {const pts=[];for(let i=0;i<=120;i++){const t=i/120,a=t*Math.PI*7,r=0.25+t*1.05;pts.push(new THREE.Vector3(Math.cos(a)*r,Math.sin(a)*r,0.34))}add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),200,0.025,4,false),ac,0,0,0,HEAD))}
+ for(let i=0;i<12;i++){const a=i/12*TAU;const sp=box(0.025,1.05,0.025,gm,Math.cos(a)*0.78,Math.sin(a)*0.78,0.33,HEAD);sp.rotation.z=a+Math.PI/2;add(sp)}
+ // rear grille rings
+ for(let r=0.4;r<1.2;r+=0.25)add(mesh(new THREE.TorusGeometry(r,0.03,4,28),dk,0,0,-1.55+0.25*(1.2-r),HEAD));
+ // front cap with a round blue "eye"
+ add(cyl(0.3,0.08,w,0,0,0.38,HEAD)).rotation.x=Math.PI/2;add(sph(0.18,ac,0,0,0.42,HEAD,1,1,0.4));add(sph(0.07,lam(0xffffff),0.05,0.05,0.47,HEAD,1,1,0.4));
+ // short, wide blades
+ const bl=new THREE.MeshPhongMaterial({color:0x5ac8ff,transparent:true,opacity:0.85,shininess:100,side:THREE.DoubleSide});
+ for(let i=0;i<7;i++){const g=grp(0,0,0,BL);const p=sph(1,bl,0,0.62,0,g,0.42,0.62,0.05);p.rotation.y=0.5;g.rotation.z=i/7*TAU;add(g)}
+ add(sph(0.22,ac,0,0,0.05,BL,1,1,0.6));
+ CIRCPARTS.forEach(o=>o.visible=false)}
+let CIRC=false;
+function setKind(c){CIRC=c;FANPARTS.forEach(o=>o.visible=!c);CIRCPARTS.forEach(o=>o.visible=c);HEAD.position.y=c?1.75:4.6;BL.position.z=c?0.05:0.55;
+ $('kind').textContent=c?'🔄 せんぷうきに もどす':'🔄 サーキュレーターに する';$('kind').style.background=c?'#ffe0a0':'#c8e8ff';updDisp()}
 // ================= state =================
-const F={sp:0,spT:0,neck:false,ang:0,neckT:0,blade:0,slide:0,walls:0,wallT:0,tor:0};
+const F={sp:0,spT:0,neck:false,ang:0,neckT:0,blade:0,slide:0,walls:0,wallT:0,tor:0,tilt:0.22};
 let level=0,started=false,tt=0,shake=0,aa=false;
 const SPEEDS=[0,1,2,3,4,5,6,7,8,9,10,20,50,100,999];const lvName=l=>l===0?'切':l>=999?'∞':String(l);
 const crazyLv=()=>level<=3?0:level<10?1:level<50?2:level<100?3:4;
 function windDir(){const a=F.ang;return new V3(Math.sin(a),0,Math.cos(a))}
-function windAt(x,y,z){if(F.sp<0.05)return 0;const d=windDir();const hx=FAN.position.x,hz=FAN.position.z,hy=HEAD.position.y;const dx=x-hx,dy=y-hy,dz=z-hz;const along=dx*d.x+dz*d.z;if(along<-0.5)return 0;const lx=dx-d.x*along,lz=dz-d.z*along;const lat=Math.hypot(lx,lz,dy*0.8);const cw=0.3*along+2;
+function windAt(x,y,z){if(F.sp<0.05)return 0;const d=windDir();const hx=FAN.position.x,hz=FAN.position.z,hy=HEAD.position.y;const dx=x-hx,dy=y-hy,dz=z-hz;const along=dx*d.x+dz*d.z;if(along<-0.5)return 0;const lx=dx-d.x*along,lz=dz-d.z*along;if(CIRC){const dy2=dy-along*Math.tan(F.tilt);const lat=Math.hypot(lx,lz,dy2*0.8);const cw=0.12*along+1.3;return F.sp*1.35*Math.exp(-(lat/cw)*(lat/cw))/(1+along*0.025)}const lat=Math.hypot(lx,lz,dy*0.8);const cw=0.3*along+2;
  return F.sp*Math.exp(-(lat/cw)*(lat/cw))/(1+along*0.08)}
 // ================= things =================
 function T(b){const g=new THREE.Group();b(g);return g}
@@ -196,6 +225,7 @@ $('panel').querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()
 let rep=null;const upStep=()=>{if(!started)return;const i=SPEEDS.indexOf(level);if(i<SPEEDS.length-1)setLevel(SPEEDS[i+1])};
 const bindHold=(el,fn,up)=>{el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audio();el.classList.add('prs');fn()});['pointerup','pointercancel','pointerleave'].forEach(n=>el.addEventListener(n,()=>{el.classList.remove('prs');up&&up()}))};
 bindHold($('up'),()=>{upStep();rep=setInterval(upStep,350)},()=>clearInterval(rep));
+$('kind').addEventListener('click',()=>{audio();setKind(!CIRC);beep();toast(CIRC?'サーキュレーターに へんしん！':'せんぷうきに もどった！',1.2,true);JUICE.spark(new V3(0,2,0.5),4);JUICE.squash(FAN,0.25)});
 $('neck').addEventListener('click',()=>{audio();F.neck=!F.neck;beep();toast(F.neck?'くびふり オン！':'くびふり オフ',0.9);updUI()});
 bindHold($('aa'),()=>{aa=true;voiceOn(true);if(F.sp>0.3&&!F.aam){F.aam=1;setTimeout(()=>toast('ア゙ア゙ア゙ア゙〜〜〜！',1.2),200)}},()=>{aa=false;voiceOn(false);F.aam=0});
 $('mute').addEventListener('click',()=>{MUTED=!MUTED;try{localStorage.setItem('snd-mute',MUTED?'1':'0')}catch(e){}audio();if(MASTER)MASTER.gain.value=MUTED?0:0.45;$('mute').textContent=MUTED?'🔇 なし':'🔈 おと'});
@@ -215,7 +245,7 @@ function fitOffset(){const W=innerWidth,H=innerHeight;const pw=$('panel').offset
 function step(dt){tt+=dt;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
  const lv=crazyLv();const spT=level>=999?40:level<=10?level*1.2:12+Math.log2(level/10)*7;F.sp+=(spT-F.sp)*Math.min(1,dt*(spT>F.sp?0.9:1.5));fanSet(F.sp);voiceMod(aa?F.sp:0);
  F.blade+=F.sp*dt*3.2;BL.rotation.z=-F.blade;
- if(F.neck){F.neckT+=dt*0.5;F.ang=Math.sin(F.neckT)*0.75}else F.ang*=Math.exp(-dt*2);HEAD.rotation.y=F.ang;
+ if(F.neck){F.neckT+=dt*0.5;F.ang=Math.sin(F.neckT)*0.75}else F.ang*=Math.exp(-dt*2);HEAD.rotation.y=F.ang;if(CIRC){const tt2=F.neck?0.35+Math.sin(F.neckT*0.63)*0.4:0.22;F.tilt+=(tt2-F.tilt)*Math.min(1,dt*2);HEAD.rotation.x=-F.tilt}else{HEAD.rotation.x=0}
  // recoil: the fan slides back in a crazy wind
  if(lv>=2){F.slide=Math.min(3,F.slide+dt*0.15*lv);if(!F.m2){F.m2=1;toast('せんぷうきが うしろに すべってる〜！',1.4,'すべってる')}}else{F.slide=Math.max(0,F.slide-dt*0.5);F.m2=0}FAN.position.z=-F.slide;
  FAN.position.x=lv>=2?Math.sin(tt*40)*0.03*lv:0;shake=lv>=2?0.04*lv:0;
@@ -228,7 +258,7 @@ function step(dt){tt+=dt;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.o
  // curtains
  const back=WALLS[0];back.userData.cur.forEach((c,i)=>{const w=windAt(7+(i?4.2:-4.2),5.8,RM.z0+0.6);c.rotation.x=-Math.min(1.4,w*0.25)+Math.sin(tt*6+i)*Math.min(0.3,w*0.04)});
  // wind streaks
- const d=windDir();for(const s of STK){if(!s.on){if(F.sp>0.3&&Math.random()<dt*Math.min(40,F.sp*4)){s.on=1;s.t=0;s.m.visible=true;const r=rand(0,1.7),a=rand(0,TAU);s.m.position.set(FAN.position.x+Math.cos(a)*r*d.z+d.x*0.8,HEAD.position.y+Math.sin(a)*r,FAN.position.z+d.z*0.8-Math.cos(a)*r*d.x);s.v=d.clone().multiplyScalar(4+F.sp*1.2);s.m.lookAt(s.m.position.clone().add(d))}continue}
+ const d=windDir();for(const s of STK){if(!s.on){if(F.sp>0.3&&Math.random()<dt*Math.min(40,F.sp*4)){s.on=1;s.t=0;s.m.visible=true;const r=rand(0,CIRC?1.1:1.7),a=rand(0,TAU);s.m.position.set(FAN.position.x+Math.cos(a)*r*d.z+d.x*0.8,HEAD.position.y+Math.sin(a)*r,FAN.position.z+d.z*0.8-Math.cos(a)*r*d.x);s.v=d.clone().multiplyScalar(4+F.sp*1.2);s.m.lookAt(s.m.position.clone().add(d))}continue}
   s.t+=dt;s.m.position.addScaledVector(s.v,dt);s.m.position.y-=dt*0.4;s.m.scale.z=0.6+Math.min(3,F.sp*0.2);if(lv>=3){const p=s.m.position;s.m.position.x+=(-(p.z-4))*dt*0.4}if(s.t>1.2){s.on=0;s.m.visible=false}}
  updObj(dt);updBub(dt);
  for(const o of PP){if(!o.on)continue;o.t-=dt;if(o.t<=0){o.on=0;o.m.visible=false;continue}o.v[1]-=o.g*dt;const p=o.m.position;p.x+=o.v[0]*dt;p.y+=o.v[1]*dt;p.z+=o.v[2]*dt;o.m.scale.setScalar(o.s*Math.min(1,o.t/o.l*1.5))}
@@ -242,7 +272,7 @@ function step(dt){tt+=dt;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.o
  // camera
  camA+=(camTA-camA)*Math.min(1,dt*5);const out=F.walls>0.3;const D=out?22:14;const tg=new V3(0.3,out?5:4,3);camera.position.set(tg.x+Math.sin(camA)*D,tg.y+(out?6:2),tg.z+Math.cos(camA)*D);if(shake)camera.position.add(new V3(rand(-1,1),rand(-1,1),0).multiplyScalar(shake*0.1));camera.lookAt(tg);fitOffset();
  if(Math.floor(tt*4)!==Math.floor((tt-dt)*4))updDisp()}
-function updDisp(){const lv=crazyLv();$('disp').innerHTML=`${level===0?'ていし':'🌀 かいてんちゅう'}　つよさ ${lvName(level)}<small>${F.neck?'くびふり ちゅう　':''}${lv>=4?'⚠ かべが ふきとぶ かぜ！':lv>=3?'⚠ へやの なかで たいふう！':lv?'⚠ ありえない かぜ！':'すずしい〜'}</small>`}
+function updDisp(){const lv=crazyLv();$('disp').innerHTML=`${level===0?'ていし':'🌀 かいてんちゅう'}　つよさ ${lvName(level)}<small>${CIRC?'サーキュレーター　':''}${F.neck?(CIRC?'うえした・よこ くびふり　':'くびふり ちゅう　'):''}${lv>=4?'⚠ かべが ふきとぶ かぜ！':lv>=3?'⚠ へやの なかで たいふう！':lv?'⚠ ありえない かぜ！':'すずしい〜'}</small>`}
 let last=performance.now();
 function frame(now){requestAnimationFrame(frame);const dt=JUICE.time(Math.min(0.05,(now-last)/1000));last=now;step(dt);JUICE.update(dt);JUICE.applyShake(camera,dt);renderer.render(scene,camera)}
 $('go').onclick=()=>{audio();$('title').hidden=true;started=true;toast('「1」を おして かぜを だそう！',1.8)};
