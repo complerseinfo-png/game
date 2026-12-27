@@ -140,6 +140,9 @@ a.game:focus-visible{outline:4px solid #2b7bff;outline-offset:3px}
 .pipeicon{background:conic-gradient(#ff7a5a 0 60deg,#ffd23b 0 120deg,#5ad06a 0 180deg,#4fb3ff 0 240deg,#b07ad8 0 300deg,#ff9ab8 0);overflow:hidden}
 .pipeicon::before{left:26px;top:26px;width:20px;height:20px;border:none;border-radius:50%;background:#1a1a3a}
 .pipeicon::after{left:26px;top:44px;width:20px;height:22px;border:3px solid #333;border-radius:50% 50% 30% 30%;background:#e0a050}
+.bikeicon{background:linear-gradient(#9fd8ff 60%,#6ac04a 60%)}
+.bikeicon::before{left:10px;top:38px;width:22px;height:22px;border:5px solid #222;border-radius:50%;background:transparent;box-shadow:30px 0 0 -0px transparent}
+.bikeicon::after{left:42px;top:38px;width:22px;height:22px;border:5px solid #222;border-radius:50%;background:transparent}
 .name{font-size:24px;font-weight:800;margin:0}
 .desc{margin:4px 0 0;font-size:15px;line-height:1.5}
 </style>
@@ -294,6 +297,10 @@ a.game:focus-visible{outline:4px solid #2b7bff;outline-offset:3px}
   <a class="game" href="pipe/">
     <span class="icon pipeicon" aria-hidden="true"></span>
     <span><p class="name">ドタバタ！ パイプ わんこレース</p><p class="desc">パイプの なかを ぜんそくりょく！ つまずいて ゴロゴロ、でぶねこに ペチャンコ!? はちゃめちゃ レース！</p></span>
+  </a>
+  <a class="game" href="jitensha/">
+    <span class="icon bikeicon" aria-hidden="true"></span>
+    <span><p class="name">ぐらぐら！ じてんしゃ わんこ</p><p class="desc">ひだり・みぎに シュッ！で バランス！ かたむきすぎると ドカーン！ ふっとぶ！</p></span>
   </a>
 </div>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
