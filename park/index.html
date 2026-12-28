@@ -1149,8 +1149,8 @@ function hillY(x,z){const d=Math.hypot(x-HILL.x,z-HILL.z);if(d>=HILL.R1)return 0
   if(i===0){boxm(1.4,0.45,0.3,ir,0,0.5,1.12,c);ball(0.14,new THREE.MeshBasicMaterial({color:0xfff2a0}),0,0.55,1.3,c)}
   for(const zz of[0.35,-0.5]){ball(0.3,lam(pick([0xffd9b8,0xf0c8a0])),0,1.15,zz,c);ball(0.31,lam(pick([0x3a2a1a,0x7a4a2a,0xffd23b,0xff8a3a])),0,1.3,zz-0.05,c,1,0.7,1);ball(0.18,lam(0xffd23b),0,1.5,zz,c,1.6,0.5,1.6)}});
  // station on the hilltop with a timber roof
- {const p=pts[0];const st=grp(p[0],HILL.H,p[2]);st.rotation.y=Math.PI/2;for(const[a,b]of[[3,2],[-3,2],[3,-2],[-3,-2]])cyl(0.22,0.22,4.4,lam(0x7a4a22),a,2.2,b,st,6);boxm(7,0.3,5,lam(0x9a6a3a),0,4.5,0,st);cone(4.6,1.6,lam(0x6a3a1a),0,5.4,0,st,4).rotation.y=Math.PI/4;boxm(6,0.4,1.4,lam(0xc8a070),0,0.2,-1.8,st)}
- RIDES.push({name:'トロッコ コースター',x:cx,z:cz-2.5,r:6,open:true,board:()=>startRide(coasterRide(C,'トロッコ コースター'))});
+ {const p=pts[0];const st=grp(p[0],HILL.H,p[2]);for(const[a,b]of[[3.2,-1.5],[-3.2,-1.5],[3.2,1.5],[-3.2,1.5]])cyl(0.2,0.2,6,lam(0x7a4a22),a,3,b,st,6);boxm(7.4,0.25,3.4,lam(0x9a6a3a),0,6,0,st);{const r=mesh(new THREE.CylinderGeometry(0.01,2.6,1.2,4,1),lam(0x6a3a1a),0,6.7,0,st);r.rotation.y=Math.PI/4;r.scale.set(1.45,1,0.66)}boxm(6.4,0.4,1.2,lam(0xc8a070),0,0.2,1.6,st)}
+ RIDES.push({name:'トロッコ コースター',x:cx,z:cz-0.5,r:6,open:true,board:()=>startRide(coasterRide(C,'トロッコ コースター'))});
  floatSign('⛏ トロッコ コースター',cx,24,cz,'#8a5a2a',11)}
 
 // ===== ぐるぐる ヘリコプター (in front of the hill): eight little helicopters on hydraulic arms; your own goes up and down with a button =====
