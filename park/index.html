@@ -345,7 +345,7 @@ const GT=document.createElement('canvas');GT.width=2048;GT.height=1526;
   g.strokeStyle='#5ab8e8';g.lineWidth=40;g.beginPath();RIVER.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();g.strokeStyle='#8fd8ff';g.lineWidth=26;g.stroke();
   g.fillStyle='#5ab8e8';g.beginPath();g.ellipse(660,1010,112,72,0,0,7);g.fill();g.fillStyle='#8fd8ff';g.beginPath();g.ellipse(660,1010,100,62,0,0,7);g.fill();
   // mini train track
-  g.strokeStyle='#8a6a4a';g.lineWidth=8;g.beginPath();MINITRAIN.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.stroke();
+  
   g.fillStyle='#b8b0a8';g.fillRect(1000,795,155,150);
   g.fillStyle='#9a9aa2';g.beginPath();g.ellipse(560,755,95,115,0,0,7);g.fill();g.fillStyle='#e8dcc0';g.beginPath();g.arc(885,1085,62,0,7);g.fill();
   // wooden coaster dirt area
@@ -698,11 +698,64 @@ const PIR=(()=>{const[x0,z0]=W(1150,330);const ROOT=grp(x0,0,z0);ROOT.rotation.y
   blockW(x,z,5);RIDES.push({name:'ひこうき',x,z,r:7,open:true,board:()=>startRide({name:'ひこうき',seat:()=>planes[0],eye:new THREE.Vector3(0,0.9,0),fwd:new THREE.Vector3(0,0,1),me:new THREE.Vector3(0,-0.2,0),meS:0.55,dur:26,out:10,sfx:'plane'})});ANIM.push((dt,t)=>{top.rotation.y=-t*1.1;top.position.y=4+Math.sin(t*0.8)*1.2})}
 {const[x,z]=W(1370,740);const g=grp(x,0,z);cyl(0.9,1.1,14,lam(0xffffff),0,7,0,g,12);for(let i=0;i<5;i++)cyl(0.95,0.95,1,lam(0xe02a3a),0,1.5+i*2.8,0,g,12);ball(1.2,basic(0xfff2a0),0,14.8,0,g);const seat=grp(0,2,0,g);cyl(1.6,1.6,0.8,lam(0x6ab8ff),0,0,0,seat,16);
   blockW(x,z,2.2);const DT={c:0};RIDES.push({name:'ストン タワー',x,z,r:5,open:true,board:()=>{DT.c=0;startRide({name:'ストン タワー',seat:()=>seat,eye:new THREE.Vector3(0,1.1,1.9),fwd:new THREE.Vector3(0,-0.1,1),me:new THREE.Vector3(0,0.4,1.6),meS:0.6,dur:16,out:12,sfx:'drop',drop:DT})}});ANIM.push((dt,t)=>{DT.c=(DT.c+dt*0.13)%1;const c=DT.c;seat.position.y=c<0.55?2+c/0.55*10:c<0.6?12:c<0.66?12-(c-0.6)/0.06*10:2})}
-// mini train around the kids coaster area
-{const pts=MINITRAIN.map(([ix,iy])=>{const[x,z]=W(ix,iy);return new THREE.Vector3(x,0.3,z)});const curve=new THREE.CatmullRomCurve3(pts,true);const L=curve.getLength();const cars=[];
-  for(let i=0;i<4;i++){const c=grp();boxm(1.6,1.4,2.6,lam(i?pick([0x6ab8ff,0xffd23b,0xff8ad8]):0x2a6a3a),0,0.9,0,c);if(!i){cyl(0.35,0.35,1,lam(0x222222),0,2,0.6,c);ball(0.25,basic(0xfff2a0),0,1.2,1.35,c)}cars.push(c)}
-  let s=0;ANIM.push((dt)=>{s=(s+5*dt)%L;cars.forEach((c,i)=>{const u=(((s-i*2.9)%L)+L)%L/L;const p=curve.getPointAt(u),t=curve.getTangentAt(u);c.position.copy(p);c.lookAt(p.x+t.x,p.y,p.z+t.z)})});
-  const MT={L,get s(){return s}};const[x,z]=W(1270,900);RIDES.push({name:'ミニきしゃ',x,z,r:6,open:true,board:()=>startRide({name:'ミニきしゃ',seat:()=>cars[1],eye:new THREE.Vector3(0,2.1,0),fwd:new THREE.Vector3(0,0,1),me:new THREE.Vector3(0,1.2,0),meS:0.6,lap:MT,out:10,sfx:'train'})});floatSign('ミニきしゃ',x,6,z,'#2a6a3a',7)}
+// mini train: a detailed little steam locomotive, tender and open coaches on real rails
+{const pts=MINITRAIN.map(([ix,iy])=>{const[x,z]=W(ix,iy);return new THREE.Vector3(x,0.3,z)});const curve=new THREE.CatmullRomCurve3(pts,true,'catmullrom',0.35);const L=curve.getLength();const cars=[];
+  const PH=(c,sh=90)=>MOBILE?lam(c):new THREE.MeshPhongMaterial({color:c,shininess:sh,specular:0x555555});
+  // rails + sleepers
+  {const N=Math.floor(L/0.8),G=0.55;const rl=[[],[]];for(let i=0;i<=N;i++){const u=i/N,p=curve.getPointAt(u),t=curve.getTangentAt(u);const sx=-t.z,sz=t.x;rl[0].push(new THREE.Vector3(p.x+sx*G,0.2,p.z+sz*G));rl[1].push(new THREE.Vector3(p.x-sx*G,0.2,p.z-sz*G))}
+   const rm=PH(0x8a8a92,120);for(const r of rl){const m=mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(r,true),N,0.06,4,true),rm,0,0,0);m.userData.noFade=1}
+   const sg=new THREE.BoxGeometry(1.6,0.1,0.3),si=new THREE.InstancedMesh(sg,lam(0x7a5232),N);const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),one=new THREE.Vector3(1,1,1);
+   for(let i=0;i<N;i++){const u=i/N,p=curve.getPointAt(u),t=curve.getTangentAt(u);e.set(0,Math.atan2(t.x,t.z),0);q.setFromEuler(e);m4.compose(new THREE.Vector3(p.x,0.08,p.z),q,one);si.setMatrixAt(i,m4)}scene.add(si);
+   const bed=[];for(let i=0;i<=N;i++){const u=i/N,p=curve.getPointAt(u),t=curve.getTangentAt(u);for(const s of[-1,1])bed.push(p.x-t.z*1.05*s,0.03,p.z+t.x*1.05*s)}const idx=[];for(let i=0;i<N;i++){const b=i*2;idx.push(b,b+2,b+1,b+1,b+2,b+3)}
+   const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(bed,3));bg.setIndex(idx);bg.computeVertexNormals();const bm=mesh(bg,new THREE.MeshLambertMaterial({color:0xb8a890,side:THREE.DoubleSide}),0,0,0);bm.userData.noFade=1}
+  // locomotive
+  const WH=[];const RODS=[];
+  {const c=grp();const red=PH(0xd83a3a),blk=PH(0x26262c,60),gold=PH(0xffc83a,140),grn=PH(0x2a7a4a);
+   boxm(1.5,0.35,3.4,blk,0,0.55,0.1,c);// frame
+   const boiler=cyl(0.62,0.62,2.3,grn,0,1.35,0.55,c,20);boiler.rotation.x=Math.PI/2;
+   const sm=cyl(0.66,0.66,0.5,blk,0,1.35,1.85,c,20);sm.rotation.x=Math.PI/2;cyl(0.5,0.5,0.06,blk,0,1.35,2.12,c,20).rotation.x=Math.PI/2;
+   for(const z of[0.0,0.7,1.35]){const b=mesh(new THREE.TorusGeometry(0.63,0.035,6,24),gold,0,1.35,z,c)}
+   ball(0.16,basic(0xfff2a0),0,1.55,2.18,c);cyl(0.2,0.2,0.12,gold,0,1.55,2.12,c,12).rotation.x=Math.PI/2;
+   const ch=cyl(0.16,0.26,0.75,blk,0,2.25,1.75,c,12);cyl(0.32,0.2,0.22,blk,0,2.72,1.75,c,12);// chimney
+   cyl(0.2,0.24,0.35,gold,0,2.05,0.7,c,12);ball(0.2,gold,0,2.22,0.7,c,1,0.7,1);// dome
+   ball(0.1,gold,0,2.0,1.2,c);// bell
+   // cab
+   boxm(1.5,1.4,1.1,red,0,1.65,-1.0,c);boxm(1.7,0.12,1.4,blk,0,2.42,-1.0,c);for(const s of[-1,1])boxm(0.04,0.5,0.6,basic(0xcfefff),s*0.76,1.9,-1.0,c);boxm(1.1,0.45,0.04,basic(0xcfefff),0,1.95,-0.44,c);
+   // cowcatcher
+   for(let i=-2;i<=2;i++){const b=boxm(0.08,0.4,0.5,red,i*0.16,0.45,2.25,c);b.rotation.x=0.6}
+   // wheels (3 drivers each side) + coupling rods
+   for(const s of[-1,1]){for(const z of[-0.55,0.35,1.25]){const w=grp(s*0.78,0.45,z,c);const t=cyl(0.42,0.42,0.12,red,0,0,0,w,18);t.rotation.z=Math.PI/2;const hub=cyl(0.12,0.12,0.14,gold,0,0,0,w,10);hub.rotation.z=Math.PI/2;
+      for(let k=0;k<4;k++){const sp=boxm(0.05,0.7,0.06,blk,s*0.07,0,0,w);sp.rotation.x=k*Math.PI/4}WH.push(w)}
+    const rod=boxm(0.06,0.1,2.0,gold,s*0.88,0.45,0.35,c);RODS.push(rod)}
+   c.userData.chim=new THREE.Vector3(0,2.9,1.75);cars.push({g:c,len:3.6})}
+  // tender
+  {const c=grp();boxm(1.5,0.9,1.8,PH(0x2a7a4a),0,0.95,0,c);boxm(1.3,0.2,1.6,lam(0x222222),0,1.45,0.05,c);for(let i=0;i<10;i++)ball(0.14,lam(0x1a1a1a),rand(-0.5,0.5),1.55,rand(-0.6,0.6),c);
+   boxm(1.56,0.08,1.86,PH(0xffc83a,140),0,1.42,0,c);for(const s of[-1,1])for(const z of[-0.5,0.5]){const w=cyl(0.28,0.28,0.1,lam(0x26262c),s*0.72,0.3,z,c,14);w.rotation.z=Math.PI/2}cars.push({g:c,len:2.2})}
+  // open coaches with canopies and riders
+  const CC=[0x4fb3ff,0xffd23b,0xff8ad8];for(let n=0;n<3;n++){const c=grp();const body=PH(CC[n]);boxm(1.5,0.6,2.6,body,0,0.75,0,c);boxm(1.56,0.1,2.66,PH(0xffffff),0,1.07,0,c);
+   for(const s of[-1,1])for(const z of[-1.15,1.15])cyl(0.04,0.04,1.2,PH(0xffffff),s*0.7,1.7,z,c,6);const roof=boxm(1.7,0.1,2.8,body,0,2.32,0,c);
+   for(let i=0;i<8;i++)boxm(0.2,0.06,2.8,i%2?PH(0xffffff):body,-0.7+i*0.2,2.39,0,c);
+   for(const z of[-0.6,0.6]){boxm(1.2,0.12,0.5,lam(0x8a5a3a),0,0.95,z,c);for(const x of[-0.35,0.35]){ball(0.22,lam(pick([0xffd9b8,0xf0c8a0,0xc89a70])),x,1.45,z,c);ball(0.23,lam(pick([0x3a2a1a,0x7a4a2a,0xffd23b,0xff6a3a])),x,1.56,z-0.04,c,1,0.65,1);boxm(0.34,0.38,0.24,lam(pick([0xff5a5a,0x5a9aff,0x5ad07a,0xffb23a])),x,1.12,z,c)}}
+   for(const s of[-1,1])for(const z of[-0.8,0.8]){const w=cyl(0.28,0.28,0.1,lam(0x26262c),s*0.72,0.3,z,c,14);w.rotation.z=Math.PI/2}cars.push({g:c,len:3.0})}
+  // smoke puffs
+  const PUFF=[];for(let i=0;i<14;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(0.35,8,6),new THREE.MeshLambertMaterial({color:0xf4f4f4,transparent:true,opacity:0,depthWrite:false}));scene.add(m);m.userData.noFade=1;PUFF.push({m,t:9})}
+  // station: platform, roof and sign
+  {const[sx,sz]=W(1250,1080);const u0=(()=>{let b=0,bd=1e9;for(let i=0;i<200;i++){const p=curve.getPointAt(i/200);const d=(p.x-sx)**2+(p.z-sz)**2;if(d<bd){bd=d;b=i/200}}return b})();
+   const p=curve.getPointAt(u0),t=curve.getTangentAt(u0);const g=grp(p.x+t.z*2.2,0,p.z-t.x*2.2);g.rotation.y=Math.atan2(t.x,t.z);
+   boxm(2,0.45,7,lam(0xe8dcc0),0,0.22,0,g);boxm(2.04,0.08,7.04,lam(0xffd23b),0,0.47,0,g);for(const z of[-3,0,3])cyl(0.1,0.1,3,lam(0x8a5a3a),0.6,1.95,z,g,6);
+   const rf=boxm(2.8,0.15,7.6,lam(0xd84a3a),-0.2,3.5,0,g);rf.rotation.z=0.12;
+   const st=ctex(256,64,(c,w,h)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);c.strokeStyle='#2a6a3a';c.lineWidth=6;c.strokeRect(3,3,w-6,h-6);c.fillStyle='#2a6a3a';c.font='900 38px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('ひらひら えき',w/2,h/2+2)});st.wrapS=st.wrapT=THREE.ClampToEdgeWrapping;st.repeat.set(1,1);
+   const sgn=mesh(new THREE.PlaneGeometry(2.4,0.6),new THREE.MeshLambertMaterial({map:st,side:THREE.DoubleSide}),0.6,2.9,0,g);sgn.rotation.y=Math.PI/2;
+   for(const z of[-2,2])boxm(0.4,0.5,1.2,lam(0x8a5a3a),0.4,0.7,z,g)}
+  let s=0,puffT=0,whT=8;const offs=[];{let o=0;for(const c of cars){offs.push(o+c.len/2);o+=c.len+0.3}}
+  ANIM.push((dt,t)=>{const v=5;s=(s+v*dt)%L;
+   cars.forEach((c,i)=>{const u=(((s-offs[i])%L)+L)%L/L;const p=curve.getPointAt(u),tg=curve.getTangentAt(u);c.g.position.set(p.x,p.y-0.1,p.z);c.g.lookAt(p.x+tg.x,p.y-0.1,p.z+tg.z);c.g.position.y+=Math.sin(t*14+i)*0.015});
+   const ang=s/0.42;WH.forEach(w=>w.rotation.x=ang);RODS.forEach((r,k)=>{const ph=ang+(k?Math.PI/2:0);r.position.y=0.45+Math.cos(ph)*0.2;r.position.z=0.35+Math.sin(ph)*0.2});
+   puffT-=dt;if(puffT<=0){puffT=0.22;const pf=PUFF.find(q=>q.t>=1.6);if(pf){pf.t=0;const w=cars[0].g.localToWorld(cars[0].g.userData.chim.clone());pf.m.position.copy(w);pf.v=new THREE.Vector3(rand(-0.3,0.3),1.6,rand(-0.3,0.3))}}
+   for(const q of PUFF){if(q.t<1.6){q.t+=dt;q.m.position.addScaledVector(q.v,dt);q.m.scale.setScalar(0.6+q.t*1.6);q.m.material.opacity=0.75*(1-q.t/1.6)}else q.m.material.opacity=0}
+   whT-=dt;if(whT<=0){whT=rand(9,15);if(Math.hypot(cars[0].g.position.x-B.x,cars[0].g.position.z-B.z)<40){tone(740,.5,'square',.025);tone(880,.6,'square',.02,0,.05)}}});
+  const MT={L,get s(){return s}};const[x,z]=W(1270,900);RIDES.push({name:'ミニきしゃ',x,z,r:6,open:true,board:()=>startRide({name:'ミニきしゃ',seat:()=>cars[2].g,eye:new THREE.Vector3(0.35,2.05,0.6),fwd:new THREE.Vector3(0,0,1),me:new THREE.Vector3(0.35,1.0,0.6),meS:0.5,lap:MT,out:10,sfx:'train'})});floatSign('🚂 ミニきしゃ',x,6,z,'#2a6a3a',7)}
+
 // kids coaster with a red barn
 {const[cx,cz]=W(1235,905);const pts=[];for(let i=0;i<12;i++){const a=i/12*Math.PI*2;pts.push([cx+Math.cos(a)*9,[2,2,5,7,4,2,3,5,3,2,2,2][i],cz+Math.sin(a)*6])}const KC=coaster(pts,{rail:0xff6a3a,sup:0xffd23b,car:0x3fa9f5,cars:3,v:6,speed:0.7});RIDES.push({name:'こどもコースター',x:pts[0][0]+2.5,z:pts[0][2],r:4.5,open:true,board:()=>startRide(coasterRide(KC,'こどもコースター'))});
   const[bx,bz]=W(1225,830);boxm(5,4,4,lam(0xd84a3a),bx,2,bz);const r=cone(3.8,2,lam(0xffffff),bx,5,bz,null,4);r.rotation.y=Math.PI/4;blockW(bx,bz,3)}
