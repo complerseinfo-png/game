@@ -27,6 +27,7 @@ canvas{display:block;width:100vw;height:100vh}
 .card{background:#fffdf3;border:5px solid #333;border-radius:28px;padding:14px 22px;box-shadow:0 8px 0 #333;text-align:center;max-width:690px}
 h1{margin:0 0 6px;font-size:clamp(28px,5.5vw,44px);color:#8a4a1a;text-shadow:0 3px 0 #ffd23b}
 .card p{margin:6px 0;font-size:16px;font-weight:700;line-height:1.55}
+.back{font-family:inherit;font-weight:900;font-size:20px;padding:6px 22px;border:4px solid #333;border-radius:18px;background:#6ab8ff;color:#fff;box-shadow:0 4px 0 #333;margin-top:6px}
 .big{font-family:inherit;font-weight:900;font-size:30px;padding:10px 40px;border:4px solid #333;border-radius:22px;background:#ff7043;color:#fff;box-shadow:0 6px 0 #333}
 </style></head><body>
 <canvas id="c"></canvas>
@@ -40,8 +41,8 @@ h1{margin:0 0 6px;font-size:clamp(28px,5.5vw,44px);color:#8a4a1a;text-shadow:0 3
 <p>ぐわ〜ん ぐわ〜ん ゆれる かいぞくせんの <b>デッキの うえ</b>に のっちゃった！<br>からだは こていされてない！ かたむくと ずるずる すべるよ。おちたら うみへ ザブーン！</p>
 <p>🖐 <b>ひだり・みぎに シュッ！</b>で はしる　<b>タップ</b>で ジャンプ<br><b>ながおし</b>で しがみつく（マストの そばなら がっちり！）</p>
 <p>そらから たる・ほうだん・バナナ・カモメが ふってくる！ <b>あかい しるし</b>に きを つけて！<br>コインや たからばこを あつめよう。ゆれは だんだん おおきく なるよ…</p>
-<p id="best"></p><button class="big" id="go">のりこめ〜！</button></div></div>
-<div class="ov" id="res" hidden><div class="card"><h1 id="rT"></h1><p id="rP"></p><button class="big" id="again">もういっかい</button></div></div>
+<p id="best"></p><button class="big" id="go">のりこめ〜！</button><p><button class="back" hidden>🎡 パークに もどる</button></p></div></div>
+<div class="ov" id="res" hidden><div class="card"><h1 id="rT"></h1><p id="rP"></p><button class="big" id="again">もういっかい</button><p><button class="back" hidden>🎡 パークに もどる</button></p></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../juice.js"></script>
 <script>
@@ -235,7 +236,7 @@ function hurt(b,why,kick){if(b.me){if(b.inv>0)return;hearts--;setHearts();b.inv=
  b.tumble=1.0;b.vu+=kick;b.vh=3.5}
 function gameOver(){if(state!=='play')return;state='done';const t=T-startT;const rec=!best||t<best?false:false;const isBest=t>best;if(isBest){best=t;ls('kaizoku-best',best)}
  $('rT').textContent='🏴‍☠️ ゲームオーバー';$('rP').innerHTML=`のっていた じかん <b>${t.toFixed(1)}びょう</b>　🪙 ${coins}まい　Lv${lvl}<br>${isBest?'🎉 さいこう きろく！':'さいこう きろく '+best.toFixed(1)+'びょう'}`;setTimeout(()=>$('res').hidden=false,1200);tone(300,.6,'triangle',.08,0,140)}
-$('go').onclick=start;$('again').onclick=start;
+$('go').onclick=start;if(/park=1/.test(location.search))document.querySelectorAll('.back').forEach(b=>{b.hidden=false;b.onclick=()=>location.href='../park/?from=kaizoku'});$('again').onclick=start;
 // ================= deck physics =================
 function stepBody(b,dt){if(b.off){stepFly(b,dt);return}
  b.inv=Math.max(0,(b.inv||0)-dt);b.tumble=Math.max(0,b.tumble-dt);b.slip=Math.max(0,b.slip-dt);
