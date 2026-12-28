@@ -681,7 +681,7 @@ const PIR=(()=>{const[x0,z0]=W(1150,330);const ROOT=grp(x0,0,z0);ROOT.rotation.y
   const left=Math.max(0,DUR-T);$('pirTime').textContent='のこり '+Math.ceil(left);
   if(left<=0){finish(false);return}
   // camera: in front of the ship, gently following the swing
-  const dx=R*Math.sin(PHI),dyy=PY-R*Math.cos(PHI),A=camera.aspect<1;_c.set(dx*0.45,dyy+(A?8:5.6)+AMP*2,(A?21:14)+AMP*6);_l.set(dx*0.7,dyy-1.2,0);ROOT.localToWorld(_c);ROOT.localToWorld(_l);camera.position.lerp(_c,Math.min(1,rdt*5));camera.lookAt(_l)}
+  const dx=R*Math.sin(PHI),dyy=PY-R*Math.cos(PHI),A=camera.aspect<1;_c.set(dx*0.3,PY+(A?5:3.5)+AMP*1.5,(A?27:18.5)+AMP*4);_l.set(dx*0.45,(dyy+PY)*0.5-1.5,0);ROOT.localToWorld(_c);ROOT.localToWorld(_l);camera.position.lerp(_c,Math.min(1,rdt*5));camera.lookAt(_l)}
  return{start,update,finish,get on(){return on},get P(){return P},get PHI(){return PHI},spawnFall,spawnGull,ROOT,entry:null}})();
 {const r=PIR.ROOT.position;blockW(r.x,r.z,6);RIDES.push({name:'かいぞくせん',x:r.x,z:r.z,r:8,open:true,board:()=>PIR.start(RIDES.find(q=>q.name==='かいぞくせん'))})}
 
