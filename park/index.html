@@ -522,7 +522,7 @@ function coaster(pts,opt){
   for(let i=0;i<10;i++){const a=i/10*Math.PI*2;cyl(0.03,0.03,3,lam(0x555555),Math.cos(a)*5,-1.5,Math.sin(a)*5,um,4);const cg=grp(Math.cos(a)*5,-3.2,Math.sin(a)*5,um);cg.rotation.y=-a;boxm(0.8,0.6,1,lam(pick([0xff5a8a,0xffd23b])),0,0,0,cg);ucars.push(cg)}
   blockW(x,z,6);RIDES.push({name:'かさ グルグル',x,z,r:8,open:true,board:()=>startRide({name:'かさ グルグル',seat:()=>ucars[0],eye:new THREE.Vector3(0,0.9,0),fwd:new THREE.Vector3(0,0,-1),me:new THREE.Vector3(0,-0.2,0),meS:0.5,dur:28,out:12})});ANIM.push((dt,t)=>{um.rotation.y=t*1.2;um.rotation.z=Math.sin(t*0.5)*0.25})}
 // ===== かいぞくせん (playable): ride on the deck, nothing holds you, things fall from the sky =====
-const PIR=(()=>{const[x0,z0]=W(1150,330);const ROOT=grp(x0,0,z0);ROOT.rotation.y=0.5;const SC=0.55;ROOT.scale.setScalar(SC);
+const PIR=(()=>{const[x0,z0]=W(1150,330);const ROOT=grp(x0,0,z0);ROOT.rotation.y=-0.26;const SC=0.55;ROOT.scale.setScalar(SC);
  const PY=14.5,R=10,HALF=7,WALL=1.05,DKY=0.45,DY=-R+0.45;
  const BOX=new THREE.BoxGeometry(1,1,1),CYL=new THREE.CylinderGeometry(1,1,1,10),SPH=new THREE.SphereGeometry(1,12,9),CONE=new THREE.ConeGeometry(1,1,10);
  const MC={};const L=c=>typeof c==='number'?(MC[c]||(MC[c]=new THREE.MeshLambertMaterial({color:c}))):c;
@@ -625,13 +625,13 @@ const PIR=(()=>{const[x0,z0]=W(1150,330);const ROOT=grp(x0,0,z0);ROOT.rotation.y
   if(f.spl)b.m.g.position.y=Math.max(b.m.g.position.y,0.0);
   if(f.t>(b.me?2.2:3.2)){b.off=false;b.fly=null;HULL.attach(b.m.g);b.m.g.rotation.set(0,0,0);b.u=rand(-2,2);b.h=4;b.vu=0;b.vh=0;b.tumble=0;if(b.me){JUICE.blink(b.m.g,1.5);b.inv=1.5;toast('もどってきた！',1)}}}
  function hurt(b,why,kick){if(b.me){if(b.inv>0)return;b.inv=1.5;JUICE.hitStop(0.1);JUICE.shake(0.45);JUICE.flash(0.3,'#ff8a8a');toast(why,1.1);combo=0;JUICE.comboEnd();if(coins>0){const n=Math.min(3,coins);coins-=n;$('pirCoin').textContent='🪙 '+coins;JUICE.pop(toWorld(b.u,DY+2,b.z),'-'+n+' 🪙',{color:'#ff6a6a',size:28})}}
-  b.tumble=1.0;b.vu+=kick;b.vh=3.5}
+  if(b.me){b.tumble=0.5;b.vu+=kick*0.35;b.vh=1.5}else{b.tumble=1.0;b.vu+=kick;b.vh=3.5}}
  function stepBody(b,dt){if(b.off){stepFly(b,dt);return}
   b.inv=Math.max(0,(b.inv||0)-dt);b.tumble=Math.max(0,b.tumble-dt);b.slip=Math.max(0,b.slip-dt);
   let au=accU();const an=accN();const grip=b.grip&&b.h<0.05&&b.tumble<=0;const atMast=Math.abs(b.u)<1.0;if(grip)au*=atMast?0:0.25;
   b.vu+=au*dt;const fr=b.h>0.02?0.2:b.slip>0?0.15:grip?(atMast?14:5):b.tumble>0?0.6:0.9;b.vu*=Math.exp(-fr*dt);b.u+=b.vu*dt;
   if(b.h>0||b.vh>0){b.vh+=an*dt;b.h+=b.vh*dt;if(b.h<=0){if(b.vh<-4){JUICE.squash(b.m.g,0.3);JUICE.dust(toWorld(b.u,DY,b.z),b.me?5:2)}b.h=0;b.vh=0}}
-  if(Math.abs(b.u)>HALF){const sp=Math.abs(b.vu);if(b.h>WALL*0.9||sp>7.2){overboard(b,b.h>WALL*0.9?'さくを とびこえて ザブーン！':'いきおいで さくを こえた〜！');return}
+  if(Math.abs(b.u)>HALF){const sp=Math.abs(b.vu);if(b.me){if(sp>3){JUICE.spark(toWorld(Math.sign(b.u)*HALF,DY+0.8,b.z),1.2);JUICE.shake(0.15);TN(160,.12,'square',.06);if(sp>6)toast(pick(['セーフ！','あぶな〜い！','ふんばった！']),0.7)}b.u=Math.sign(b.u)*HALF;b.vu=-b.vu*0.3;b.h=Math.min(b.h,0.6);return}if(b.h>WALL*0.9||sp>7.2){overboard(b,b.h>WALL*0.9?'さくを とびこえて ザブーン！':'いきおいで さくを こえた〜！');return}
    if(sp>2.5){if(b.me){JUICE.spark(toWorld(Math.sign(b.u)*HALF,DY+0.8,b.z),1.2);JUICE.shake(0.15);TN(160,.12,'square',.06)}b.vh=Math.min(3,sp*0.35)}b.u=Math.sign(b.u)*HALF;b.vu=-b.vu*0.35}
   if(b.tumble<=0&&Math.abs(PHI)>1.0&&!grip&&b.h<0.05&&Math.random()<dt*0.6){b.tumble=0.8;if(b.me)toast('ころころ〜！',0.6)}}
  function poseBody(b,dt){if(b.off)return;const g=b.m.g;g.position.set(b.u,DKY+b.h,b.z);b.ph+=dt*(4+Math.abs(b.vu)*1.5);const f=Math.abs(b.vu)>0.3?Math.sign(b.vu):b.face;b.face=f;
@@ -640,9 +640,10 @@ const PIR=(()=>{const[x0,z0]=W(1150,330);const ROOT=grp(x0,0,z0);ROOT.rotation.y
   b.m.legs.forEach((l,i)=>l.rotation.x=b.grip?-0.9:run?Math.sin(b.ph+(i%2?Math.PI:0))*0.9:0);
   (b.m.arms||[]).forEach((a,i)=>{a.rotation.x=b.grip?-1.4:flail?-2.4+Math.sin(T*20+i*3)*0.9:run?-Math.sin(b.ph+(i%2?Math.PI:0))*1.1:0})}
  function npcBrain(n,dt){if(n.off||n.tumble>0)return;n.think=(n.think||0)-dt;if(n.think<=0){n.think=rand(0.4,1.2);if(Math.random()<0.6)n.vu+=clamp(-n.u*0.7-accU()*0.4+rand(-1.5,1.5),-4,4);n.grip=Math.random()<0.35&&Math.abs(PHI)>0.5;if(Math.abs(PHI)>0.8&&Math.random()<0.3)TN(rand(900,1300),.25,'triangle',.03,0,rand(600,1600))}}
- function collide(){const all=[P,...NPC];for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],b=all[j];if(a.off||b.off||Math.abs(a.z-b.z)>0.9||Math.abs(a.h-b.h)>1)continue;const d=b.u-a.u;if(Math.abs(d)<0.75){const rv=b.vu-a.vu;if(rv*d<0){const ex=(a.vu+b.vu)/2;a.vu=ex+rv*0.45;b.vu=ex-rv*0.45;
+ function collide(){const all=[P,...NPC];for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],b=all[j];if(a.off||b.off||Math.abs(a.z-b.z)>0.9||Math.abs(a.h-b.h)>1)continue;const d=b.u-a.u;if(Math.abs(d)<0.75){const rv=b.vu-a.vu;if(rv*d<0&&(a.me||b.me)){const m=a.me?a:b,o=a.me?b:a;const dir=Math.sign(o.u-m.u)||1;const sp=Math.max(Math.abs(m.vu),Math.abs(rv));o.vu=dir*Math.min(14,4+sp*1.4);o.vh=Math.min(7,2.5+sp*0.6);o.h=Math.max(o.h,0.05);o.tumble=1.2;m.vu*=0.7;const w=toWorld((a.u+b.u)/2,DY+0.8,(a.z+b.z)/2);JUICE.spark(w,1.4);JUICE.hitStop(0.06);TN(300,.1,'square',.06);TN(700,.25,'triangle',.05,0,1500);JUICE.pop(w,pick(['ドーン！','ポーン！','バイーン！']),{color:'#fff',size:28})}
+   else if(rv*d<0){const ex=(a.vu+b.vu)/2;a.vu=ex+rv*0.45;b.vu=ex-rv*0.45;
    if(Math.abs(rv)>5){const w=toWorld((a.u+b.u)/2,DY+0.8,(a.z+b.z)/2);JUICE.spark(w,1);if(a.me||b.me){JUICE.hitStop(0.05);TN(300,.1,'square',.05);JUICE.pop(w,'ドン！',{color:'#fff',size:24})}if(Math.abs(rv)>8)(a.me?b:b.me?a:Math.random()<.5?a:b).tumble=0.8}}
-  const push=(0.75-Math.abs(d))/2*Math.sign(d||1);a.u-=push;b.u+=push}}}
+  const push=(0.75-Math.abs(d))/2*Math.sign(d||1);if(a.me){b.u+=push*2}else if(b.me){a.u-=push*2}else{a.u-=push;b.u+=push}}}}
  function stepThings(dt){const au=accU();
   for(const f of FALL.slice()){f.t=(f.t||0)+dt;f.vy-=7*dt;f.g.position.y+=f.vy*dt;f.g.rotation.x+=f.spin.x*dt;f.g.rotation.y+=f.spin.y*dt;const Lp=toLocal(f.g.position,_p);
    // red landing marker: the deck point under the falling thing
@@ -1123,7 +1124,7 @@ for(const r of RIDES){const type=ICON_OF[r.name]||'coaster';{const sp=findSpot(r
   for(let i=0;i<12;i++){const a=i/12*Math.PI*2;ball(0.12,basic(0xffffff),r.x+Math.cos(a)*2.6,0.2,r.z+Math.sin(a)*2.6)}
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,fog:false}));sp.scale.set(2.6,2.6,1);sp.position.set(r.x,4,r.z);scene.add(sp);
   pad.userData.noFade=1;PADS.push({sp,r,pad});r.r=3.2}
-ANIM.push(()=>{for(const s of SIGNS){const d=Math.hypot(s.position.x-B.x,s.position.z-B.z);s.visible=mode==='walk'?d<60:d<160}});
+ANIM.push(()=>{for(const s of SIGNS){const d=Math.hypot(s.position.x-B.x,s.position.z-B.z);s.visible=mode==='walk'?d<60:mode==='pirate'?false:d<160}});
 ANIM.push((dt,t)=>{for(const p of PADS){const d=Math.hypot(B.x-p.r.x,B.z-p.r.z);p.sp.position.y=4+Math.sin(t*2.5+p.r.x)*0.3;const s=d<5?3.4:2.6;p.sp.scale.set(s,s,1);p.sp.visible=mode==='walk'&&d<70}});
 
 // ================= the boy =================
