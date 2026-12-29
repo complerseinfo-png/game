@@ -1138,7 +1138,7 @@ function cycleRide(){const b=SC.bikes[0];return{name:'そらの じてんしゃ'
   done(r){return r.dist>=SC.L-0.5}}}
 
 // ================= boarding pads with a picture of each ride =================
-const ICON_OF={'ぐるぐる わんわん':'carousel','わんわん コースター':'coaster','ラウディ（みどり）':'coaster','ラウディ（ピンク）':'coaster','かんらんしゃ':'ferris','もくもくコースター':'coaster','まっかっか ファルコン':'loop','こどもコースター':'coaster','くるくる ブランコ':'swing','かさ グルグル':'umbrella','かいぞくせん':'ship','トロッコ コースター':'coaster','ぐるぐる ヘリコプター':'plane','くるくる タコ':'octopus','メリーゴーラウンド':'carousel','コーヒーカップ':'cup','ひこうき':'plane','ストン タワー':'drop','ミニきしゃ':'train','ちびっこ かんらんしゃ':'ferris','ぐるぐる ラフティング':'raft','おばけやしき':'ghost','ゴーカート':'kart','バンパーカー':'bumper','ざぶーん スプラッシュ':'splash','ぶらんぶらん ディスク':'pendulum','そらの じてんしゃ':'cycle'};
+const ICON_OF={'ぐるぐる わんわん':'carousel','わんわん コースター':'coaster','ラウディ（みどり）':'coaster','ラウディ（ピンク）':'coaster','かんらんしゃ':'ferris','もくもくコースター':'coaster','まっかっか ファルコン':'loop','こどもコースター':'coaster','くるくる ブランコ':'swing','かさ グルグル':'umbrella','かいぞくせん':'ship','トロッコ コースター':'coaster','ふわふわ くもコースター':'coaster','ぐるぐる ヘリコプター':'plane','くるくる タコ':'octopus','メリーゴーラウンド':'carousel','コーヒーカップ':'cup','ひこうき':'plane','ストン タワー':'drop','ミニきしゃ':'train','ちびっこ かんらんしゃ':'ferris','ぐるぐる ラフティング':'raft','おばけやしき':'ghost','ゴーカート':'kart','バンパーカー':'bumper','ざぶーん スプラッシュ':'splash','ぶらんぶらん ディスク':'pendulum','そらの じてんしゃ':'cycle'};
 function drawIcon(g,type,S){const c=S/2;g.lineCap='round';g.lineJoin='round';const ink='#2a2430';g.strokeStyle=ink;g.lineWidth=S*0.03;
   const circle=(x,y,r,f)=>{g.beginPath();g.arc(x,y,r,0,7);if(f){g.fillStyle=f;g.fill()}g.stroke()};const line=(pts)=>{g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()};const fillPoly=(pts,f)=>{g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=f;g.fill();g.stroke()};
   const k=S/256;const cols=['#ff4a4a','#ff9a2a','#ffd23b','#6fdc6f','#4fb3ff','#b36ad1'];
@@ -1164,6 +1164,39 @@ function drawIcon(g,type,S){const c=S/2;g.lineCap='round';g.lineJoin='round';con
   }}
 const iconTex={};
 function iconCanvas(type,bg){const S=256,cv=document.createElement('canvas');cv.width=S;cv.height=S;const g=cv.getContext('2d');g.fillStyle=bg;g.beginPath();g.arc(S/2,S/2,S/2-6,0,7);g.fill();g.lineWidth=10;g.strokeStyle='#2a2430';g.stroke();g.save();g.translate(S*0.12,S*0.1);g.scale(0.76,0.76);drawIcon(g,type,S);g.restore();return cv}
+// ===== ふわふわ くもコースター: a sky-blue family coaster with floppy-eared puppy cars and clouds =====
+{const[cx,cz]=W(640,1190);const rot=0.15;const pts=[];
+ const H=[2.2,2.2,3.5,7,10,10.5,8,4,2.4,4.5,6.5,5,2.6,3.8,6,7,5,2.6,2.2];const n=H.length;
+ for(let i=0;i<n;i++){const t=i/n,a=t*Math.PI*2;const rr=1+0.18*Math.sin(a*3);let lx=Math.cos(a)*15*rr,lz=Math.sin(a)*8*rr;const x=cx+lx*Math.cos(rot)-lz*Math.sin(rot),z=cz+lx*Math.sin(rot)+lz*Math.cos(rot);pts.push([x,H[i],z])}
+ const C=coaster(pts,{rail:0x7ac8ff,sup:0xffffff,car:0xffffff,cars:4,lift:[0.08,0.22],station:0.03,speed:0.85});
+ OBST.push({e:1,x:cx,z:cz,a:17,b:9.5,rot});
+ const cream=lam(0xfffaf2),sky=lam(0x8ad4ff),pink=lam(0xffb8d0);
+ C.cars.forEach((c,i)=>{while(c.children.length)c.remove(c.children[0]);
+  ball(1,cream,0,0.55,0,c,0.8,0.5,1.15);boxm(1.5,0.12,2.2,sky,0,0.95,0,c);boxm(1.1,0.35,0.15,sky,0,1.1,-0.2,c);
+  for(const zz of[0.35,-0.6]){ball(0.3,lam(pick([0xffd9b8,0xf0c8a0])),0,1.35,zz,c);ball(0.31,lam(pick([0x3a2a1a,0x7a4a2a,0xffd23b])),0,1.48,zz-0.05,c,1,0.7,1)}
+  if(i===0){const hd=grp(0,0.55,1.55,c);hd.scale.setScalar(0.62);ball(0.62,cream,0,0.25,0,hd,1.05,0.9,0.95);for(const s of[-1,1]){const e=grp(s*0.5,0.45,0,hd);e.rotation.z=s*1.25;ball(0.3,cream,0,-0.55,0,e,0.7,1.3,0.35);ball(0.12,lam(0xc8e8ff),0,-1.05,0.02,e,1.5,0.8,0.6);c.userData['ear'+s]=e}
+   for(const s of[-1,1]){ball(0.09,lam(0x2a4a8a),s*0.22,0.32,0.55,hd);ball(0.03,basic(0xffffff),s*0.22+0.03,0.36,0.62,hd);ball(0.09,pink,s*0.38,0.12,0.5,hd,1.3,0.7,0.6)}
+   ball(0.05,lam(0x2a2226),0,0.2,0.6,hd);mesh(new THREE.TorusGeometry(0.1,0.02,5,10,Math.PI),lam(0x2a2226),0,0.1,0.58,hd).rotation.z=Math.PI;
+   ball(0.14,lam(0xffd23b),0,0.75,0.25,hd,1,0.3,1)}// little star hat
+  else{const tl=ball(0.22,cream,0,0.7,-1.15,c,1,1,1.4)}});
+ ANIM.push((dt,t)=>{const c=C.cars[0];for(const s of[-1,1]){const e=c.userData['ear'+s];if(e)e.rotation.z=s*(1.25+Math.sin(t*6+s)*0.25+Math.min(0.5,C.v*0.03))}});
+ // clouds: puffs on the supports and floating around
+ const cm=new THREE.MeshLambertMaterial({color:0xffffff});const cg=new THREE.SphereGeometry(1,10,8);
+ const cloud=(x,y,z,s,par)=>{const g=grp(x,y,z,par);for(let k=0;k<5;k++){const m=new THREE.Mesh(cg,cm);m.position.set((k-2)*0.7*s,Math.sin(k*1.7)*0.25*s,Math.cos(k*2.3)*0.4*s);m.scale.setScalar((0.7+0.4*Math.sin(k*2.1+1))*s);g.add(m)}return g};
+ const CL=[];for(let i=0;i<n;i+=2){const p=pts[i];if(p[1]>4)cloud(p[0],p[1]*0.45,p[2],0.8)}
+ for(let i=0;i<7;i++){const a=i/7*Math.PI*2;CL.push(cloud(cx+Math.cos(a)*rand(4,10),rand(9,14),cz+Math.sin(a)*rand(2,6),rand(0.9,1.4)))}
+ ANIM.push((dt,t)=>{CL.forEach((g,i)=>{g.position.y+=Math.sin(t*0.6+i)*0.004;g.rotation.y+=dt*0.05})});
+ // station: a blue cafe-style roof with a cloud sign
+ const p0=pts[0];const st=grp(p0[0],0,p0[2]);st.rotation.y=rot;for(const[a,b]of[[3,2.2],[-3,2.2],[3,-2.2],[-3,-2.2]])cyl(0.2,0.2,4.6,lam(0xffffff),a,2.3,b,st,8);
+ {const r=mesh(new THREE.CylinderGeometry(0.4,4.6,1.8,16,1),sky,0,5.3,0,st);r.scale.z=0.75;for(let i=0;i<16;i++){const a=i/16*Math.PI*2;ball(0.4,cream,Math.cos(a)*4.4,4.45,Math.sin(a)*3.3,st)}}
+ cloud(0,7,0,1.2,st);boxm(6,0.3,1.4,lam(0xf4e8c4),0,0.15,2.6,st);
+ // big puppy statue next to the station
+ {const g=grp(p0[0]+5,0,p0[2]-5);g.rotation.y=-0.6;cyl(1.4,1.6,0.8,sky,0,0.4,0,g,20);ball(1.1,cream,0,1.8,0,g,1,1.1,0.95);ball(1.25,cream,0,3.6,0.1,g,1.05,0.9,0.95);
+  for(const s of[-1,1]){const e=grp(s*0.95,4.1,0,g);e.rotation.z=s*1.3;ball(0.55,cream,0,-1,0,e,0.7,1.4,0.35);ball(0.12,lam(0x2a4a8a),s*0.4,3.8,1.12,g);ball(0.16,pink,s*0.7,3.4,1.0,g,1.3,0.7,0.5)}
+  ball(0.08,lam(0x2a2226),0,3.55,1.22,g);ball(0.3,lam(0xffd23b),0,4.7,0.2,g,1,0.35,1)}
+ RIDES.push({name:'ふわふわ くもコースター',x:p0[0],z:p0[2]+3,r:7,open:true,board:()=>startRide(coasterRide(C,'ふわふわ くもコースター'))});
+ floatSign('☁ ふわふわ くもコースター',cx,17,cz,'#5ab8f0',11)}
+
 // ===== ひらひら ヒル: a grassy hill with a slope, and the mine-train coaster on top =====
 const HILL={x:(470-940)*0.16,z:(955-700)*0.16,H:6,R0:7,R1:15};
 function hillY(x,z){const d=Math.hypot(x-HILL.x,z-HILL.z);if(d>=HILL.R1)return 0;if(d<=HILL.R0)return HILL.H;const t=(HILL.R1-d)/(HILL.R1-HILL.R0);return HILL.H*t*t*(3-2*t)}
@@ -1469,7 +1502,7 @@ bmc.addEventListener('pointermove',e=>{if(bmDown&&e.pointerType==='mouse'&&e.but
 $('bmclose').addEventListener('click',()=>{BM.hidden=true});
 
 // ================= area names =================
-const AREAS=[['ゴーカート',560,755,90],['スプラッシュ',1050,230,90],['メインゲート',480,1210,110],['フラワーコート',620,1140,90],['マジカルラグーン',660,1000,120],['パームウォーク',960,820,120],['ハブプラザ',1110,575,90],['こどもエリア',1300,680,140],['バラの にわ',1100,1120,150],['かんらんしゃ ひろば',520,400,110],['ようせいの もり',1000,490,80],['ちびっこタウン',740,200,120],['のりもの ひろば',1180,400,130],['あそびば',430,770,110],['もくもくコースター',760,545,150],['ひらひら ヒル',470,955,110],['ヘリコプター のりば',480,1110,50]];
+const AREAS=[['ゴーカート',560,755,90],['スプラッシュ',1050,230,90],['メインゲート',480,1210,110],['フラワーコート',620,1140,90],['マジカルラグーン',660,1000,120],['パームウォーク',960,820,120],['ハブプラザ',1110,575,90],['こどもエリア',1300,680,140],['バラの にわ',1100,1120,150],['かんらんしゃ ひろば',520,400,110],['ようせいの もり',1000,490,80],['ちびっこタウン',740,200,120],['のりもの ひろば',1180,400,130],['あそびば',430,770,110],['もくもくコースター',760,545,150],['ひらひら ヒル',470,955,110],['くもの ひろば',640,1190,100],['ヘリコプター のりば',480,1110,50]];
 function areaName(){const ix=B.x/K+940,iy=B.z/K+700;let best='ひらひらパーク',bd=1e9;for(const[n,x,y,r]of AREAS){const d=Math.hypot(ix-x,iy-y);if(d<r&&d<bd){bd=d;best=n}}return best}
 
 // ================= movement & collision =================
