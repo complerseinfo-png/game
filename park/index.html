@@ -1174,7 +1174,7 @@ function iconCanvas(type,bg){const S=256,cv=document.createElement('canvas');cv.
  C.cars.forEach((c,i)=>{while(c.children.length)c.remove(c.children[0]);
   ball(1,cream,0,0.55,0,c,0.8,0.5,1.15);boxm(1.5,0.12,2.2,sky,0,0.95,0,c);boxm(1.1,0.35,0.15,sky,0,1.1,-0.2,c);
   for(const zz of[0.35,-0.6]){ball(0.3,lam(pick([0xffd9b8,0xf0c8a0])),0,1.35,zz,c);ball(0.31,lam(pick([0x3a2a1a,0x7a4a2a,0xffd23b])),0,1.48,zz-0.05,c,1,0.7,1)}
-  if(i===0){const hd=grp(0,0.55,1.55,c);hd.scale.setScalar(0.62);ball(0.62,cream,0,0.25,0,hd,1.05,0.9,0.95);for(const s of[-1,1]){const e=grp(s*0.5,0.45,0,hd);e.rotation.z=s*1.25;ball(0.3,cream,0,-0.55,0,e,0.7,1.3,0.35);ball(0.12,lam(0xc8e8ff),0,-1.05,0.02,e,1.5,0.8,0.6);c.userData['ear'+s]=e}
+  if(i===0){const hd=grp(0,0.55,1.55,c);hd.scale.setScalar(0.62);ball(0.62,cream,0,0.25,0,hd,1.05,0.9,0.95);for(const s of[-1,1]){const e=grp(s*0.5,0.45,0,hd);e.rotation.z=s*1.25;ball(0.3,cream,0,-0.95,0,e,1.15,2.3,0.45);ball(0.12,lam(0xc8e8ff),0,-1.8,0.03,e,2.4,1.2,0.8);c.userData['ear'+s]=e}
    for(const s of[-1,1]){ball(0.09,lam(0x2a4a8a),s*0.22,0.32,0.55,hd);ball(0.03,basic(0xffffff),s*0.22+0.03,0.36,0.62,hd);ball(0.09,pink,s*0.38,0.12,0.5,hd,1.3,0.7,0.6)}
    ball(0.05,lam(0x2a2226),0,0.2,0.6,hd);mesh(new THREE.TorusGeometry(0.1,0.02,5,10,Math.PI),lam(0x2a2226),0,0.1,0.58,hd).rotation.z=Math.PI;
    ball(0.14,lam(0xffd23b),0,0.75,0.25,hd,1,0.3,1)}// little star hat
@@ -1192,7 +1192,7 @@ function iconCanvas(type,bg){const S=256,cv=document.createElement('canvas');cv.
  cloud(0,7,0,1.2,st);boxm(6,0.3,1.4,lam(0xf4e8c4),0,0.15,2.6,st);
  // big puppy statue next to the station
  {const g=grp(p0[0]+5,0,p0[2]-5);g.rotation.y=-0.6;cyl(1.4,1.6,0.8,sky,0,0.4,0,g,20);ball(1.1,cream,0,1.8,0,g,1,1.1,0.95);ball(1.25,cream,0,3.6,0.1,g,1.05,0.9,0.95);
-  for(const s of[-1,1]){const e=grp(s*0.95,4.1,0,g);e.rotation.z=s*1.3;ball(0.55,cream,0,-1,0,e,0.7,1.4,0.35);ball(0.12,lam(0x2a4a8a),s*0.4,3.8,1.12,g);ball(0.16,pink,s*0.7,3.4,1.0,g,1.3,0.7,0.5)}
+  for(const s of[-1,1]){const e=grp(s*0.95,4.1,0,g);e.rotation.z=s*1.3;ball(0.55,cream,0,-1.6,0,e,1.1,2.3,0.45);ball(0.12,lam(0x2a4a8a),s*0.4,3.8,1.12,g);ball(0.16,pink,s*0.7,3.4,1.0,g,1.3,0.7,0.5)}
   ball(0.08,lam(0x2a2226),0,3.55,1.22,g);ball(0.3,lam(0xffd23b),0,4.7,0.2,g,1,0.35,1)}
  RIDES.push({name:'ふわふわ くもコースター',x:p0[0],z:p0[2]+3,r:7,open:true,board:()=>startRide(coasterRide(C,'ふわふわ くもコースター'))});
  floatSign('☁ ふわふわ くもコースター',cx,17,cz,'#5ab8f0',11)}
