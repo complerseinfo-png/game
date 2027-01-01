@@ -24,7 +24,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1e2040;font-family:"H
 #combo{position:fixed;right:12px;top:62px;font-weight:900;font-size:26px;color:#ffd23b;text-shadow:0 3px 0 #14152e;pointer-events:none;z-index:6}
 .pop{position:fixed;font-weight:900;font-size:26px;pointer-events:none;z-index:7;text-shadow:0 3px 0 #14152e;transition:transform .7s ease-out,opacity .7s}
 .ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,10,30,.7);z-index:10;padding:10px}
-.card{background:#fffaf0;color:#333;border:5px solid #14152e;border-radius:26px;box-shadow:0 8px 0 #14152e;padding:14px 18px;max-width:760px;width:100%;max-height:96vh;overflow:auto;text-align:center}
+.card{background:#fffaf0;color:#333;border:5px solid #14152e;border-radius:26px;box-shadow:0 8px 0 #14152e;padding:14px 18px;max-width:760px;width:100%;max-height:96vh;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;text-align:center}
 h1{margin:0 0 4px;font-size:clamp(28px,5.5vw,44px);color:#ff5a8a;text-shadow:0 3px 0 #ffd23b}
 .card p{margin:6px 0;font-weight:700;line-height:1.5}
 #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin:10px 0}
@@ -72,6 +72,21 @@ const SONGS=[
  ['オーラリー','アメリカの うた',80,'G4 C5 B4 C5 D5 A4 D5:2 C5 B4 A4 B4 C5:4 G4 C5 B4 C5 D5 A4 D5:2 C5 B4 A4 B4 C5:4 E5 E5 E5:2 E5 E5 E5:2 E5 D5 C5 D5 E5:4 E5 E5 F5 E5 D5 A4 D5:2 C5 B4 A4 B4 C5:4'],
  ['ほたるの ひかり','スコットランドの うた',90,'G3 C4:1.5 C4:.5 C4 E4 D4:1.5 C4:.5 D4 E4 C4:1.5 C4:.5 E4 G4 A4:3 A4 G4:1.5 E4:.5 E4 C4 D4:1.5 C4:.5 D4 E4 C4:1.5 A3:.5 A3 G3 C4:3 A4 G4:1.5 E4:.5 E4 C4 D4:1.5 C4:.5 D4 A4 G4:1.5 E4:.5 E4 G4 A4:3 C5 G4:1.5 E4:.5 E4 C4 D4:1.5 C4:.5 D4 E4 C4:1.5 A3:.5 A3 G3 C4:3'],
  ['アメージング グレース','イギリスの うた',90,'G4 C5:2 E5:.5 C5:.5 E5:2 D5 C5:2 A4 G4:2 G4 C5:2 E5:.5 C5:.5 E5:2 D5 G5:3 E5 G5:2 E5:.5 G5:.5 E5 D5 C5:2 A4 G4:2 G4 C5:2 E5:.5 C5:.5 E5:2 D5 C5:3'],
+ ['ホット クロス バンズ','イギリスの うた',100,'E4 D4 C4:2 E4 D4 C4:2 C4:.5 C4:.5 C4:.5 C4:.5 D4:.5 D4:.5 D4:.5 D4:.5 E4 D4 C4:2'],
+ ['グーチョキパーで','フランスの うた',110,'C4 D4 E4 C4 C4 D4 E4 C4 E4 F4 G4:2 E4 F4 G4:2 G4:.5 A4:.5 G4:.5 F4:.5 E4 C4 G4:.5 A4:.5 G4:.5 F4:.5 E4 C4 C4 G3 C4:2 C4 G3 C4:2'],
+ ['むすんで ひらいて','ルソー',100,'E4 E4 D4 C4 C4 D4 E4:2 E4 E4 D4 C4 D4 E4 D4:2 G4 G4 F4 E4 D4 E4 F4:2 G4 G4 F4 E4 D4 E4 D4:2 E4 E4 D4 C4 C4 D4 E4:2 E4 E4 D4 C4 D4 E4 C4:2'],
+ ['ヤンキー ドゥードゥル','アメリカの うた',120,'C4 C4 D4 E4 C4 E4 D4 G3 C4 C4 D4 E4 C4:2 B3:2 C4 C4 D4 E4 F4 E4 D4 C4 B3 G3 A3 B3 C4:2 C4:2'],
+ ['おお スザンナ','フォスター',110,'C4:.5 D4:.5 E4 G4 G4:1.5 A4:.5 G4 E4 C4:1.5 D4:.5 E4 E4 D4 C4 D4:3 C4:.5 D4:.5 E4 G4 G4:1.5 A4:.5 G4 E4 C4:1.5 D4:.5 E4 E4 D4 D4 C4:3 F4:2 F4 A4 A4:2 A4 G4 G4 E4 C4 D4:3 C4:.5 D4:.5 E4 G4 G4:1.5 A4:.5 G4 E4 C4:1.5 D4:.5 E4 E4 D4 D4 C4:3'],
+ ['くさけいば','フォスター',120,'G4:.5 G4:.5 E4:.5 G4:.5 A4:.5 G4:.5 E4 E4:.5 D4:1.5 E4:.5 D4:1.5 G4:.5 G4:.5 E4:.5 G4:.5 A4:.5 G4:.5 E4 D4:.5 E4:.5 D4:.5 C4:2.5 C4:1.5 C4:.5 E4:.5 G4:.5 C5:2 A4:1.5 A4:.5 C5:.5 A4:.5 G4:2 G4 G4:.5 E4:.5 E4 G4:.5 G4:.5 E4 D4:.5 E4:.5 D4:.5 C4:2.5'],
+ ['おおきな ふるどけい','ワーク',100,'G3 C4:1.5 B3:.5 C4 D4 C4:1.5 D4:.5 E4 F4 E4 A3 D4 D4 C4:1.5 C4:.5 C4 B3 A3 B3 C4:3 G3 C4:1.5 B3:.5 C4 D4 C4:1.5 D4:.5 E4 F4 E4 A3 D4 D4 C4:1.5 C4:.5 C4 B3 A3 B3 C4:3'],
+ ['いえじ','ドボルザーク',70,'E4:1.5 G4:.5 G4:2 E4:1.5 D4:.5 C4:2 D4 E4 G4 E4 D4:4 E4:1.5 G4:.5 G4:2 E4:1.5 D4:.5 C4:2 D4 E4 D4 C4 C4:4'],
+ ['メヌエット','ペツォールト',110,'D5 G4:.5 A4:.5 B4:.5 C5:.5 D5 G4 G4 E5 C5:.5 D5:.5 E5:.5 F#5:.5 G5 G4 G4 C5 D5:.5 C5:.5 B4:.5 A4:.5 B4 C5:.5 B4:.5 A4:.5 G4:.5 F#4 G4:.5 A4:.5 B4:.5 G4:.5 A4:3'],
+ ['アイネ クライネ','モーツァルト',110,'G4:1.5 D4:.5 G4:1.5 D4:.5 G4:.5 D4:.5 G4:.5 B4:.5 D5:2 C5:1.5 A4:.5 C5:1.5 A4:.5 C5:.5 A4:.5 F#4:.5 A4:.5 D4:2'],
+ ['トルコ こうしんきょく','モーツァルト',120,'B4:.5 A4:.5 G#4:.5 A4:.5 C5:2 D5:.5 C5:.5 B4:.5 C5:.5 E5:2 F5:.5 E5:.5 D#5:.5 E5:.5 B5:.5 A5:.5 G#5:.5 A5:.5 B5:.5 A5:.5 G#5:.5 A5:.5 C6:3'],
+ ['カノン','パッヘルベル',70,'F#5:2 E5:2 D5:2 C#5:2 B4:2 A4:2 B4:2 C#5:2 D5:2 C#5:2 B4:2 A4:2 G4:2 F#4:2 G4:2 E4:2'],
+ ['うんめい','ベートーベン',110,'G4:.5 G4:.5 G4:.5 D#4:4 F4:.5 F4:.5 F4:.5 D4:4 G4:.5 G4:.5 G4:.5 D#4 G#4:.5 G#4:.5 G#4:.5 G4 D#5:.5 D#5:.5 D#5:.5 C5:4'],
+ ['けっこん こうしんきょく','ワーグナー',80,'G4 C5:1.5 C5:.5 C5:2 G4 D5 B4 C5:2 G4 C5 F5:1.5 F5:.5 E5 D5 C5 B4 C5 D5:3'],
+ ['グリーン スリーブス','イギリスの うた',90,'A4 C5:2 D5 E5:1.5 F5:.5 E5 D5:2 B4 G4:1.5 A4:.5 B4 C5:2 A4 A4:1.5 G#4:.5 A4 B4:2 G#4 E4:2 A4 C5:2 D5 E5:1.5 F5:.5 E5 D5:2 B4 G4:1.5 A4:.5 B4 C5:1.5 B4:.5 A4 G#4:1.5 F#4:.5 G#4 A4:3'],
  ['かっこう','ドイツの みんよう',110,'G4 E4:2 G4 E4:2 D4 C4 D4 C4 D4:2 D4 E4 F4 D4 E4 F4:2 E4 F4 G4 E4 G4:2 G4 E4:2 G4 E4:2 F4 E4 D4 C4:3'],
 ];
 const parseSong=str=>{let t=0;return str.split(/\s+/).map(tok=>{const[n,d]=tok.split(':');const o={m:parseN(n),t,d:+(d||1)};t+=o.d;return o})};
